@@ -1,6 +1,9 @@
 {
   "_comment": "NOVA SURGE 한국어 표시 사전 — exact(완전 일치, 앞뒤 공백 보존) → patterns(정규식; $n=캡처 그대로, §n=캡처를 다시 사전 번역) 순으로 적용. 게임 로직은 영문 키를 그대로 쓰고 표시 계층에서만 바꾼다.",
   "exact": {
+    "No breaches": "방어 목표",
+    "Hold line": "방어 유지",
+    "Line held": "방어 성공",
     "Graze the swarm. Become the storm.": "적탄을 스쳐라. 폭풍이 되어라.",
     "DIFFICULTY": "난이도",
     "EASY": "쉬움",

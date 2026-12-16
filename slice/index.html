@@ -213,6 +213,7 @@
   <div class="side right" id="sideR">
     <div class="pcard gcard"><span class="plabel">SALVAGE</span><span class="gold" id="salv">◆0</span></div>
     <div class="barwrap wv"><span class="lvl wtag" id="wtag">WAVE 1</span><div class="bar wave"><i id="wpb" style="width:0%"></i></div><span class="wrem" id="wrem">20s</span></div>
+    <div id="defensePay" hidden></div>
     <div id="sbtn" aria-describedby="surgeCharge surgeCue"><output id="surgeCue" aria-live="off"></output><div class="in"><span>SURGE</span><b id="surgeCharge">0%</b></div></div>
   </div>
   <div id="ebar"><i></i><span>ELITE — DREAD CROWN</span></div>
@@ -5348,7 +5349,7 @@ const S={hp:100,maxhp:100,lvl:1,xp:0,xpNext:10,kills:0,t:0,waveTime:0,wave:1,
  nextReward:20,revived:false,fbKills:0,shake:0,freezeUntil:0,hsCd:0,
  spDrone:0,spChaff:6,spLancer:25,spSting:30,spBig:50,stAlive:0,bigAlive:0,
  eliteAt:180,eliteWarned:false,elite:null,elitesKilled:0,grazeToastDone:false,pendingOffers:0,
- salvRun:0,adSalvUsed:false,leaks:0,spDiver:70,beamT:0,beamOn:0}
+ salvRun:0,defense:null,heldUntil:0,adSalvUsed:false,leaks:0,spDiver:70,beamT:0,beamOn:0}
 const fpsBuf=[]
 const MET={kills:[],lvls:[],hurts:[],leaks:[],evos:[],surges:[],hp:[],_ht:0}
 function metReset(){MET.kills.length=0;MET.lvls.length=0;MET.hurts.length=0;MET.leaks.length=0;MET.evos.length=0;MET.surges.length=0;MET.hp.length=0;MET._ht=0}
@@ -5433,6 +5434,27 @@ function showSurgeCue(charge){
   :now<S.grazeUntil?T('GRAZE')+' +'+S.grazeGain+'%':''
  if(cue!==lastCue){lastCue=cue;surgeCue.textContent=cue}
 }
+// 일반 웨이브에만 적용한다. 보스전 시간 정지 중에는 수당을 반복 획득할 수 없다.
+const defenseCap=150,defenseGoal=80,defenseBonus=80
+function startDefense(w){
+ const d=S.defense
+ if(d&&d.kills>=defenseGoal&&d.leaks===S.leaks){
+  S.salvRun+=defenseBonus
+  S.heldUntil=S.t+2
+ }
+ S.defense=w>=6&&w%5!==0?{kills:0,leaks:S.leaks}:null
+}
+function defenseHUD(){
+ const el=$('defensePay'),d=S.defense,paid=S.t<S.heldUntil
+ el.hidden=!paid&&!d
+ if(el.hidden)return
+ const intact=d&&d.leaks===S.leaks
+ const label=paid?T('Line held')+' ◆+'+defenseBonus
+  :!intact?T('Kills')+' ◆+'+d.kills
+  :d.kills<defenseGoal?T('No breaches')+' '+d.kills+'/'+defenseGoal
+  :T('Hold line')+' ◆+'+defenseBonus
+ if(el.textContent!==label)el.textContent=label
+}
 function setUI(){$('hpb').style.width=Math.max(0,S.hp/S.maxhp*100)+'%'
  $('hpn').textContent=Math.max(0,Math.ceil(S.hp));$('sideL').classList.toggle('low',S.hp/S.maxhp<=.3);$('sideL').classList.toggle('mid',S.hp/S.maxhp<=.6&&S.hp/S.maxhp>.3)
  $('xpb').style.width=clamp(S.xp/S.xpNext*100,0,100)+'%'
@@ -5444,6 +5466,7 @@ function setUI(){$('hpb').style.width=Math.max(0,S.hp/S.maxhp*100)+'%'
  $('wrem').textContent=S.elite?'BOSS':Math.max(0,Math.ceil(WD-wt))+'s'
  const s=S.t|0;$('time').textContent=(s/60|0)+':'+('0'+(s%60)).slice(-2)
  $('salv').textContent='◆'+S.salvRun
+ defenseHUD()
  // 99.9에서 준비 표시가 먼저 뜨지 않게 실제 발동 기준에 맞춘다.
  const charge=Math.floor(clamp(S.surge,0,100))
  showSurgeCue(charge)
@@ -5757,6 +5780,8 @@ function releaseFoe(f){ePool[f.type].put(f.m)
  if(f.boss){S.elite=null;if(window.__wbeam)window.__wbeam.visible=false}
  foes.splice(foes.indexOf(f),1)}
 function kill(f,byNova){const c=FOE[f.type],x=f.m.position.x,z=f.m.position.z,now=performance.now()
+ // 고정 격추 수당은 연쇄·회수 배율 밖에서 즉시 지급한다. 돌파돼도 이미 번 금액은 유지한다.
+ if(S.defense&&S.defense.kills<defenseCap){S.defense.kills++;S.salvRun++}
  S.kills++;S.fbKills++;if(MET.kills.length<6000)MET.kills.push(S.t)
  // 긴 연쇄는 더 빠른 격추나 근접 회피를 요구한다. 서지로 전장이 느려져도 입력 시간은 같다.
  S.combo=S.chainLeft>0?S.combo+1:1
@@ -5994,7 +6019,7 @@ function director(wdt){
   if(S.spLam<=0){S.spLam=Math.max(5.5,10-S.wave*.1)
    const ln=1+(S.wave>=22?1:0);for(let k=0;k<ln;k++)spawnFoe('lamprey',rnd(-FW*.8,FW*.8))}}
  const w=1+((S.waveTime||0)/20|0)
- if(w!==S.wave){const prev=S.wave;S.wave=w
+ if(w!==S.wave){startDefense(w);S.wave=w
   const nz=Math.floor((w-1)/5),zoneNew=nz!==S.zone // ⑥ 5웨이브마다 존 전환
   if(zoneNew){S.zone=nz;window.__setZone&&window.__setZone(nz);AU.tone(320,.5,'sine',.05,180)}
   S.lullUntil=S.t+1.3 // ③ 웨이브 시작 소강(1.3s 숨돌리기)
@@ -6644,7 +6669,7 @@ function reset(){
   spDrone:0,spChaff:6,spLancer:25,spSting:30,spBig:50,stAlive:0,bigAlive:0,spWeaver:0,spSplitter:0,spShield:0,spBomber:0,
   spTurret:0,spCrab:0,spWorm:0,spLam:0, // 신규 잡몹 스폰 타이머 리셋
   eliteAt:180,eliteWarned:false,elite:null,elitesKilled:0,grazeToastDone:false,pendingOffers:0,offerLabels:[],sectorCleared:false,clearBonus:0,
-  salvRun:0,adSalvUsed:false,leaks:0,spDiver:70,beamT:0,beamOn:0,beamHold:0,
+  salvRun:0,defense:null,heldUntil:0,adSalvUsed:false,leaks:0,spDiver:70,beamT:0,beamOn:0,beamHold:0,
   spScout:2,practiceShot:false,leakToastN:0,lineFlash:0,rerolls:2,barrier:0,barT:0,dropAt:-99,magUntil:0,abUntil:0,resoUntil:0,overdrive:0,phoenix:0,blasts:[],critNumAt:0}) // 3차-B 상태
  player.position.set(0,0,PZ);tx=0;novaRing=null;metReset()}
 function applyShip(){const sel=META.ships.sel||'A'

@@ -327,3 +327,52 @@ test('7웨이브 화물은 두 번 피한 뒤 한 번만 지급하고 직격 시
     expect(again).toBe(0)
   }
 })
+
+test('6웨이브 방어 수당은 80격추부터 한 번만 정산하고 기존 함대 저장을 보존한다', async ({ page }) => {
+  const up = { hull: 1, thr: 0, ars: 1, srg: 0 }
+  const legacy = { salv: 4200, diff: 1, ships: { owned: ['A', 'B'], sel: 'B', up: { A: up, B: up, C: up } } }
+  await page.addInitScript(m => {
+    if (!localStorage.getItem('ns2_meta')) localStorage.setItem('ns2_meta', JSON.stringify(m))
+  }, legacy)
+  const { errs } = await open(page, { blockCG: true })
+  await page.click('#playBtn')
+  const runs = await page.evaluate(() => {
+    const w = window as any, t = w.__test
+    return [79, 80, 80].map((n, i) => {
+      w.__begin()
+      t.setT(100.1)
+      w.__fast(.001)
+      if (i === 2) {
+        t.spawnAt('chaff', 7, 9)
+        w.__fast(.001)
+      }
+      // 동시 스폰 상한을 넘지 않도록 같은 서지 범위 안에서 두 차례 출현시킨다.
+      for (let i = 0; i < 40; i++) t.spawnAt('chaff', 0, -1)
+      t.setSurge(100)
+      w.__surge()
+      w.__fast(.19)
+      for (let i = 40; i < n; i++) t.spawnAt('chaff', 0, -1)
+      w.__fast(.09)
+      const before = w.__slice.state
+      t.setT(120.1)
+      w.__fast(.001)
+      const paid = w.__slice.state.salvRun - before.salvRun
+      w.__fast(.001)
+      const amount = w.__slice.state.salvRun
+      w.__die()
+      return { kills: before.kills, leaks: before.leaks, paid, amount, repeat: amount - before.salvRun - paid }
+    })
+  })
+  // 웨이브 진입 기본 지급 24에 방어 보너스 80을 더한다.
+  expect(runs[0]).toMatchObject({ kills: 79, paid: 24, repeat: 0 })
+  expect(runs[1]).toMatchObject({ kills: 80, paid: 104, repeat: 0 })
+  expect(runs[2]).toMatchObject({ kills: 80, leaks: 1, paid: 24, repeat: 0 })
+  // 재로드가 진행 중인 음악 파일 요청을 중단하지 않게 디코딩 완료를 기다린다.
+  await page.waitForFunction(() => (window as any).__test.auState().bgm.split(",").length === 3)
+  await page.reload()
+  await page.waitForFunction(() => !!(window as any).__hangar)
+  const salv = legacy.salv + runs.reduce((sum, r) => sum + r.amount, 0)
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('ns2_meta')!))).toEqual({ ...legacy, salv })
+  expect(await page.evaluate(() => (window as any).__hangar.state())).toMatchObject({ ...legacy.ships, salv })
+  expect(errs).toEqual([])
+})
