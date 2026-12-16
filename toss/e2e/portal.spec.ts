@@ -53,3 +53,25 @@ test('포털: CG SDK 차단(오프플랫폼) → 목업 광고로 부활·×2 �
   await expect.poll(async () => (await st(page)).ST, { timeout: 5000 }).toBe('play')
   expect(errs.filter(e => !/crazygames|ERR_FAILED|net::/i.test(e))).toEqual([]) // 차단한 SDK 요청 실패 로그만 허용
 })
+
+test('서지 게이지와 숫자가 실제 발동 기준에서 함께 바뀐다', async ({page}) => {
+  await open(page, {blockCG:true})
+  await page.click('#playBtn')
+  for (const value of [0,67.8,99.99,100,0]) {
+    const charge = await page.evaluate(async n => {
+      ;(window as any).__test.setSurge(n)
+      await new Promise(requestAnimationFrame)
+      const btn = document.querySelector<HTMLElement>('#sbtn')!
+      return [btn.classList.contains('full'), btn.style.getPropertyValue('--p'), btn.querySelector('#surgeCharge')?.textContent]
+    }, value)
+    const expected = Math.floor(value)
+    expect(charge).toEqual([value === 100, String(expected), expected + '%'])
+  }
+})
+
+test('일반 기기 쿼리와 dev=0에서는 측정용 도구를 열지 않는다', async ({page}) => {
+  await page.route(/supabase\.co/, r => r.fulfill({status:200,body:'[]'}))
+  await page.goto(process.env.PORTAL_URL! + '?device=phone&dev=0')
+  await expect(page.locator('#playBtn')).toBeVisible()
+  expect(await page.evaluate(() => typeof (window as any).__test)).toBe('undefined')
+})

@@ -50,7 +50,7 @@ button,input{font:inherit}
  #start .hint{grid-column:1;grid-row:4/6;margin-top:10px;font-size:12px}
  #start .startbal{grid-column:1;grid-row:6;margin-top:12px}
  .side{width:140px;padding:14px 12px;gap:8px}.ptitle{font-size:12px}.wsel{gap:4px}.wchip{min-height:34px}.wchip svg{width:18px;height:18px}
- #sbtn{width:72px;height:72px;margin-bottom:5px}.loadout{gap:3px}.loi{padding:4px}.lonm{font-size:11px}
+ #sbtn{width:78px;height:78px;margin-bottom:5px}.loadout{gap:3px}.loi{padding:4px}.lonm{font-size:11px}
  #hangar .hwrap{display:grid;grid-template-columns:1fr 1fr;gap:8px 28px;width:min(90vw,850px)}
  #hcv{grid-column:1;grid-row:1/5;max-height:220px}.hnav{grid-column:2}.hname{font-size:18px}.hrole{font-size:11px}
  .hpass,.hstats,.hups,.hact,.hbal,.hback{grid-column:2;margin-top:0}.hpass{min-height:0}.hups{gap:3px}.hup button{min-height:32px;padding:6px 10px}.hback{padding:8px}
@@ -75,6 +75,9 @@ button.card:focus-visible{outline:3px solid #35e6ff;outline-offset:4px}
 .wtag{color:#d6e6ef;font-weight:600}.wclv{font-family:inherit;font-size:11px}
 #sbtn{background:conic-gradient(#b5e8ef calc(var(--p)*1%),#223542 0);padding:3px}
 #sbtn .in{border:0;background:#142632}#sbtn span{font:650 12px system-ui;color:#9bb4c5;letter-spacing:.04em}
+#sbtn .in{flex-direction:column;gap:2px}
+#surgeCharge{font:700 15px/1 system-ui;font-variant-numeric:tabular-nums;color:#d6f6ff}
+#sbtn.full #surgeCharge{color:#0b303a}
 #sbtn.full{animation:none;filter:none}#sbtn.full .in{background:#c9edf1}#sbtn.full span{color:#0b303a}
 #toast{border:0;border-radius:4px;background:#152b38f5;box-shadow:none;text-shadow:none;font:500 13px system-ui;color:#d7e5ed;max-width:70vw;white-space:normal;text-align:center}
 .modal,.reward{background:#061019e8;backdrop-filter:blur(8px)}
