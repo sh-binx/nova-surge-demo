@@ -4490,7 +4490,24 @@ function loadGameShip(){if(!(window.THREE&&THREE.GLTFLoader)){SHIP_READY=true;re
    hgCache(key,model)
   }
   if(ST!=='hangar')HG.preview=key
-  o.traverse(n=>{if(n.isMesh&&n.material){if(n.material.map&&!done.has(n.material)){n.material.map=recolorTex(n.material.map);done.add(n.material)}n.material.needsUpdate=true}})
+  // 전투 기체만 보정한다. 세 모델 모두 기본색이 검정이고 도장은 발광 맵에 있다.
+  o.traverse(n=>{
+   if(!n.isMesh||!n.material||done.has(n.material))return
+   const mat=n.material
+   done.add(mat)
+   if(mat.map)mat.map=recolorTex(mat.map)
+   if(mat.emissiveMap){
+    mat.emissiveIntensity=2.15
+    // 시선과 비스듬한 면에 청백색 반사광을 더해 선회 중에도 날개와 기수를 구분한다.
+    mat.onBeforeCompile=shader=>{
+     shader.fragmentShader=shader.fragmentShader.replace('#include <tonemapping_fragment>',`
+      float rim = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
+      gl_FragColor.rgb += vec3(0.055, 0.78, 1.0) * (0.06 + 1.85 * rim * rim * rim);
+      #include <tonemapping_fragment>`)
+    }
+   }
+   mat.needsUpdate=true
+  })
   const box=new THREE.Box3().setFromObject(o)
   const size=box.getSize(new THREE.Vector3()),ctr=box.getCenter(new THREE.Vector3())
   const k=3.1/Math.max(size.x,size.z)
@@ -5027,6 +5044,31 @@ function chainFX(){
  c.fillStyle='#fff4ce';c.fillRect(-41,compact?14:19,82*(1-age/1.5),1.5)
  c.restore()
 }
+// 공격 판정 경계에는 어두운 밑선과 밝은 실선을 겹친다. 보급·안전 통로와 구분한다.
+function dangerLane(x0,x1,z,color,charging){
+ const c=fctx,near=PZ+1.4
+ const a=toScr(x0,0,z),b=toScr(x1,0,z),d=toScr(x1,0,near),e=toScr(x0,0,near)
+ const width=clamp(VH/235,2,3.5)
+ c.save();c.lineJoin='round'
+ c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.lineTo(d.x,d.y);c.lineTo(e.x,e.y);c.closePath()
+ // 경계선은 유지하면서 기체 위의 경고색만 걷어 내 도장과 엔진 빛을 보존한다.
+ const p=toScr(player.position.x,0,PZ)
+ const fill=c.createRadialGradient(p.x,p.y,VH*.035,p.x,p.y,VH*.14)
+ fill.addColorStop(0,charging?'#ff5b0c09':'#ff1a3907')
+ fill.addColorStop(1,charging?'#ff5b0c38':'#ff1a392b')
+ c.fillStyle=fill;c.fill()
+ c.strokeStyle='#170a19';c.lineWidth=width+4;c.stroke()
+ c.strokeStyle=color;c.lineWidth=width;c.stroke()
+ // 위험 방향 안쪽의 짧은 빗금은 색에 의존하지 않는 경계 표식이다.
+ c.clip();c.strokeStyle=charging?'#ffbb50':'#ff7e73';c.lineWidth=width
+ const dir=Math.sign(a.x-b.x),h=d.y-b.y
+ c.beginPath()
+ for(let y=width;y<h-width;y+=width*7){
+  const x=b.x+(d.x-b.x)*y/h
+  c.moveTo(x+dir*width*1.4,b.y+y);c.lineTo(x+dir*width*4.4,b.y+y+width*3)
+ }
+ c.stroke();c.restore()
+}
 // 1단계는 중앙까지, 과부하 뒤에는 중앙 너머까지. 충전 중과 발사 중 같은 종점을 쓴다.
 const sweepEnd=f=>f.overload?-f.beamDir*FW*.15:0
 function bossSignals(f){
@@ -5035,8 +5077,8 @@ function bossSignals(f){
  if(f.type==='warden'&&(f.phase==='charge'||f.phase==='beam')){
   const dir=f.beamDir,charging=f.phase==='charge'
   const start=charging?dir*(FW+1.5):f.beamX,end=sweepEnd(f)
-  const color=charging?'#ff9652':'#ff5566'
-  corridor(start+dir*.8,end-dir*.8,pos.z,PZ+.65,color,charging?.12:.09)
+  const color=charging?'#ffdc65':'#ff6877'
+  dangerLane(start+dir*.8,end-dir*.8,pos.z,color,charging)
   const border=toScr(end-dir*.8,0,PZ),source=toScr(start,0,PZ)
   const from=toScr(start,0,pos.z),to=toScr(start,0,PZ+.68)
   c.save();c.strokeStyle=color;c.lineWidth=charging?2:5
@@ -5046,21 +5088,22 @@ function bossSignals(f){
   c.strokeStyle=charging?'#ffb969':'#fff0bf'
   c.beginPath();c.moveTo(lens.x,lens.y);c.quadraticCurveTo((lens.x+from.x)/2,lens.y-VH*.09,from.x,from.y);c.stroke()
   c.fillStyle='#ffdfaf';c.beginPath();c.arc(from.x,from.y,charging?4:7,0,Math.PI*2);c.fill()
-  const w=clamp(VH*.012,5,10)
+  const w=clamp(VH*.012,5,10),y=border.y-VH*.095
   for(let i=1;i<6;i++){
    const q=(i+(reduceFX.matches?0:(f.pt*2)%1))/7
    const x=source.x+(border.x-source.x)*q
-   c.lineWidth=3;c.beginPath();c.moveTo(x+dir*w,border.y-w);c.lineTo(x,border.y);c.lineTo(x+dir*w,border.y+w);c.stroke()
+   c.beginPath();c.moveTo(x+dir*w,y-w);c.lineTo(x,y);c.lineTo(x+dir*w,y+w)
+   c.strokeStyle='#210b17';c.lineWidth=6;c.stroke();c.strokeStyle=color;c.lineWidth=3;c.stroke()
   }
   c.restore()
   if(charging){
    const x=(source.x+border.x)/2
-   flightLabel(x,border.y-Math.max(52,VH*.16),T('Sweep')+'  '+(Math.max(1,Math.ceil((1.25-f.pt)*10))/10).toFixed(1),color)
+   flightLabel(x,border.y-Math.max(68,VH*.19),T('Sweep')+'  '+(Math.max(1,Math.ceil((1.25-f.pt)*10))/10).toFixed(1),color)
   }
  }else if(f.type==='elite'&&f.phase==='tele'){
   const target=toScr(f.dx,0,PZ)
-  corridor(f.dx-f.r,f.dx+f.r,pos.z,PZ+.6,'#ff436a',.13)
-  flightLabel(target.x,target.y-43,T('Dive'),'#ff8c9b')
+  dangerLane(f.dx-f.r,f.dx+f.r,pos.z,'#ff6877',false)
+  flightLabel(target.x,target.y-Math.max(50,VH*.14),T('Dive'),'#ff8c9b')
  }else if(f.type==='gatekeeper'&&f.gap!=null){
   const a=-FW+f.gap*FW*2/11
   corridor(a,a+4*FW/11,pos.z+1.4,PZ,'#53ffff',.10)
