@@ -110,7 +110,7 @@ test('한 판 플레이 — 레벨업 카드 · 보스 · 크레이트 보너스
 
   await page.evaluate(() => (window as any).__test.spawn('warden', 0))
   await expect(page.locator('#ebar')).toBeVisible()
-  await expect(page.locator('#ebar span')).toHaveText('워든')
+  await expect(page.locator('#ebar span')).toHaveText('워든 / Ⅰ')
   await koScan(page, '보스'); await navZoneClear(page, '보스')
   expect(await page.evaluate(() => (window as any).__test.killBoss())).toBe(true)
 
@@ -299,7 +299,8 @@ test('캔버스 문구(배너·수치) 번역 — 게임이 만드는 문자열 
     const zones = ['DEEP SPACE', 'MARS ORBIT', 'ION NEBULA', 'RED GIANT', 'WORMHOLE']
     const W = ['PULSE', 'SPREAD', 'LASER', 'RAIL']
     const evo = ['TWIN STREAM', 'PIERCING ROUNDS', 'WIDE ARC', 'BACK SPREAD', 'CHARGE LANCE', 'CHAIN ARC', 'WIDE BEAM', 'SPLIT BEAM']
-    const s: string[] = ['◆ WAVE 1', '◆ WAVE 17', 'stay sharp', 'BOSS — stand your ground', 'GRAZE', 'safe', 'AEGIS SHIELDS DOWN', 'WINGMAN DOWN — VIPER ENRAGED', 'GATEKEEPER — FINAL PHASE', 'WARDEN — OVERLOAD', 'DREAD CROWN — FRENZY', 'MONARCH — MIRAGE', 'HIVE MOTHER — BROOD FRENZY', 'MINELAYER — BROADSIDE',
+    const s: string[] = ['Shield +1', 'Sweep', 'Dive', 'Convoy relay', 'Fly through one gate to claim supplies',
+      'Escort the convoy through eight gates', 'Convoy cleared the gate', '◆ WAVE 1', '◆ WAVE 17', 'stay sharp', 'BOSS — stand your ground', 'GRAZE', 'safe', 'AEGIS SHIELDS DOWN', 'WINGMAN DOWN — VIPER ENRAGED', 'GATEKEEPER — FINAL PHASE', 'WARDEN — OVERLOAD', 'DREAD CROWN — FRENZY', 'MONARCH — MIRAGE', 'HIVE MOTHER — BROOD FRENZY', 'MINELAYER — BROADSIDE',
       '✦ REPAIR', '✦ MAGNET', '✦ BOMB', '✦ BARRIER', '✦ SECOND WIND', 'CRIT', 'BLOCK',
       'CHAFF wings — both flanks', 'SCOUT line & WEAVER', 'SPLITTER & BOMBER', 'WEAVER — evasive fliers', 'SPLITTER — splits on death', 'LANCER pincer attack', 'high-density swarm', 'TURRET emplacements', 'CRAB flankers', 'WORM chains', 'LAMPREY — curving shots',
       '✦ RAPID FIRE · LV3', '✦ OVERCHARGE · LV2 ×2', '✦ Emergency Repair', '✦ PULSE +1 · LV4', 'Joined fleet — VOID RAY', 'EVOLVE — VULCAN STORM']
@@ -526,6 +527,12 @@ test('소리 — 음악 모드 전환 · 효과음 전 종이 들리고 넘치�
   expect((await T<{ smpN: number }>('__test.auState()')).smpN - n0, '제작 효과음이 실제로 재생된 종 수').toBeGreaterThanOrEqual(30)
   console.log('[sfx 피크dB] ' + each.map(e => e[0] + ' ' + e[1]).join(' · '))
   for (const [n, pk, clip] of each) { expect(pk, n + ' 들림').toBeGreaterThan(-40); expect(pk, n + ' 과대').toBeLessThan(-1.5); expect(clip, n + ' 클리핑').toBe(0) }
+  for (const cue of [['_streak', .1, 3, 0], ['_sweep', .1, -1]]) {
+    const audio = await page.evaluate(c => (window as any).__test.auRender({secs: 2, sfx: [c]}), cue)
+    expect(audio.clip).toBe(0)
+    expect(audio.peakDb).toBeGreaterThan(-40)
+    expect(audio.peakDb).toBeLessThan(-1.5)
+  }
   // 파일을 못 읽은 경우의 합성음 폴백도 전 종이 들린다
   await T('__test.auNoSmp(true)')
   const fb = await T<[string, number, number][]>(`(async()=>{const o=[];for(const n of __test.auNames()){const r=await __test.auRender({secs:3.2,sfx:[[n,.1,4,0]]});o.push([n,r.peakDb,r.clip])}return o})()`)

@@ -250,3 +250,44 @@ test('조선소에서 회전·구매·강화한 기체가 출격 화면에 유�
   await page.click('#playBtn')
   await expect.poll(async()=>(await st(page)).ST).toBe('play')
 })
+
+test('호송 보급은 실제로 통과한 관문의 보상만 한 번 지급한다', async ({ page }) => {
+  await open(page, { blockCG: true })
+  await page.click('#playBtn')
+  for (const side of [-1, 1]) {
+    if (side === 1) await page.evaluate(() => (window as any).__begin())
+    await page.mouse.click(640 + side * 280, 400)
+    const result = await page.evaluate(() => {
+      const w = window as any, t = w.__test
+      w.__fast(0.5) // 관문 출현 전 목표 위치까지 이동
+      t.setT(40.1)
+      w.__fast(0.1)
+      const initial = t.flight()
+      const start = w.__slice.state.salvRun
+      for (let frame = 0; frame < 420; frame++) t.relayStep(1 / 60)
+      return { initial, final: t.flight(), gain: w.__slice.state.salvRun - start }
+    })
+    expect(result.initial.relay).toBeLessThan(0)
+    expect(result.final.relay).toBeUndefined()
+    expect(result.final.route).toBe(side < 0 ? 'shield' : 'salvage')
+    expect(result.final.shield - result.initial.shield).toBe(side < 0 ? 1 : 0)
+    expect(result.gain).toBe(side < 0 ? 0 : 60)
+  }
+})
+
+test('다섯 연쇄 격추가 첫 보상을 주고 직격 시 연쇄가 끊긴다', async ({ page }) => {
+  await open(page, { blockCG: true })
+  await page.click('#playBtn')
+  const result = await page.evaluate(() => {
+    const w = window as any, t = w.__test
+    for (let i = 0; i < 5; i++) t.spawnAt('chaff', 0, -1 - i * 0.7)
+    t.setSurge(100)
+    w.__surge()
+    w.__fast(0.85)
+    const paid = t.flight()
+    t.hurtNow(10)
+    return { paid, hit: t.flight() }
+  })
+  expect(result.paid).toMatchObject({ combo: 5, chainPay: 3 })
+  expect(result.hit.combo).toBe(0)
+})
