@@ -283,11 +283,47 @@ test('다섯 연쇄 격추가 첫 보상을 주고 직격 시 연쇄가 끊긴�
     for (let i = 0; i < 5; i++) t.spawnAt('chaff', 0, -1 - i * 0.7)
     t.setSurge(100)
     w.__surge()
-    w.__fast(0.85)
+    // 서지 중 전장 0.35초는 조작 시간 1초다. 첫 보상을 받은 직후에 측정한다.
+    w.__fast(0.35)
     const paid = t.flight()
     t.hurtNow(10)
     return { paid, hit: t.flight() }
   })
   expect(result.paid).toMatchObject({ combo: 5, chainPay: 3 })
   expect(result.hit.combo).toBe(0)
+})
+
+test('7웨이브 화물은 두 번 피한 뒤 한 번만 지급하고 직격 시 잃는다', async ({ page }) => {
+  await open(page, { blockCG: true })
+  await page.click('#playBtn')
+  for (const evade of [false, true]) {
+    if (evade) await page.evaluate(() => (window as any).__begin())
+    await page.mouse.click(920, 400)
+    await page.evaluate(() => {
+      const w = window as any, t = w.__test
+      w.__fast(.5)
+      t.setT(120.1)
+      w.__fast(.1)
+      for (let frame = 0; frame < 420; frame++) t.relayStep(1 / 60)
+      t.cargoStep(1.41)
+    })
+    const read = () => page.evaluate(() => (window as any).__test.flight())
+    expect((await read()).bounty.rounds).toBe(2)
+    for (const x of evade ? [360, 920] : [920]) {
+      await page.mouse.click(x, 400)
+      await page.evaluate(() => {
+        const w = window as any, t = w.__test
+        w.__fast(.4)
+        t.cargoStep(1.11)
+        t.cargoStep(.91)
+      })
+    }
+    expect(await read()).toMatchObject({ route: 'cargo', bounty: null, bonusPaid: evade ? 180 : 0 })
+    const again = await page.evaluate(() => {
+      const w = window as any, start = w.__slice.state.salvRun
+      w.__test.cargoStep(5)
+      return w.__slice.state.salvRun - start
+    })
+    expect(again).toBe(0)
+  }
 })
