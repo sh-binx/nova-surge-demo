@@ -209,3 +209,44 @@ test('세로 포털은 좌우 끝의 기체와 성장 카드 진화 조건을 �
     await page.locator('#cards .card').first().click()
   }
 })
+
+test('조선소에서 회전·구매·강화한 기체가 출격 화면에 유지된다',async({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await open(page,{blockCG:true})
+  await expect(page.locator('#start #dock')).toHaveClass(/online/)
+  await page.click('#hangarBtn')
+  const ship=page.locator('#bay #hcv')
+  const ready=()=>page.waitForFunction(()=>(window as any).__hangar.state().ready)
+  await ready()
+  for(const [width,height] of [[1280,720],[667,375],[568,320]]){
+    await page.setViewportSize({width,height})
+    const lines=await page.locator('#hPass .effect').evaluate(el=>{
+      const range=document.createRange()
+      range.selectNodeContents(el)
+      return range.getClientRects().length
+    })
+    expect(lines).toBe(1)
+  }
+  const box=(await ship.boundingBox())!
+  const before=await ship.screenshot()
+  await page.mouse.move(box.x+box.width*.4,box.y+box.height*.5)
+  await page.mouse.down()
+  await page.mouse.move(box.x+box.width*.7,box.y+box.height*.5,{steps:5})
+  await page.mouse.up()
+  expect((await ship.screenshot()).equals(before)).toBe(false)
+  await page.click('#hNext')
+  await ready()
+  await expect(page.locator('#hBuy')).toBeDisabled()
+  await page.evaluate(()=>(window as any).__hangar.grant(6400))
+  await page.click('#hBuy')
+  await page.click('[data-up=hull]')
+  await page.click('#hSel')
+  expect(await page.evaluate(()=>(window as any).__hangar.state())).toMatchObject({sel:'B',salv:0,up:{B:{hull:1}}})
+  await page.click('#hNext')
+  await page.click('#hBack')
+  await ready()
+  await expect(page.locator('#activeHull')).toHaveText('PRISM SHARD')
+  await expect(page.locator('#start #hcv')).toBeVisible()
+  await page.click('#playBtn')
+  await expect.poll(async()=>(await st(page)).ST).toBe('play')
+})

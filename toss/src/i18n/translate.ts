@@ -63,6 +63,8 @@ function fix(t: Text) {
 
 export function installDomTranslation(root: HTMLElement = document.body) {
   for (const [sel, html] of STATIC_HTML) { const el = document.querySelector(sel); if (el) el.innerHTML = html }
+  document.getElementById("hPrev")?.setAttribute("aria-label","이전 기체")
+  document.getElementById("hNext")?.setAttribute("aria-label","다음 기체")
   document.getElementById("pauseBtn")?.setAttribute("aria-label","일시정지")
   document.getElementById("sbtn")?.setAttribute("aria-label","충전된 서지 발동")
   walk(root)

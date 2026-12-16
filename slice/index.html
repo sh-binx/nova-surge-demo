@@ -231,6 +231,10 @@
   <div class="adplay" id="adplay"><div class="big">▶</div><div id="adTxt">AD · 3</div></div>
 
   <div class="center" id="start">
+    <div id="dock">
+      <canvas id="orbital" width="1560" height="1100" aria-hidden="true"></canvas>
+      <canvas id="hcv"></canvas>
+    </div>
     <h1 aria-label="NOVA SURGE">
       <svg class="flightMark" aria-hidden="true" viewBox="0 0 287 85" fill="currentColor" fill-rule="evenodd">
         <g transform="translate(26 1) skewX(-14)">
@@ -252,7 +256,7 @@
     <div class="difflabel" id="flightDifficulty">Choose your challenge</div>
     <div class="diffsel" id="diffSel" role="group" aria-labelledby="flightDifficulty"></div>
     <div class="play" id="playBtn">Begin flight</div>
-    <div class="hbtn" id="hangarBtn">Ships &amp; upgrades</div>
+    <div class="hbtn" id="hangarBtn"><svg viewBox="0 0 40 32" aria-hidden="true"><path d="M20 0L24 12 39 25 38 29 24 24 22 31H18L16 24 2 29 1 25 16 12Z"/></svg><div><strong id="activeHull"></strong><span>Ships &amp; upgrades</span></div></div>
     <div class="hbtn" id="lbBtn" style="margin-top:10px;color:#ffcf4a;background:rgba(255,207,74,.1);border-color:rgba(255,207,74,.5)">Leaderboard</div>
     <div class="hint"><span>Drag or use A / D · Auto-fire</span><span>Skim shots to charge SURGE</span><span>Press Space or tap to release</span></div>
     <div class="startbal" id="startBal"><small>YOUR SALVAGE</small><span id="startBalV">◆ 0</span></div>
@@ -260,16 +264,22 @@
 
   <div class="center off" id="hangar">
     <div class="hwrap">
-      <canvas id="hcv"></canvas>
-      <div class="hnav"><button id="hPrev">◀</button>
-        <div style="text-align:center"><div class="hname" id="hName">NOVA WRAITH</div><div class="hrole" id="hRole">BALANCED STRIKER</div></div>
-        <button id="hNext">▶</button></div>
-      <div class="hpass" id="hPass"></div>
-      <div class="hstats" id="hStats"></div>
-      <div class="hups" id="hUps"></div>
-      <div class="hact"><div class="b buy" id="hBuy">◆ 6,000 — BUY</div><div class="b sel" id="hSel">Select Ship</div></div>
-      <div class="hbal" id="hBal">Balance ◆ 0</div>
-      <div class="hback" id="hBack">← Back</div>
+      <div id="bay">
+        <div class="hback" id="hBack">← Back</div>
+        <div class="hnav">
+          <button id="hPrev" aria-label="Previous ship"></button>
+          <div aria-live="polite"><div class="hrole" id="hRole"></div><div class="hname" id="hName"></div></div>
+          <button id="hNext" aria-label="Next ship"></button>
+        </div>
+        <div id="hIndex" aria-hidden="true"><i></i><i></i><i></i></div>
+      </div>
+      <div class="systems">
+        <div class="hpass" id="hPass"></div>
+        <div class="hstats" id="hStats"></div>
+        <div class="hbal" id="hBal"></div>
+        <div class="hups" id="hUps"></div>
+        <div class="hact"><button class="b buy" id="hBuy"></button><button class="b sel" id="hSel"></button></div>
+      </div>
     </div>
   </div>
 
@@ -4451,10 +4461,18 @@ function recolorTex(tex){try{
 let TRAIL_XS=[-.7,.7]
 function loadGameShip(){if(!(window.THREE&&THREE.GLTFLoader)){SHIP_READY=true;return} // GLTFLoader 없으면 로프트 표시
  setTimeout(()=>{SHIP_READY=true},1600) // 안전망: 로드 지연/무응답이어도 1.6s 뒤 로프트라도 표시(영구 숨김 방지)
- const url=(SHIPS[(META.ships.sel||'A')]||SHIPS.A).glb
+ const key=META.ships.sel||'A',url=(SHIPS[key]||SHIPS.A).glb
  try{
  new THREE.GLTFLoader().load(url,gltf=>{try{
+  if(key!==(META.ships.sel||'A'))return
   const o=gltf.scene,done=new Set()
+  // 첫 출격 화면은 전투용 GLB와 정점 버퍼를 공유하고 재질만 분리한다.
+  if(!HG.cache[key]){
+   const model=o.clone()
+   model.traverse(n=>{if(n.isMesh)n.material=n.material.clone()})
+   hgCache(key,model)
+  }
+  if(ST!=='hangar')HG.preview=key
   o.traverse(n=>{if(n.isMesh&&n.material){if(n.material.map&&!done.has(n.material)){n.material.map=recolorTex(n.material.map);done.add(n.material)}n.material.needsUpdate=true}})
   const box=new THREE.Box3().setFromObject(o)
   const size=box.getSize(new THREE.Vector3()),ctr=box.getCenter(new THREE.Vector3())
@@ -4901,11 +4919,11 @@ function playAd(then,nope){if(PF){PF.rewarded(then,nope||(()=>{}));return} // �
 /* ============ 함대(행어) ============ */
 const SHIPS={
  A:{nm:'NOVA WRAITH',role:'BALANCED STRIKER',glb:'ship.glb',price:0,
-   mods:{hp:1,dmg:1,spd:1,srg:1,mag:1,salv:1},pass:'Balanced stats',abil:'Afterburner — after SURGE, fire rate +30% for 4s'},
+   mods:{hp:1,dmg:1,spd:1,srg:1,mag:1,salv:1},pass:'Balanced stats',abil:'Afterburner',effect:'After SURGE, +30% fire rate for 4s'},
  B:{nm:'PRISM SHARD',role:'GLASS CANNON',glb:'ship-B.glb',price:6000,
-   mods:{hp:.8,dmg:1.15,spd:1.05,srg:1.2,mag:1,salv:1},pass:'DMG +15% · Surge +20% / HP −20%',abil:'Resonance — each graze gives damage +25% for 2s'},
+   mods:{hp:.8,dmg:1.15,spd:1.05,srg:1.2,mag:1,salv:1},pass:'DMG +15% · Surge +20% / HP −20%',abil:'Resonance',effect:'Each graze boosts damage by 25% for 2s'},
  C:{nm:'VOID RAY',role:'VOID HARVESTER',glb:'ship-C.glb',price:20000,
-   mods:{hp:1.25,dmg:.95,spd:.9,srg:1,mag:1.3,salv:1.15},pass:'HP +25% · Magnet +30% · Salvage +15% / Speed −10%',abil:'Void Shell — SURGE grants a barrier that blocks one hit'}}
+   mods:{hp:1.25,dmg:.95,spd:.9,srg:1,mag:1.3,salv:1.15},pass:'HP +25% · Magnet +30% · Salvage +15% / Speed −10%',abil:'Void Shell',effect:'SURGE shields you from one hit'}}
 const UPDEF={hull:{nm:'HULL',max:5,eff:'Max HP +10'},thr:{nm:'THRUST',max:5,eff:'Move +4%'},
  ars:{nm:'ARSENAL',max:3,eff:'Start damage +1'},srg:{nm:'SURGE CORE',max:5,eff:'Surge charge +8%'}}
 const upCost=n=>Math.round(400*Math.pow(1.6,n))
@@ -5554,7 +5572,11 @@ function frame(now){if(!window.__manual)requestAnimationFrame(frame)
  AU.frame(ST,S,slow)
  const wdt=frozen?0:rdt*ts
  const pdt=frozen?0:rdt
- if(ST==='hangar'&&HG.ready&&HG.grp){hgFit();HG.grp.rotation.y+=rdt*.6;HG.grp.position.y=Math.sin(now*.0012)*.05;HG.r.render(HG.sc,HG.cam)}
+ if(ST==='start'&&HG.preview){
+  const key=HG.preview;HG.preview=null
+  if(key===(META.ships.sel||'A')&&hgInit()!==false)hgShow(key)
+ }
+ if((ST==='hangar'||ST==='start')&&HG.ready&&HG.grp)hgFrame(now)
  window.__envSpin&&window.__envSpin()
  window.__zoneStep&&window.__zoneStep(wdt) // ⑥ 존 배경 크로스페이드
  for(let li=0;li<window.__stars.length;li++){const st=window.__stars[li],spd=(li===1?3.5:1.6),arr=st.geometry.attributes.position.array // 개별 정점 스크롤+개별 랩(z>14→뒤로 −74) — 그룹 %2 스냅백(끊김) 제거
@@ -6200,7 +6222,7 @@ $('pauseBtn').onclick=pauseGame;$('resumeBtn').onclick=()=>{quitDisarm();resumeG
 $('quitBtn').onclick=()=>{if(quitArm){quitDisarm();quitToMenu();return} // 실수로 판을 버리지 않게 한 번 더 확인
  $('quitBtn').textContent='Tap again to end this run';$('quitBtn').classList.add('arm');quitArm=setTimeout(quitDisarm,3000)}
 /* ============ 행어(함대) ============ */
-const HG={cur:'A',ready:false,cache:{},r:null,sc:null,cam:null,grp:null}
+const HG={yaw:0,pending:new Set(),cur:'A',ready:false,cache:{},r:null,sc:null,cam:null,grp:null}
 function fmt(n){return n.toLocaleString('en-US')}
 function hgInit(){if(HG.r)return
  const cv2=$('hcv')
@@ -6208,29 +6230,129 @@ function hgInit(){if(HG.r)return
  HG.r.setPixelRatio(Math.min(devicePixelRatio,2))
  HG.r.outputEncoding=THREE.sRGBEncoding;HG.r.toneMapping=THREE.ACESFilmicToneMapping
  HG.sc=new THREE.Scene()
- HG.sc.add(new THREE.HemisphereLight(0xbfd4ff,0x1a2436,.9))
- const k=new THREE.DirectionalLight(0xfff0dc,1.1);k.position.set(-3,5,4);HG.sc.add(k)
- const rm=new THREE.DirectionalLight(0xff4fa3,.7);rm.position.set(4,2,-5);HG.sc.add(rm)
- const cl=new THREE.DirectionalLight(0x35e6ff,.6);cl.position.set(3,1,5);HG.sc.add(cl)
+ HG.sc.add(new THREE.HemisphereLight(0xdceaff,0x25144f,1.4))
+ const k=new THREE.DirectionalLight(0xffedd8,1.65);k.position.set(-3,5,4);HG.sc.add(k)
+ const rm=new THREE.DirectionalLight(0xff337a,2.8);rm.position.set(4,2,-5);HG.sc.add(rm)
+ const cl=new THREE.DirectionalLight(0x35e6ff,1.7);cl.position.set(3,1,5);HG.sc.add(cl)
  HG.cam=new THREE.PerspectiveCamera(36,4/3,.01,100)
  HG.cam.position.set(0,1.6,2.7);HG.cam.lookAt(0,0,0)}
-function hgShow(key){HG.cur=key
- if(HG.grp){HG.sc.remove(HG.grp);HG.grp=null;HG.ready=false}
- const done=o=>{HG.grp=o;HG.sc.add(o);HG.ready=true}
- if(HG.cache[key])return done(HG.cache[key].clone?HG.cache[key]:HG.cache[key]) // 그룹 재사용
+// 궤도 조선소. 배경 일러스트는 한 번만 그려 두고 기체만 실시간으로 렌더한다.
+function drawOrbital(){
+ const g=$('orbital').getContext('2d')
+ if(!g)return
+ let seed=814
+ const rand=()=>((seed=seed*16807%2147483647)/2147483647)
+ const line=(x,y,X,Y,c,w=1)=>{g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(x,y);g.lineTo(X,Y);g.stroke()}
+ const bloom=(x,y,r,c,sy=1)=>{
+  g.save();g.translate(x,y);g.scale(1,sy)
+  const a=g.createRadialGradient(0,0,0,0,0,r);a.addColorStop(0,c);a.addColorStop(1,'transparent')
+  g.fillStyle=a;g.fillRect(-r,-r,r*2,r*2);g.restore()}
+ bloom(660,500,920,'#145b9a');bloom(1190,520,510,'#822266')
+ for(let i=0;i<2000;i++){
+  const x=rand()*1560,y=rand()*820,r=rand()**5*3+.5
+  g.fillStyle='rgba(203,236,255,'+(.15+rand()*.8)+')';g.fillRect(x,y,r,r)
+  if(r>3.4)bloom(x,y,16,'#75ceff88')
+ }
+ // 멀리 보이는 행성의 대기와 수평선
+ g.save();g.translate(780,2450);g.rotate(-.11)
+ const arc=(r,c,w,a=0,b=Math.PI*2)=>{g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.arc(0,0,r,a,b);g.stroke()}
+ g.shadowBlur=80;g.shadowColor='#3ccfff';arc(1870,'#42d8ff',14);arc(1874,'#fbfeff',4)
+ g.restore()
+ // 분절형 자기 가속 링과 정비 레일
+ g.save();g.translate(755,468);g.rotate(-.27);g.scale(1.09,.94)
+ const tau=Math.PI*2
+ arc(420,'#598ec1',2);arc(382,'#040e21',54);arc(405,'#436ca4',5);arc(354,'#85eaff',2)
+ for(let i=0;i<48;i++){
+  const a=i*tau/48
+  arc(383,i%4?'#1c385b':'#335581',30,a,a+.119)
+  arc(390,'#6483a4',2,a,a+.115)
+  arc(363,i%4?'#67faff':'#fe458f',7,a,a+.115)
+  if(!(i%4)){
+   g.save();g.rotate(a);g.fillStyle='#071427';g.fillRect(346,-13,95,26)
+   g.fillStyle='#82b4d5';g.fillRect(358,-13,82,3)
+   g.fillStyle='#ff4781';g.fillRect(364,-3,58,6)
+   bloom(365,0,58,'#ff357188');g.restore()
+  }
+ }
+ g.shadowBlur=20;g.shadowColor='#21eaff';arc(348,'#a6fbff',5)
+ for(let i=0;i<192;i++)arc(324,'#65eaff99',i%8?5:20,i*tau/192,i*tau/192+.004)
+ g.restore()
+ for(const x of [300,1190]){bloom(x,565,300,x===300?'#32dfff':'#ff3778',.054);bloom(x,565,116,'#c4f7ffaa')}
+ // 원근을 적용한 갑판
+ g.fillStyle='#061226';g.fillRect(0,803,1560,297)
+ bloom(740,810,730,'#1f83bc',.32)
+ for(let x=-4200;x<6000;x+=200)line(780+(x-780)*.12,803,x,1100,'#071325',5)
+ for(let y=805;y<1100;y+=(y-800)*.52)line(0,y,1560,y,'#07162a',4)
+ for(const x of [-950,2460]){
+  line(780+(x-780)*.15,813,x,1100,'#5bf8ff',7)
+  line(780+(x-780)*.18,813,x,1100,'#5bf8ff',3)
+ }
+ for(let i=0;i<110;i++){
+  const x=rand()*1560,h=rand()**3*120*Math.abs(x-780)/780
+  g.fillStyle='#081123';g.fillRect(x,807-h,rand()*50+9,h)
+  if(i%3)line(x,809,x+rand()*18,809,i%7?'#46cfff':'#ff4579',5)
+ }
+ bloom(780,822,410,'#020513',.12)
+}
+function hgCache(key,o){
+ const box=new THREE.Box3().setFromObject(o),size=box.getSize(new THREE.Vector3())
+ const k=2.1/Math.max(size.x,size.y,size.z)
+ o.position.sub(box.getCenter(new THREE.Vector3())).multiplyScalar(k);o.scale.setScalar(k)
+ const grp=new THREE.Group();grp.add(o)
+ if(key==='A'){
+  for(const side of [-1,1]){
+   const flare=glowSprite(0x25dcff,.42,.72)
+   flare.material.blending=THREE.NormalBlending
+   flare.position.set(side*.19,.04,-size.z*k*.505);grp.add(flare)
+  }
+ }
+ HG.cache[key]=grp
+}
+function hgShow(key){
+ HG.cur=key;HG.yaw=0;HG.drag=null
+ if(HG.grp)HG.sc.remove(HG.grp)
+ HG.grp=HG.cache[key];HG.ready=!!HG.grp
+ $('hcv').style.visibility=HG.ready?'visible':'hidden'
+ if(HG.grp){
+  HG.sc.add(HG.grp);HG.since=performance.now()
+  $('dock').classList.add('online')
+  return
+ }
+ if(HG.pending.has(key))return
+ HG.pending.add(key)
  new THREE.GLTFLoader().load(SHIPS[key].glb,g=>{
-  const o=g.scene
-  const box=new THREE.Box3().setFromObject(o)
-  const size=box.getSize(new THREE.Vector3()),ctr=box.getCenter(new THREE.Vector3())
-  const kk=2.1/Math.max(size.x,size.y,size.z)
-  o.position.sub(ctr);o.position.multiplyScalar(kk);o.scale.setScalar(kk)
-  const grp=new THREE.Group();grp.add(o)
-  HG.cache[key]=grp;done(grp)},undefined,()=>{})}
+  HG.pending.delete(key)
+  if(!HG.cache[key])hgCache(key,g.scene)
+  if(HG.cur===key)hgShow(key)
+ },undefined,()=>{HG.pending.delete(key);if(HG.cur===key)toast('Hangar could not open. Try again.',2200)})
+}
+function hgFrame(now){
+ hgFit()
+ const idle=reduceFX.matches||HG.drag?0:Math.sin(now*.00078)
+ const t=reduceFX.matches?0:clamp(1-(now-HG.since)/440,0,1)**3
+ const launch=ST==='start'
+ const angle=launch?2.48:.86
+ for(let i=1;i<HG.grp.children.length;i++)HG.grp.children[i].visible=launch
+ HG.grp.rotation.set(0,angle+(HG.cur==='A'?0:Math.PI)+HG.yaw+idle*.11+t*.35,launch?-.05:.12,'YXZ')
+ HG.grp.position.set((launch?0:.08)-.1*t,.032*idle,0)
+ HG.grp.scale.setScalar(Math.min(1,HG.cam.aspect/1.4)*((HG.cur==='A'?1.16:1.03)-.23*t))
+ HG.r.render(HG.sc,HG.cam)
+}
+$('hcv').addEventListener('pointerdown',e=>{
+ if(ST!=='hangar'||!e.isPrimary)return
+ e.currentTarget.setPointerCapture(e.pointerId)
+ HG.drag={x:e.clientX,yaw:HG.yaw,id:e.pointerId}
+})
+$('hcv').addEventListener('pointermove',e=>{
+ if(HG.drag?.id===e.pointerId)HG.yaw=HG.drag.yaw+(e.clientX-HG.drag.x)*6/e.currentTarget.clientWidth
+})
+$('hcv').addEventListener('lostpointercapture',()=>{HG.drag=null})
 function hgRefresh(){const key=HG.cur,sh=SHIPS[key]
  const owned=META.ships.owned.includes(key)
  const up=META.ships.up[key]||(META.ships.up[key]={hull:0,thr:0,ars:0,srg:0})
+ $('hIndex').querySelectorAll('i').forEach((el,i)=>el.classList.toggle('lit',ORDER[i]===key))
  $('hName').textContent=sh.nm;$('hRole').textContent=sh.role
- $('hPass').innerHTML='<b class="habil">'+sh.abil+'</b><span>'+sh.pass+'</span>'
+ $('hPass').innerHTML='<b class="habil">'+sh.abil+'</b><span class="effect">'+sh.effect+'</span><span>'+sh.pass+'</span>'
  // 스탯 바
  const hpv=Math.round((100+up.hull*10)*sh.mods.hp)
  // ⑤ 미리보기 기체 vs 장착 기체 델타(교체 체감)
@@ -6252,28 +6374,39 @@ function hgRefresh(){const key=HG.cur,sh=SHIPS[key]
  for(const b of $('hUps').querySelectorAll('button[data-up]'))b.onclick=()=>{
   const k2=b.dataset.up,lv=up[k2]||0,cost=upCost(lv)
   if(META.salv<cost||lv>=UPDEF[k2].max)return
-  META.salv-=cost;up[k2]=lv+1;saveMeta();AU.buy();buzz(20);hgRefresh()}
+  META.salv-=cost;up[k2]=lv+1;saveMeta();AU.buy();buzz(20);hgRefresh()
+  const row=$('hUps').children[Object.keys(UPDEF).indexOf(k2)]
+  row.classList.add('boost')
+  row.querySelector('button').focus({preventScroll:true})}
  // 구매/선택
  if(owned){$('hBuy').style.display='none'}
  else{$('hBuy').style.display='block';$('hBuy').textContent='◆ '+fmt(sh.price)+' — BUY'
-  $('hBuy').style.opacity=META.salv>=sh.price?1:.4}
+  $('hBuy').style.opacity=META.salv>=sh.price?1:.78}
  const isSel=META.ships.sel===key
+ $('hBuy').disabled=META.salv<sh.price
+ $('hSel').disabled=isSel||!owned
  $('hSel').classList.toggle('on',isSel)
  $('hSel').textContent=isSel?'✓ Active Ship':(owned?'Select Ship':'Locked')
  $('hBal').textContent='Balance ◆ '+fmt(META.salv)}
-window.__hangarRefresh=()=>{if(ST==='hangar')hgRefresh()}
-window.__hangarClose=()=>{$('hangar').classList.add('off')}
+window.__hangarRefresh=()=>{
+ const key=META.ships.sel||'A'
+ if($('activeHull').dataset.ship!==key){
+  $('activeHull').dataset.ship=key;$('activeHull').textContent=SHIPS[key].nm
+  loadGameShip()
+ }
+ if(ST==='hangar')hgRefresh()
+}
+window.__hangarClose=()=>{$('hangar').classList.add('off');if($('dock').parentNode===$('bay'))$('start').prepend($('dock'))}
 function hgFit(){const cv=$('hcv'),w=cv.clientWidth,h=cv.clientHeight // 창 크기·회전·배치가 바뀌면 미리보기 비율을 다시 맞춘다(안 맞추면 기체가 눌려 보임)
  if(w&&h&&(w!==HG.fw||h!==HG.fh)){HG.fw=w;HG.fh=h;HG.r.setSize(w,h,false);HG.cam.aspect=w/h;HG.cam.updateProjectionMatrix()}}
 function hgOpen(){AU.unlock();ST='hangar'
  $('start').classList.add('off');$('hangar').classList.remove('off') // 먼저 표시 → 실측 크기 확보
  if(hgInit()===false){$('hangar').classList.add('off');$('start').classList.remove('off');ST='start';toast('Hangar could not open. Try again.',2200);return}
- const r2=$('hcv').getBoundingClientRect()
- if(r2.width>0){HG.r.setSize(r2.width,r2.height,false);HG.cam.aspect=r2.width/r2.height;HG.cam.updateProjectionMatrix()}
+ $('bay').prepend($('dock'))
  hgShow(META.ships.sel||'A');hgRefresh()}
 $('hangarBtn').onclick=hgOpen
 $('hgBtn2').onclick=()=>{$('over').classList.add('off');reset();hgOpen()}
-$('hBack').onclick=()=>{ST='start';$('hangar').classList.add('off');$('start').classList.remove('off')}
+$('hBack').onclick=()=>{ST='start';$('start').prepend($('dock'));hgShow(META.ships.sel||'A');$('hangar').classList.add('off');$('start').classList.remove('off')}
 const ORDER=['A','B','C']
 $('hPrev').onclick=()=>{const i=ORDER.indexOf(HG.cur);hgShow(ORDER[(i+2)%3]);hgRefresh();AU.pick()}
 $('hNext').onclick=()=>{const i=ORDER.indexOf(HG.cur);hgShow(ORDER[(i+1)%3]);hgRefresh();AU.pick()}
@@ -6282,10 +6415,11 @@ $('hBuy').onclick=()=>{const sh=SHIPS[HG.cur]
  META.salv-=sh.price;META.ships.owned.push(HG.cur);saveMeta()
  AU.epic();buzz(60);banner('Joined fleet — '+sh.nm,'#ffcf4a');hgRefresh()}
 $('hSel').onclick=()=>{if(!META.ships.owned.includes(HG.cur))return
- META.ships.sel=HG.cur;saveMeta();AU.pick();hgRefresh();loadGameShip()}
+ META.ships.sel=HG.cur;saveMeta();AU.pick();window.__hangarRefresh()}
 window.__hangar={open:hgOpen,state:()=>({cur:HG.cur,ready:HG.ready,owned:[...META.ships.owned],sel:META.ships.sel,salv:META.salv,up:JSON.parse(JSON.stringify(META.ships.up))}),grant:n=>{META.salv+=n;saveMeta();hgRefresh()}}
 
-loadGameShip() // SHIPS/META 선언 이후 시점에 초기 로드(TDZ 회피)
+drawOrbital()
+window.__hangarRefresh() // SHIPS/META 선언 이후 시점에 초기 로드(TDZ 회피)
 updateStartBal() // 타이틀 최초 진입에도 보유 골드 표시(복귀 유저)
 if(DEV)window.__begin=begin
 window.__surge=fireSurge
