@@ -37,21 +37,10 @@ body:has(#ui:not(.playing)) #fx{visibility:hidden}
   .dchip{padding:6px 13px}
   .center .play{font-size:17px;padding:11px 34px}
   .hbtn{font-size:13px;padding:9px 24px;margin-top:9px}
-  #start .hbtn#lbBtn{margin-top:8px!important}
   .center .hint{margin-top:9px;font-size:11px}
   /* 보유 자원: 컬럼 맨 아래(기체와 겹침) → 좌상단 사운드 버튼 아래 */
   .startbal{position:absolute;left:14px;top:56px;margin:0;text-align:left;font-size:14px}
 
-  /* 결과 화면: 다시 시작 · 랭킹을 한 줄로(세로 공간 확보) */
-  #over:not(.off){display:grid;grid-template-columns:auto auto;justify-content:center;align-content:center;justify-items:center;column-gap:10px}
-  #over h1,#over .ovst,#over .btn.ad{grid-column:1/-1}
-  #over #lbBtn2{margin-top:0!important;align-self:center}
-  #over h1{font-size:32px}
-  #over{background:rgba(2,4,10,.6)} /* 뒤에서 도는 전장 위 글자 가독성 */
-  .ovst{margin:4px 0 10px;line-height:1.6;font-size:12px}
-  #over .btn.ad{padding:9px 16px;min-width:240px;font-size:14px;margin-bottom:8px!important}
-  #over .play{padding:10px 30px;font-size:16px}
-  #over .hbtn{margin-top:8px!important}
 
   /* 기체 화면: 세로 스택 → 좌(3D 미리보기) · 우(정보) 2열 */
   #hangar{padding-top:var(--nav,52px)} /* ▶ 버튼이 우상단 토스 X 영역과 겹치지 않게 */
@@ -96,13 +85,6 @@ body:has(#ui:not(.playing)) #fx{visibility:hidden}
 .card .icw,.card .rr+.icw{margin:18px 0 18px}
 @media(max-height:540px) and (orientation:landscape){.card .icw,.card .rr+.icw{margin:16px 0 12px}}
 @media(max-height:540px) and (orientation:landscape){
- #over h1,#over .ovst{grid-column:1}
- #over #reviveAd,#over #salvAd{grid-column:2;min-width:0}
- #over #retryBtn,#over #lbBtn2{grid-column:2}
- #over #retryBtn{grid-row:3}
- #over #lbBtn2{grid-row:4}
-}
-@media(max-height:540px) and (orientation:landscape){
  #hangar .hwrap{margin:0 auto;row-gap:3px}
  #hangar .hups{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px}
  #hangar .hup{display:grid;grid-template-columns:1fr auto;gap:3px}
@@ -122,17 +104,6 @@ body:has(#over:not(.off)) #fx{visibility:hidden}
 
 /* 결과 정보와 행동을 독립 영역으로 배치. 한글은 자간과 기준선을 통일한다. */
 #over{font-family:system-ui,-apple-system,NSKR,sans-serif;letter-spacing:0}
-@media(max-height:700px) and (orientation:landscape){
- #over:not(.off){grid-template-columns:minmax(0,300px) minmax(0,260px);column-gap:clamp(36px,7vw,96px);row-gap:8px;justify-content:center;justify-items:stretch;padding:52px 6vw 24px;align-content:center}
- #over h1{grid-column:1;grid-row:1;text-align:left;justify-self:start;font-size:28px!important;line-height:1.2;margin:0 0 12px}
- #overStats{grid-column:1;grid-row:2/5;align-self:start;margin:0}
- #over .btn,#over #retryBtn,#over #lbBtn2{width:100%;box-sizing:border-box;margin:0!important;min-width:0;letter-spacing:0;font-family:inherit;line-height:1.3;display:flex;flex-direction:column;justify-content:center;align-items:center}
- #over #reviveAd{grid-column:2;grid-row:1;min-height:48px}
- #over #salvAd{grid-column:2;grid-row:2;min-height:48px}
- #over #retryBtn{grid-column:2;grid-row:3;min-height:46px}
- #over #lbBtn2{grid-column:2;grid-row:4;min-height:40px}
- #over .btn small{letter-spacing:0;font-size:11px;margin-top:3px}
-}
 
 @media(max-height:700px) and (orientation:landscape){
  #start .startbal{position:static;top:auto;left:auto;grid-column:1;grid-row:6;margin:10px 0 0;align-self:start}
@@ -145,18 +116,6 @@ body:has(#over:not(.off)) #fx{visibility:hidden}
 }
 /* 선택 화면 뒤의 웨이브 배너가 한글 제목과 겹치지 않도록 한다. */
 body:has(#modal.on) #fx,body:has(#reward.on) #fx{visibility:hidden}
-
-/* 아이콘과 문구를 가로 중앙에 정렬하고 카드 간 동일한 행 높이를 유지한다. */
-button.card{display:grid;grid-template-rows:38px 24px 24px minmax(40px,auto) 14px;align-content:center;justify-content:stretch;align-items:start;justify-items:center;text-align:center;row-gap:4px}
-.card .icw,.card .rr+.icw{margin:0;width:38px;height:38px}
-.card .nm,.card .lv,.card .ds{margin:0}
-@media(max-height:540px) and (orientation:landscape){
- button.card{grid-template-rows:30px 20px 22px minmax(34px,auto);row-gap:4px}
- .card .icw,.card .rr+.icw{width:30px;height:30px;margin:0}
-}
-
-.card .icw{justify-content:center}
-.card .nm,.card .lv,.card .ds{width:100%;text-align:center;word-break:keep-all;overflow-wrap:break-word}
 
 /* ===== 2026-11-26 UI 1차 (docs/ui-pass1-20261126.md) ===== */
 /* 전면 화면의 배경은 화면 끝까지 칠하고 내용만 안전 영역 안에 둔다(배경이 상자로 끊겨 보이던 문제). */
@@ -176,14 +135,6 @@ button.card{display:grid;grid-template-rows:38px 24px 24px minmax(40px,auto) 14p
  #hangar .hnav button{min-height:44px;min-width:52px}
  #hangar .hstats{gap:1px}
  #hangar .hback{top:60px;min-height:44px;display:flex;align-items:center}
-}
-/* 결과 화면: 다시 시작 아래에 기체 강화 · 랭킹을 나란히 */
-@media(max-height:700px) and (orientation:landscape){
- #over:not(.off){grid-template-columns:minmax(0,300px) clamp(24px,5vw,84px) minmax(0,127px) minmax(0,127px);column-gap:6px;padding-top:66px;padding-bottom:14px}
- #over #reviveAd,#over #salvAd,#over #retryBtn{grid-column:3/5}
- #over #hgBtn2,#over #lbBtn2{grid-row:4;width:100%;min-width:0;min-height:44px;margin:0!important;padding:8px 6px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-size:13px!important;line-height:1.3;white-space:nowrap}
- #over #hgBtn2{grid-column:3}
- #over #lbBtn2{grid-column:4}
 }
 
 /* 2026-11-26 UI 1차 — 독립 검토 반영 */

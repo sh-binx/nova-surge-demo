@@ -46,7 +46,7 @@ export const tr = makeTranslator(ko as unknown as Dict)
 
 /** 한 번만 통째로 바꿔야 하는 정적 마크업(텍스트가 <b> 로 쪼개진 안내문 등). */
 const STATIC_HTML: [string, string][] = [
-  ['#start .hint', '<span>드래그로 좌우 이동 · 자동 사격</span><span>게이지가 차면 <b style="color:#35e6ff">서지</b> 발동</span>'],
+  ['#start .hint', '<span>드래그로 좌우 이동 · 자동 사격</span><span>적탄을 스치면 서지 충전</span><span>가득 차면 <b style="color:#80f6ff">서지</b>를 눌러 발동</span>'],
 ]
 
 function walk(root: Node) {

@@ -75,3 +75,137 @@ test('일반 기기 쿼리와 dev=0에서는 측정용 도구를 열지 않는�
   await expect(page.locator('#playBtn')).toBeVisible()
   expect(await page.evaluate(() => typeof (window as any).__test)).toBe('undefined')
 })
+
+test('스침은 직격과 먼 탄을 빼고 지나간 한 발에 한 번만 준다', async ({page}) => {
+  await open(page, {blockCG:true})
+  await page.click('#playBtn')
+  const read = () => page.evaluate(() => (window as any).__test.surgeState())
+  const hp = await page.evaluate(() => {
+    const t = (window as any).__test
+    for (const x of [0, 1, 1.68]) t.passAt(x)
+    return t.hp()
+  })
+  await expect(page.locator('#surgeCue')).toHaveText('GRAZE +6%')
+  expect(await page.evaluate(() => (window as any).__test.hp())).toBeLessThan(hp)
+  await expect.poll(() => page.evaluate(() => (window as any).__test.ebCount())).toBe(0)
+  expect(await read()).toMatchObject({grazes:1,charge:6})
+  await page.evaluate(() => {
+    const w = window as any
+    w.__begin()
+    w.__test.setWeapon('edge', 1)
+    w.__test.passAt(1.68)
+  })
+  await expect(page.locator('#surgeCue')).toHaveText('GRAZE +7%')
+  expect((await read()).charge).toBeCloseTo(7.8)
+})
+
+test('스침 완충 후 키보드 발동과 정지·재뽑기·복귀, 처치로 재충전', async ({page}) => {
+  await open(page, {blockCG:true})
+  await page.click('#playBtn')
+  const cue = page.locator('#surgeCue')
+  const left = () => page.evaluate(() => (window as any).__test.surgeState().ms)
+  await page.evaluate(() => {
+    const t = (window as any).__test
+    t.setSurge(94)
+    t.passAt(1)
+  })
+  await expect(cue).toHaveText('Space / click')
+  await page.keyboard.press('Space')
+  await expect(cue).toHaveText(/^Slow time [12]\.\ds$/)
+  await page.keyboard.press('Escape')
+  const paused = await left()
+  expect(paused).toBeGreaterThan(0)
+  await page.waitForTimeout(2600)
+  expect(await left()).toBe(paused)
+  await page.click('#resumeBtn')
+  await page.evaluate(() => (window as any).__test.offerNow())
+  const choosing = await left()
+  await page.click('#rerollBtn')
+  await page.waitForTimeout(300)
+  expect(await left()).toBe(choosing)
+  await page.locator('#cards .card').first().click()
+  expect(await left()).toBeGreaterThan(0)
+  await expect.poll(left).toBe(0)
+  await expect(cue).toHaveText('')
+  await page.evaluate(() => {
+    const t = (window as any).__test
+    t.setSurge(99.9)
+    t.spawn('warden',0)
+    t.killBoss()
+  })
+  await expect(cue).toHaveText('Space / click')
+  await page.click('#sbtn')
+  expect((await st(page)).surgeFired).toBe(2)
+})
+
+test('진화 카드의 마지막 한 단계와 실제 발동 조건이 다섯 조합에서 일치한다', async ({page}) => {
+  await open(page,{blockCG:true})
+  await page.click('#playBtn')
+  for (const [key,weapon,need,stat,level] of [
+    ['vulcan','pulse',6,'rapid',3],['maelstrom','orbit',3,'power',3],
+    ['hydra','homing',3,'rapid',2],['prism','spread',6,'mag',2],
+    ['judgment','laser',6,'power',3]
+  ] as const) {
+    const result = await page.evaluate(([weapon,need,stat,level])=>{
+      const w = window as any
+      w.__begin()
+      const t = w.__test
+      t.setWeapon(weapon,need)
+      t.setWeapon(stat,level-1)
+      t.evoCheck()
+      const before=t.b3().evo
+      const hint=t.evoHint(stat,1)
+      t.setWeapon(stat,level)
+      t.evoCheck()
+      return {before,hint,after:t.b3().evo}
+    },[weapon,need,stat,level] as const)
+    expect(result.before).toEqual([])
+    expect(result.hint).toContain('Evolves now')
+    expect(result.after).toEqual([key])
+  }
+})
+
+test('키보드로 난이도를 고르고 바로 출격할 수 있다',async({page})=>{
+  await open(page,{blockCG:true})
+  const hard=page.locator('#diffSel .h')
+  await hard.focus()
+  await page.keyboard.press('Space')
+  await expect(hard).toBeFocused()
+  await expect(hard).toHaveAttribute('aria-pressed','true')
+  await expect(page.locator('.dchip[aria-pressed=true]')).toHaveCount(1)
+  await page.keyboard.press('Tab')
+  await expect(page.locator('#playBtn')).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect.poll(async()=>(await st(page)).ST).toBe('play')
+})
+
+test('세로 포털은 좌우 끝의 기체와 성장 카드 진화 조건을 가리지 않는다',async({page})=>{
+  await open(page,{blockCG:true})
+  for(const [width,height] of [[320,568],[390,844]]){
+    await page.setViewportSize({width,height})
+    await page.evaluate(()=> (window as any).__begin())
+    for(const key of ['ArrowRight','ArrowLeft']){
+      await page.keyboard.down(key)
+      await expect.poll(()=>page.evaluate(key=>{
+        const {x,y}=(window as any).__test.screenPos()
+        const dock=document.querySelector('#sbtn')!.getBoundingClientRect()
+        return (key==='ArrowLeft'?x<innerWidth*.25:x>innerWidth*.75)&&
+          x>15&&x<innerWidth-15&&y+25<dock.top
+      },key)).toBe(true)
+      await page.keyboard.up(key)
+    }
+    await page.evaluate(()=> (window as any).__test.offerNow())
+    for(let i=0;i<3;i++){
+      const errors=await page.locator('#cards .card').evaluateAll(els=>els.filter(el=>{
+        const box=el.getBoundingClientRect()
+        return Array.from(el.querySelectorAll('.nm,.lv,.ds,.evo small,.rr')).some(item=>{
+          const r=item.getBoundingClientRect()
+          return r.left<box.left || r.right>box.right || r.top<box.top || r.bottom>box.bottom
+        })
+      }).map(el=>el.textContent))
+      expect(errors).toEqual([])
+      if(i<2)await page.click('#rerollBtn')
+    }
+    await page.locator('#cards .card').first().click()
+  }
+})

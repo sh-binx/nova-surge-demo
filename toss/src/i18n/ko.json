@@ -1,7 +1,7 @@
 {
   "_comment": "NOVA SURGE 한국어 표시 사전 — exact(완전 일치, 앞뒤 공백 보존) → patterns(정규식; $n=캡처 그대로, §n=캡처를 다시 사전 번역) 순으로 적용. 게임 로직은 영문 키를 그대로 쓰고 표시 계층에서만 바꾼다.",
   "exact": {
-    "graze the swarm. become the storm.": "적탄을 스쳐라. 폭풍이 되어라.",
+    "Graze the swarm. Become the storm.": "적탄을 스쳐라. 폭풍이 되어라.",
     "DIFFICULTY": "난이도",
     "EASY": "쉬움",
     "NORMAL": "보통",
@@ -144,7 +144,9 @@
     "SUPPLY CRATE MISSED": "보급 상자를 놓쳤어요",
     "⚠ ENEMY BREACH — hold the line!": "⚠ 적 돌파 — 방어선을 지키세요!",
     "Graze enemy shots to charge SURGE!": "적탄을 스치면 서지가 충전돼요!",
-    "SURGE READY — press the button!": "서지 준비 완료 — 버튼을 누르세요!",
+    "Tap to surge": "눌러서 발동",
+    "Space / click": "스페이스 / 클릭",
+    "Slow time": "감속",
     "Begin flight": "출격하기",
     "Ships & upgrades": "기체와 강화",
     "Leaderboard": "랭킹",
@@ -164,6 +166,9 @@
     "Watch ad · Revive": "광고 보고 부활",
     "Watch ad · Double salvage": "광고 보고 자원 두 배",
     "Wave": "웨이브",
+    "Evolves now": "선택 즉시 진화",
+    "Grazes": "스침",
+    "Surges": "서지 발동",
     "Kills": "격추",
     "Max combo": "최대 콤보",
     "Time": "시간",
@@ -239,7 +244,7 @@
       "◆ 웨이브 $1"
     ],
     [
-      "^(\\d+)s$",
+      "^(\\d+(?:\\.\\d+)?)s$",
       "$1초"
     ],
     [

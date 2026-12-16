@@ -642,3 +642,61 @@ test('기체 화면의 그래픽 컨텍스트만 실패하면 게임은 두고 �
   await page.locator('#playBtn').click()
   await expect.poll(async () => (await st(page)).ST).toBe('play')
 })
+
+test('스침과 서지 터치 안내는 소리 설정과 무관하게 보이고 안전 영역 안에 남는다', async ({page}) => {
+  const {errs} = await open(page)
+  await page.click('#playBtn')
+  const cue = page.locator('#surgeCue')
+  for (const mute of [false,true]) {
+    if (mute) {
+      await page.click('#pauseBtn')
+      await page.click('#aitMus')
+      await page.click('#aitSfx')
+      await page.click('#resumeBtn')
+    }
+    expect((await pf(page)).audio.sysMuted).toBe(mute)
+    await page.evaluate(() => {
+      const t = (window as any).__test
+      t.setSurge(0)
+      t.passAt(1)
+    })
+    await expect(cue).toHaveText('스침 +6%')
+    await page.evaluate(() => (window as any).__test.setSurge(100))
+    await expect(cue).toHaveText('눌러서 발동')
+    for (const [width,height] of [[667,375],[932,430],[844,390]]) {
+      await page.setViewportSize({width,height})
+      await koScan(page, '서지 충전 ' + width)
+      const r = await cue.boundingBox()
+      expect(r!.x + r!.width).toBeLessThanOrEqual(width - INSETS.right)
+      expect(r!.y + r!.height).toBeLessThan((await page.locator('#sbtn').boundingBox())!.y)
+      expect(r!.y).toBeGreaterThan((await page.locator('#wtag').boundingBox())!.y + 16)
+    }
+    await page.tap('#sbtn')
+    await expect(cue).toHaveText(/^감속 [12]\.\d초$/)
+    await koScan(page, '서지 발동')
+    await expect(cue).toHaveText('')
+  }
+  expect(errs).toEqual([])
+})
+
+test('보급과 보너스 광고가 이어져도 서지 시간을 보존한다',async({page})=>{
+  const {errs}=await open(page)
+  await page.click('#playBtn')
+  const left=()=>page.evaluate(()=>(window as any).__test.surgeState().ms)
+  await page.evaluate(()=>{
+    const w=window as any
+    w.__test.setT(61)
+    w.__test.setSurge(100)
+    w.__surge()
+    w.__test.grab()
+  })
+  const start=await left()
+  await page.locator('#cards .card').first().click()
+  await expect(page.locator('#reward')).toHaveClass(/on/)
+  await page.click('#rwAd')
+  await expect(page.locator('#modal h2')).toHaveText('보너스')
+  expect(await left()).toBeGreaterThan(start-50)
+  await page.locator('#cards .card').first().click()
+  expect(await left()).toBeGreaterThan(0)
+  expect(errs).toEqual([])
+})

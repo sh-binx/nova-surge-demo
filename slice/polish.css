@@ -77,6 +77,9 @@ button.card:focus-visible{outline:3px solid #35e6ff;outline-offset:4px}
 #sbtn .in{border:0;background:#142632}#sbtn span{font:650 12px system-ui;color:#9bb4c5;letter-spacing:.04em}
 #sbtn .in{flex-direction:column;gap:2px}
 #surgeCharge{font:700 15px/1 system-ui;font-variant-numeric:tabular-nums;color:#d6f6ff}
+#surgeCue{position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);white-space:nowrap;
+ font:700 13px/1.3 system-ui;font-variant-numeric:tabular-nums;color:#8bf3ff;text-shadow:0 1px 4px #020811;pointer-events:none}
+#sbtn.full #surgeCue{color:#e2fcff}
 #sbtn.full #surgeCharge{color:#0b303a}
 #sbtn.full{animation:none;filter:none}#sbtn.full .in{background:#c9edf1}#sbtn.full span{color:#0b303a}
 #toast{border:0;border-radius:4px;background:#152b38f5;box-shadow:none;text-shadow:none;font:500 13px system-ui;color:#d7e5ed;max-width:70vw;white-space:normal;text-align:center}
@@ -202,3 +205,151 @@ button.card{display:flex;flex-direction:column;align-items:flex-start;justify-co
 /* 글자 하한 12px — 화면 전 지면 공통(작은 라벨·칩 숫자·보스 이름 포함) */
 .wclv,#ebar>span,.lonm,.hrole,.ptitle,.plabel,.card .rr,.result-best,.lolv,#loadout.cmp .lolv,.hup .ue,.startbal small,.loempty,.wrem,.btn.ad small,.center .difflabel,#lb .lbsub,.lbrow .df,.lbrow .wv,.tagmini,.hst,.hst .dl,.hup button,.card .ds{font-size:12px!important}
 .card .ds{font-size:13px!important}
+/* 타이틀은 중앙 기체 위에 버튼을 놓지 않는다. */
+#start{--wake:#6aeeff;--cut:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,12px 100%,0 calc(100% - 12px));
+ background:linear-gradient(90deg,#020817ed,#050d1d70 31%,transparent 52%,#02112a50 67%,#030817ed),url('keyart.webp') center/cover}
+#start .flightMark{width:100%;display:block;filter:drop-shadow(0 3px 8px #020c19)}
+#start h1{width:min(32vw,470px);color:#f5fbff;margin:0}
+#start .tag{font-size:clamp(12px,1.32vw,19px);font-weight:650;letter-spacing:0;line-height:1.35;color:#eefaff;word-break:keep-all}
+#start .hint{font-size:clamp(12px,1.15vw,16px);color:#c6d6e7;line-height:1.55;gap:5px;margin:0}
+#start .hint span{display:flex;align-items:center;white-space:pre}
+#start .hint span:before{content:"";width:6px;height:6px;transform:skewX(-15deg);background:var(--wake);margin-right:10px}
+#start .startbal{display:flex;align-items:center;position:static;gap:12px;margin:0}
+#start .difflabel{color:#d9efff;font-size:13px!important;letter-spacing:0}
+#start .diffsel{width:100%;padding:0;background:#091524eb;border-radius:0;gap:1px;margin:0}
+#start .dchip{font:700 12px system-ui;letter-spacing:.04em;justify-content:center;flex:1;min-height:44px;padding:8px 4px;border:0;border-radius:0;color:#bfcee0;background:#12223a}
+#start .dchip.on{color:#edfeff;background:#174454;box-shadow:inset 0 -3px var(--wake)}
+#start .dchip.e.on{background:#104435;box-shadow:inset 0 -3px #7fffb0}
+#start .dchip.h.on{background:#5c203a;box-shadow:inset 0 -3px #ff6a93}
+#start #playBtn,#over #retryBtn{background:var(--wake,#6aeeff)!important;clip-path:var(--cut);color:#021a26;font-weight:800;letter-spacing:0;display:flex;align-items:center;justify-content:center;gap:14px;border-radius:0;min-width:0;min-height:52px;padding:12px 18px}
+#playBtn:after,#retryBtn:after{content:"";width:18px;height:15px;background:currentColor;clip-path:polygon(0 0,26% 0,56% 50%,26% 100%,0 100%,30% 50%,0 0,44% 0,70% 0,100% 50%,70% 100%,44% 100%,74% 50%,44% 0)}
+#start .hbtn,#start #lbBtn{display:flex;align-items:center;justify-content:center;background:rgba(6,21,36,.86)!important;box-shadow:inset 0 0 0 1px #47637b;border-radius:3px;padding:10px 12px;min-width:0;min-height:44px;margin:0!important}
+#start #playBtn:is(:hover,:focus-visible),#over #retryBtn:is(:hover,:focus-visible){background:#fff!important;box-shadow:inset 0 0 0 3px #0396ac}
+#start :is(.hbtn,#lbBtn):is(:hover,:focus-visible){box-shadow:inset 0 0 0 2px var(--wake);color:#fff!important;background:#123045!important}
+@media(orientation:landscape){
+ #ui #start:not(.off){display:grid;grid-template-columns:minmax(0,1fr) clamp(222px,27vw,336px);align-items:center;align-content:center;column-gap:0;row-gap:clamp(8px,1.7vh,20px);padding:clamp(26px,8vh,100px) 5.8vw 5vh}
+ :lang(ko) #ui #start:not(.off){padding:60px 4vw 16px;grid-template-columns:minmax(0,1fr) clamp(204px,27vw,336px)}
+ #start h1{grid-area:1/1/3/2;align-self:end}
+ #start .tag{grid-area:3/1;align-self:start;margin:0}
+ #start .hint{grid-area:4/1/6/2;align-self:center}
+ #start .startbal{grid-area:6/1}
+ #start .difflabel{grid-area:1/2;align-self:end;margin:0}
+ #start .diffsel{grid-area:2/2}
+ #start #playBtn{grid-area:3/2}
+ #start #hangarBtn{grid-area:4/2}
+ #start #lbBtn{grid-area:5/2}
+}
+@media(orientation:portrait){
+ #start:not(.off){display:flex;padding:24px 7vw;align-items:stretch;overflow:auto;gap:10px}
+ #start h1{width:min(80vw,400px)}#start .tag{margin:3px 0 18px}#start .hint{margin-top:14px}
+}
+/* 비행 중 주의를 뺏는 이전 상태의 획득 배너를 가린다. */
+body:has(#over:not(.off),#modal.on,#reward.on,#pause:not(.off)) #fx{visibility:hidden}
+#start .flightMark{height:auto}
+#start .tag,#start .hint,#start .difflabel,#start .startbal{text-shadow:0 1px 4px #000,0 0 10px #010713}
+#start .hint span{display:block}
+#start .hint span:before{display:inline-block;vertical-align:2px}
+#start .dchip:focus-visible{position:relative;outline-offset:-3px;z-index:1}
+#modal{background:rgba(3,10,21,.86)}
+#modal h2{font-weight:850;letter-spacing:-.025em;line-height:1.12}
+#modal .sub{color:#bccfdf}
+#cards button.card{--edge:#6584a3;position:relative;border-radius:3px;display:flex;align-items:flex-start;
+ padding:18px;background:#102238;border:1px solid #37516b;box-shadow:inset 0 3px var(--edge);color:#f2f7ff;text-align:left;gap:0;min-width:0}
+#cards button.rare{--edge:#56f1ff;background:#0d2b3a;border-color:#288198}
+#cards button.epic{--edge:#ffd367;background:#302618;border-color:#98753d}
+#cards .card:before{display:block;position:absolute;inset:3px 0 auto;height:40px;margin:0;opacity:.14;
+ background:repeating-linear-gradient(114deg,transparent 0 4px,var(--edge) 4px 5px);mask-image:linear-gradient(to bottom,black,transparent);pointer-events:none}
+#cards .card .icw{width:46px;height:46px;margin:0 0 14px;justify-content:center}
+#cards .card .icw svg{width:100%;height:100%;filter:drop-shadow(0 2px 4px #02080e)}
+#cards .card .rr{position:absolute;top:16px;right:14px;color:var(--edge);border-radius:2px;padding:4px 8px;background:#02091399}
+#cards .card :is(.nm,.lv,.ds,.evo){width:100%;text-align:left;word-break:keep-all}
+#cards .card .nm{font-size:16px;line-height:1.18;font-weight:800}
+#cards .card .lv{margin:6px 0 10px;color:#acddf3;font-variant-numeric:tabular-nums}
+#cards .card.epic .lv{color:var(--edge)}
+#cards .card .ds{color:#d1dfec;line-height:1.35}
+#cards .card .evo{margin:auto 0 0;padding-top:8px;line-height:1.22}
+#cards .card .evo:empty{display:none}
+#cards .card:focus-visible{outline-color:var(--edge)}
+@media(hover:hover){#cards .card:hover,#rerollBtn:not(:disabled):hover{border-color:#ecfbff;filter:brightness(1.22)}}
+@media(max-height:540px){
+ #cards .card .icw{width:34px;height:34px;margin:0 0 8px}
+ #cards button.card{padding:14px 13px;min-height:174px}
+ #cards .card .rr{top:14px;right:11px}
+ #cards .card .nm{font-size:14px}
+ #cards .card .lv{margin:3px 0 6px}
+ #cards .card .evo{padding-top:5px}
+}
+#over{--cut:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,12px 100%,0 calc(100% - 12px));background:#050f1d}
+#over h1{align-self:end;text-align:left}
+#overStats .result-metrics{gap:5px 20px;line-height:1.35;font-variant-numeric:tabular-nums}
+#overStats .result-salvage{margin-top:12px;border-top:1px solid #283a4d;padding-top:8px;line-height:1.4}
+#overStats .result-score{margin:0 0 10px;font-variant-numeric:tabular-nums}
+#over .flightActions{display:grid;grid-template-columns:1fr 1fr;align-content:center;gap:8px;width:100%}
+#over .flightActions #retryBtn{grid-area:auto / 1 / auto / -1;flex-direction:row}
+#over .flightActions :is(#hgBtn2,#lbBtn2){display:flex;align-items:center;justify-content:center;grid-area:auto;min-width:0;width:100%;min-height:44px;padding:9px 7px;margin:0!important;border-radius:3px;font-size:13px!important}
+#over .flightActions .btn.ad{grid-area:auto / 1 / auto / -1;min-height:54px;margin:0!important;min-width:0;font-size:13px;line-height:1.15;padding:10px;background:#11202f;color:#bed2df;border-radius:3px}
+#over .flightActions .btn.ad small{line-height:1.2;margin-top:3px;color:#afc2d5}
+@media(orientation:landscape){
+ #ui #over:not(.off){display:grid;grid-template-columns:minmax(0,322px) minmax(0,304px);grid-template-rows:auto auto;gap:8px clamp(36px,7vw,106px);
+  justify-content:center;align-content:center;justify-items:stretch;padding:20px 5vw}
+ :lang(ko) #ui #over:not(.off){padding:60px 4vw 10px}
+ #ui #over h1{grid-area:1/1;margin:0;font-size:clamp(25px,7.5vh,44px)!important;line-height:1.1}
+ #ui #overStats{grid-area:2/1;margin:0;align-self:start;line-height:1.25}
+ #ui #over .flightActions{grid-area:1/2/3/3}
+}
+@media(max-height:430px){
+ #overStats .result-score{font-size:34px;margin-bottom:7px}
+ #overStats .result-cause{margin-bottom:5px}
+ #overStats .result-metrics{gap:4px 16px}
+ #overStats .result-salvage{margin-top:7px;padding-top:6px}
+}
+#cards .card .evo small{display:block;font-size:12px;font-weight:550;color:#c0d3e7;margin-top:3px}
+#cards .epic .evo small{color:#fff1d9}
+#cards .card .lv .new{padding:3px 8px}
+#over .flightActions .btn.ad{font-family:inherit}
+#overStats .result-best{padding:4px 8px}
+@media(orientation:landscape) and (max-height:395px){
+ #modal .sub{margin-bottom:9px}
+ #cards .card .icw{margin-bottom:5px}
+ #cards button.card{min-height:184px;padding:12px 12px 10px}
+ #cards .card .rr{top:12px;right:10px}
+ #cards .card .evo{padding-top:5px}
+}
+#start .dchip.n{flex-grow:1.38}
+#over .flightActions :is(#hgBtn2,#lbBtn2){padding-inline:12px;line-height:1.25}
+@media(max-width:740px) and (orientation:landscape){
+ #over .flightActions :is(#hgBtn2,#lbBtn2){font-size:12px!important}
+}
+/* 세로로 열린 포털에서도 이동 영역과 조작 영역이 분리된다. */
+@media(orientation:portrait){
+ #ui #over:not(.off){align-items:stretch;padding:18px max(18px,6vw);gap:8px;overflow:auto;justify-content:safe center}
+ #ui #over h1{align-self:start;font-size:28px!important;margin:0}
+ #ui #overStats{margin:0;line-height:1.25}
+ #ui #over .flightActions{margin-top:5px}
+ #ui #modal{overflow:auto;touch-action:pan-y;padding:14px 0;justify-content:safe center}
+ #modal .sub{margin-bottom:10px}
+ #modal #cards{flex-direction:column;max-width:480px;gap:8px}
+ #cards button.card{display:grid;flex:none;width:100%;max-width:none;min-height:0;grid-template-columns:38px 1fr;grid-template-rows:auto auto auto auto;gap:3px 10px;padding:13px 12px 11px}
+ #cards .card .icw{margin:0;grid-area:1/1/3/2;width:34px;height:34px}
+ #cards .card .nm{grid-area:1/2;font-size:14px}
+ #cards .card .lv{grid-area:2/2;margin:0}
+ #cards .card .ds{grid-area:3/2}
+ #cards .card .evo{grid-area:4/2;padding-top:3px}
+ #cards .card .rr{top:30px;right:10px;padding:3px 7px}
+ #cards .card:before{height:6px}
+ #cards .card .lv .new{padding:0;background:transparent;color:#caff8d}
+ #rerollBtn{flex-shrink:0}
+ #ui .side{background:none;width:100%;padding:12px 10px;gap:5px}
+ #ui #sideL{padding-left:66px;padding-right:46%}
+ #sideR .wv{align-self:end;width:38%}
+ #sideL .wselrow{display:none}
+ #ui #wsel{position:absolute;bottom:max(14px,env(safe-area-inset-bottom));left:12px;grid-template-columns:repeat(4,44px);gap:4px}
+ #ui #sbtn{position:absolute;bottom:max(8px,env(safe-area-inset-bottom));right:16px;width:72px;height:72px;margin:0}
+ #ui #sbtn #surgeCue{font-size:12px}
+ #ui #sideL .prow{position:absolute;bottom:68px;left:14px}
+ #ui #loLabel{display:none}
+ #ui #loadout{position:absolute;top:56px;left:14px;display:flex;flex-direction:row;flex-wrap:nowrap;max-width:91vw;overflow:hidden}
+ #ui #loadout .lonm{display:none}
+ #ui #ebar{left:12%;right:12%;top:86px}
+ #ui #toast{top:17%;width:80vw}
+}

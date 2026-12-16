@@ -194,7 +194,7 @@
   .hbal{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:#ffcf4a;margin-top:12px}
   .hback{pointer-events:auto;cursor:pointer;font-family:ui-monospace,Menlo,monospace;font-size:12.5px;color:#8b97b9;margin-top:8px;padding:15px 26px;display:inline-block} /* 모바일 터치 히트영역 ≥44 */
 </style>
-<link rel="stylesheet" href="polish.css?v=charge-20261216b">
+<link rel="stylesheet" href="polish.css?v=flight-20261216">
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -213,7 +213,7 @@
   <div class="side right" id="sideR">
     <div class="pcard gcard"><span class="plabel">SALVAGE</span><span class="gold" id="salv">◆0</span></div>
     <div class="barwrap wv"><span class="lvl wtag" id="wtag">WAVE 1</span><div class="bar wave"><i id="wpb" style="width:0%"></i></div><span class="wrem" id="wrem">20s</span></div>
-    <div id="sbtn" aria-describedby="surgeCharge"><div class="in"><span>SURGE</span><b id="surgeCharge">0%</b></div></div>
+    <div id="sbtn" aria-describedby="surgeCharge surgeCue"><output id="surgeCue" aria-live="off"></output><div class="in"><span>SURGE</span><b id="surgeCharge">0%</b></div></div>
   </div>
   <div id="ebar"><i></i><span>ELITE — DREAD CROWN</span></div>
   <div id="toast"></div>
@@ -231,13 +231,30 @@
   <div class="adplay" id="adplay"><div class="big">▶</div><div id="adTxt">AD · 3</div></div>
 
   <div class="center" id="start">
-    <h1>NOVA SURGE</h1><div class="tag">graze the swarm. become the storm.</div>
-    <div class="difflabel">Choose your challenge</div>
-    <div class="diffsel" id="diffSel"></div>
+    <h1 aria-label="NOVA SURGE">
+      <svg class="flightMark" aria-hidden="true" viewBox="0 0 287 85" fill="currentColor" fill-rule="evenodd">
+        <g transform="translate(26 1) skewX(-14)">
+          <path d="M0 38V0H13L36 22V0H48V38H35L12 16V38Z"/>
+          <path d="M63 0H96L103 7V31L96 38H60L53 31V9ZM66 12V26L69 29H87L90 26V12L87 9H69Z"/>
+          <path d="M107 0H122L135 26L148 0H163L142 38H127Z"/>
+          <path d="M151 38L173 0H190L213 38H198L182 9L175 23H185L190 32H170L166 38Z"/>
+          <path fill="#fe578f" d="M219 2H256L218 12L213 10ZM225 17H244L225 23L220 21Z"/>
+        </g>
+        <g transform="translate(11 46) skewX(-14)" fill="var(--wake)">
+          <path d="M1 38V29H35V24H7L0 17V7L7 0H48V9H13V14H41L48 21V31L41 38Z"/>
+          <path d="M54 0H67V25L71 29H87L91 25V0H104V30L96 38H62L54 30Z"/>
+          <path d="M111 38V0H154L161 7V19L154 25L165 38H149L139 25H126L131 16H148V9H124V38Z"/>
+          <path d="M175 0H217V9H184L181 12V26L184 29H205V24H192L197 15H218V38H175L168 31V7Z"/>
+          <path d="M225 0H274V9H238V15H269L264 23H238V29H274V38H225Z"/>
+        </g>
+      </svg>
+    </h1><div class="tag">Graze the swarm. Become the storm.</div>
+    <div class="difflabel" id="flightDifficulty">Choose your challenge</div>
+    <div class="diffsel" id="diffSel" role="group" aria-labelledby="flightDifficulty"></div>
     <div class="play" id="playBtn">Begin flight</div>
     <div class="hbtn" id="hangarBtn">Ships &amp; upgrades</div>
     <div class="hbtn" id="lbBtn" style="margin-top:10px;color:#ffcf4a;background:rgba(255,207,74,.1);border-color:rgba(255,207,74,.5)">Leaderboard</div>
-    <div class="hint"><span>Drag or A / D to steer</span><span>Skim enemy fire to charge SURGE</span><span>Space or tap SURGE to release</span></div>
+    <div class="hint"><span>Drag or use A / D · Auto-fire</span><span>Skim shots to charge SURGE</span><span>Press Space or tap to release</span></div>
     <div class="startbal" id="startBal"><small>YOUR SALVAGE</small><span id="startBalV">◆ 0</span></div>
   </div>
 
@@ -259,11 +276,13 @@
   <div class="center off" id="over">
     <h1 style="color:#ff5d6c;text-shadow:0 0 24px rgba(255,93,108,.6)">GAME OVER</h1>
     <div class="ovst" id="overStats"></div>
-    <div class="btn ad" id="reviveAd" style="margin-bottom:12px">Watch ad · Revive<small>Gift · Free · Once</small></div>
-    <div class="btn ad" id="salvAd" style="margin-bottom:12px;display:none">Watch ad · Double salvage<small>Gift · Free</small></div>
-    <div class="play" id="retryBtn" style="background:#35e6ff">Restart</div>
-    <div class="hbtn" id="hgBtn2">Ships &amp; upgrades</div>
-    <div class="hbtn" id="lbBtn2" style="margin-top:12px;color:#ffcf4a;background:rgba(255,207,74,.1);border-color:rgba(255,207,74,.5)">Leaderboard</div>
+    <div class="flightActions">
+      <div class="play" id="retryBtn" style="background:#35e6ff">Restart</div>
+      <div class="hbtn" id="hgBtn2">Ships &amp; upgrades</div>
+      <div class="hbtn" id="lbBtn2" style="margin-top:12px;color:#ffcf4a;background:rgba(255,207,74,.1);border-color:rgba(255,207,74,.5)">Leaderboard</div>
+      <div class="btn ad" id="reviveAd" tabindex="0" role="button" style="margin-bottom:12px">Watch ad · Revive<small>Gift · Free · Once</small></div>
+      <div class="btn ad" id="salvAd" tabindex="0" role="button" style="margin-bottom:12px;display:none">Watch ad · Double salvage<small>Gift · Free</small></div>
+    </div>
   </div>
 
   <div class="center off" id="lb">
@@ -4039,11 +4058,12 @@ const AU={ac:null,muted:false,sysMuted:false,musOff:false,sfxOff:false, // musOf
   src.connect(g);g.connect(dst||this._out(pan));s.loop=true;s.start(t0,Math.random()*1.4);s.stop(t0+d+.06)}catch(e){}},
  _r(a){return 1+(Math.random()*2-1)*a},
  duck(a,d){if(!this._on())return;const p=this.duckG.gain,t=this.ac.currentTime;if(p.cancelAndHoldAtTime)p.cancelAndHoldAtTime(t);else{const v=p.value;p.cancelScheduledValues(t);p.setValueAtTime(v,t)}p.setTargetAtTime(a,t,.012);p.setTargetAtTime(1,t+d,.3)},
- flush(){if(!this.ac)return;if(!this._sb)this._ls();try{this.sfx.disconnect()}catch(e){}this.sfx=this.ac.createGain();this.sfx.gain.value=this.sfxOff?0:1;this.sfx.connect(this.master);this._t={}}, // 새 판: 지난 판의 예약음(격추·기록 징글 꼬리)을 끊는다
+ flush(){if(!this.ac)return;if(!this._sb)this._ls();try{this.sfx.disconnect()}catch(e){}this.sfx=this.ac.createGain();this.sfx.gain.value=this.sfxOff?0:1;this.sfx.connect(this.master);this._t={};this._passing=-1}, // 새 판: 지난 판의 예약음(격추·기록 징글 꼬리)을 끊는다
  // ── 전투 ──
  // 제작된 효과음(CC0 재료를 다듬어 한 파일로 묶음 · slice/sfx.wav). 이름:[시작초, 길이초, 음량]. 파일을 못 읽으면 각 함수의 합성음이 대신 난다
- SMP:{shot:[0.02,0.18,0.0563],shot2:[0.23,0.2,0.0526],rail:[0.46,0.55,0.2516],eshot:[1.04,0.22,0.0404],hit:[1.29,0.1,0.0748],kill:[1.42,0.38,0.1893],pop:[1.83,0.22,0.0942],blastS:[2.08,0.42,0.1321],boom:[2.53,0.9,0.2142],bigKill:[3.46,1.1,0.2651],bomb:[4.59,1.8,0.269],bossDown:[6.42,1.9,0.2663],death:[8.35,1.25,0.2626],hurt:[9.63,0.34,0.2635],surge:[10.0,1.0,0.2374],block:[11.03,0.4,0.1405],barUp:[11.46,0.3599,0.0918],shieldDown:[11.8499,0.32,0.1291],heal:[12.1999,0.46,0.1178],magnet:[12.6899,0.4064,0.1915],pick:[13.1263,0.2322,0.0736],coin:[13.3885,0.0995,0.15],crate:[13.5181,0.6,0.096],ready:[14.1481,0.476,0.0619],lvl:[14.6541,1.1378,0.1663],epic:[15.8219,1.1262,0.1203],evolve:[16.9781,1.0681,0.1861],buy:[18.0762,0.539,0.0867],reroll:[18.6452,0.3,0.1841],revive:[18.9752,0.7779,0.1334],ui:[19.7831,0.12,0.0844],dash:[19.9331,0.36,0.0882],blink:[20.3231,0.37,0.121]},
- _ls(){if(this._sp)return this._sp;return this._sp=fetch('sfx.wav').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(a=>new Promise((ok,no)=>{let dc=this.ac
+ SMP:{shot:[0.02,0.18,0.079],shot2:[0.23,0.2,0.074],rail:[0.46,0.55,0.2516],eshot:[1.04,0.22,0.0404],hit:[1.29,0.1,0.05],kill:[1.42,0.38,0.134],pop:[1.83,0.22,0.0942],blastS:[2.08,0.42,0.1321],boom:[2.53,0.9,0.2142],bigKill:[3.46,1.1,0.2651],bomb:[4.59,1.8,0.269],bossDown:[6.42,1.9,0.2663],death:[8.35,1.25,0.2626],hurt:[9.63,0.34,0.2635],surge:[10.0,1.0,0.143],block:[11.03,0.4,0.1405],barUp:[11.46,0.3599,0.0918],shieldDown:[11.8499,0.32,0.1291],heal:[12.1999,0.46,0.1178],magnet:[12.6899,0.4064,0.1915],pick:[13.1263,0.2322,0.0736],coin:[13.3885,0.0995,0.15],crate:[13.5181,0.6,0.096],ready:[14.1481,0.476,0.065],lvl:[14.6541,1.1378,0.1663],epic:[15.8219,1.1262,0.1203],evolve:[16.9781,1.0681,0.1861],buy:[18.0762,0.539,0.0867],reroll:[18.6452,0.3,0.1841],revive:[18.9752,0.7779,0.1334],ui:[19.7831,0.12,0.096],dash:[19.9331,0.36,0.0882],blink:[20.3231,0.37,0.121],
+  graze0:[20.75,.15,.038],graze1:[20.92,.15,.038],graze2:[21.09,.15,.038],xp:[21.26,.12,.041]},
+ _ls(){if(this._sp)return this._sp;return this._sp=fetch('sfx.wav?v=20261216d').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(a=>new Promise((ok,no)=>{let dc=this.ac
    try{dc=new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,1,32000)}catch(e){}
    const pr=dc.decodeAudioData(a,ok,no);pr&&pr.then&&pr.then(ok,no)})).then(b=>{this._sb=b}).catch(()=>{this._sp=null})}, // 실패하면 다음 기회(첫 터치·새 판)에 다시 받는다
  _s(k,vm,rate,pan,delay){const b=this._sb,d=this.SMP[k],ac=this.ac;if(!b||!d||this.noSmp)return false;if(!this._on())return true;if(!this._v(delay))return true
@@ -4060,8 +4080,11 @@ const AU={ac:null,muted:false,sysMuted:false,musOff:false,sfxOff:false, // musOf
  kill(c,x){if(!this._on()||!this._g('kill',.035))return;const p=this._px(x);if(this._s('kill',1,(1+Math.min(c,16)*.012)*this._r(.05),p))return
   this.tone(150+Math.min(c,16)*14,.16,'sawtooth',.05,48,0,p,2600);this.noise(.17,.085,0,1900,'lowpass',.7,280,p);this.tone(92,.14,'sine',.075,40,0,p)},
  pop(c,x){if(!this._on()||!this._g('pop',.03))return;const p=this._px(x);if(this._s('pop',1,(1+Math.min(c,16)*.015)*this._r(.05),p))return;this.tone(520+Math.min(c,16)*28,.07,'triangle',.04,180,0,p);this.noise(.04,.028,0,5200,'highpass',0,0,p)},
- xp(i){if(!this._on()||!this._g('xp',.025))return;const P=[392,440,523,587,659,784,880,988,1175,1319];this.tone(P[Math.min(i,9)],.07,'sine',.085)},
- graze(x){if(!this._on()||!this._g('graze',.03))return;this.tone(1350*this._r(.03),.04,'sine',.078,1750,0,this._px(x))},
+ xp(i){if(!this._on()||!this._g('xp',.025))return;const P=[392,440,523,587,659,784,880,988,1175,1319];const f=P[Math.min(i,9)];if(!this._s('xp',1,f/880))this.tone(f,.07,'sine',.085)},
+ graze(x,side=0){if(!this._on()||!this._g('graze',.065))return
+  const pan=clamp(this._px(x)*.4+Math.sign(side)*.45,-.7,.7)
+  this._passing=((this._passing??-1)+1)%3
+  if(!this._s('graze'+this._passing,1,1,pan))this.tone(1350*this._r(.03),.04,'sine',.078,1750,0,pan)},
  eshot(x){if(!this._on()||!this._g('eshot',.11))return;if(this._s('eshot',1,this._r(.05),this._px(x)))return;this.tone(430*this._r(.05),.09,'square',.034,230,0,this._px(x),1500)},
  hurt(){if(!this._on())return;if(this._s('hurt'))return;this.tone(95,.24,'sine',.17,48);this.noise(.15,.1,0,1600,'lowpass');this.tone(330,.12,'square',.06,130,0,0,1900)},
  leak(){this.tone(110,.14,'sine',.1,58);this.tone(294,.12,'triangle',.1,165,.02);this.tone(784,.16,'square',.14,440,0,0,2600);this.tone(1175,.12,'triangle',.08,660,.02);this.noise(.08,.1,0,1400,'bandpass',1.5)},
@@ -4737,6 +4760,18 @@ function burst(x,z,hex,n){for(let i=0;i<n;i++){if(debris.length>85)break
  debris.push({m,vx:Math.cos(a)*s,vz:Math.sin(a)*s,vy:rnd(1,4),vr:rnd(-8,8),life:rnd(.4,.7)})}}
 
 /* ============ FX 오버레이 ============ */
+const reduceFX=matchMedia('(prefers-reduced-motion: reduce)')
+// 명중 지점에서 기체의 진행 방향을 따라 짧은 파편을 보낸다. 판정용 난수에는 손대지 않는다.
+function hitSparks(f,now){
+ if(reduceFX.matches||SPARK.length>=36||now<(f.sparkAt||0))return
+ f.sparkAt=now+75
+ const p=toScr(f.m.position.x,0,f.m.position.z+f.r*.42)
+ for(let i=0;i<4;i++){
+  const angle=(i-1.5)*.78+Math.sin(now*.014)*.24
+  const speed=(i%2?105:160)*(f.boss?1.35:1)
+  SPARK.push({x:p.x,y:p.y,vx:Math.sin(angle)*speed,vy:-Math.cos(angle)*speed,life:.28,impact:true})
+ }
+}
 const NUM=[],SPARK=[];const FLASH={r:0,c:0,w:0};let BANNER=null
 const _v=new THREE.Vector3()
 function toScr(x,y,z){_v.set(x,y,z).project(cam);return{x:(_v.x+1)/2*VW,y:(-_v.y+1)/2*VH}}
@@ -4754,6 +4789,10 @@ function drawFX(rdt){fctx.clearRect(0,0,VW,VH)
   fctx.textAlign='center';fctx.fillStyle=n.col;fctx.fillText(n.txt,n.x,n.y)}
  for(let i=SPARK.length-1;i>=0;i--){const s=SPARK[i];s.x+=s.vx*rdt;s.y+=s.vy*rdt;s.life-=rdt*2
   if(s.life<=0){SPARK.splice(i,1);continue}
+  if(s.impact){
+   fctx.globalAlpha=Math.min(1,s.life*5);fctx.lineWidth=1.6;fctx.strokeStyle=s.life>.18?'#fff8cf':'#ffb762'
+   fctx.beginPath();fctx.moveTo(s.x,s.y);fctx.lineTo(s.x-s.vx*.05,s.y-s.vy*.05);fctx.stroke();continue
+  }
   fctx.globalAlpha=Math.max(0,s.life*2);fctx.fillStyle='#8bf3ff';fctx.fillRect(s.x-1.5,s.y-1.5,3,3)}
  fctx.globalAlpha=1
  if(BANNER){BANNER.t+=rdt;const k=BANNER.t
@@ -4779,13 +4818,25 @@ function drawFX(rdt){fctx.clearRect(0,0,VW,VH)
   fctx.fillStyle='#ffcf4a';fctx.shadowColor='rgba(255,180,40,.7)';fctx.shadowBlur=14
   fctx.fillText('×'+S.combo,0,0);fctx.restore()
   S.comboPop=Math.max(0,S.comboPop-rdt*4)}
+ // 기체 바깥에만 남는 두 날개로 완충을 표시한다. 중앙 탄도는 가리지 않는다.
+ if(ST==='play'&&S.surge>=100){
+  const p=toScr(player.position.x,0,player.position.z)
+  fctx.save();fctx.translate(p.x,p.y)
+  fctx.lineWidth=2;fctx.strokeStyle='#9cfeff';fctx.shadowBlur=5;fctx.shadowColor='#00bad6'
+  for(const side of [-1,1]){
+   const x=side*(VH>=VW?clamp(VW*.07,18,36):clamp(VH*.117,38,72))
+   fctx.beginPath();fctx.moveTo(x+side*8,-12);fctx.lineTo(x,0);fctx.lineTo(x+side*8,12);fctx.stroke()
+  }
+  fctx.restore()
+ }
+ if(reduceFX.matches){FLASH.c=0;FLASH.w=0;S.surgeFx=0}
  if(FLASH.r>0){fctx.fillStyle='rgba(255,60,80,'+(FLASH.r*.32)+')';fctx.fillRect(0,0,VW,VH);FLASH.r=Math.max(0,FLASH.r-rdt*2.4)}
  if(FLASH.c>0){fctx.fillStyle='rgba(53,230,255,'+(FLASH.c*.22)+')';fctx.fillRect(0,0,VW,VH);FLASH.c=Math.max(0,FLASH.c-rdt*1.8)}
  if(FLASH.w>0){fctx.fillStyle='rgba(235,252,255,'+(FLASH.w*.42)+')';fctx.fillRect(0,0,VW,VH);FLASH.w=Math.max(0,FLASH.w-rdt*5)} // 서지 발동 순간의 흰 섬광
- if(ST==='play'||ST==='levelup'){const left=S.surgeUntil-performance.now()
+ if(ST==='play'||ST==='levelup'){const left=S.surgeUntil-(heldAt??performance.now())
   if(left>0){const al=.34*Math.min(1,left/450),g=fctx.createRadialGradient(VW/2,VH/2,Math.min(VW,VH)*.42,VW/2,VH/2,Math.max(VW,VH)*.72) // 서지 지속 중 화면 가장자리 청록 테
    g.addColorStop(0,'rgba(53,230,255,0)');g.addColorStop(1,'rgba(53,230,255,'+al+')');fctx.fillStyle=g;fctx.fillRect(0,0,VW,VH)}
-  if(S.surgeFx>0){const k=1-S.surgeFx/.6,pp=toScr(player.position.x,0,player.position.z),R=Math.hypot(VW,VH) // 발동 직후 기체에서 뻗는 방사선
+  if(ST==='play'&&!reduceFX.matches&&S.surgeFx>0){const k=1-S.surgeFx/.6,pp=toScr(player.position.x,0,player.position.z),R=Math.hypot(VW,VH) // 발동 직후 기체에서 뻗는 방사선
    fctx.save();fctx.translate(pp.x,pp.y);fctx.strokeStyle='rgba(180,245,255,'+(.55*(1-k))+')';fctx.lineWidth=2;fctx.beginPath()
    for(let i=0;i<26;i++){const a=i/26*6.283+(i%2)*.07,r0=R*(.06+k*.5),r1=r0+R*(.08+((i*7)%5)*.02)
     fctx.moveTo(Math.cos(a)*r0,Math.sin(a)*r0);fctx.lineTo(Math.cos(a)*r1,Math.sin(a)*r1)}
@@ -4931,7 +4982,33 @@ $('icHp').innerHTML=SVG.heart
 $('crateIc').innerHTML=SVG.crate
 $('kills').insertAdjacentHTML('afterbegin','<span class="ic24" style="width:15px;height:15px;vertical-align:-2px">'+SVG.skull+'</span> ')
 const sbtn=$('sbtn'), surgeCharge=$('surgeCharge')
-let lastCharge=-1
+const surgeCue=$('surgeCue'), touchSurge=PF||matchMedia('(pointer:coarse)').matches
+const SURGE_MS=2400
+let lastCharge=-1,lastCue='',heldAt=null
+// 성장 선택·보급 제안·일시정지 중에는 남은 효과 시간을 보존한다. 다시 뽑아도 한 번만 멈춘다.
+function holdEffects(){if(heldAt===null)heldAt=performance.now()}
+function resumeEffects(){
+ if(heldAt===null)return
+ const delta=Math.max(0,performance.now()-heldAt)
+ for(const key of ['surgeUntil','invUntil','abUntil','resoUntil','magUntil','blinkUntil','grazeUntil','freezeUntil']){
+  if(S[key]>heldAt)S[key]+=delta
+ }
+ heldAt=null
+}
+function chargeSurge(amount){
+ const was=S.surge
+ S.surge=clamp(was+amount,0,100)
+ if(was<100&&S.surge===100)AU.ready()
+ return Math.floor(S.surge)-Math.floor(was)
+}
+function showSurgeCue(charge){
+ const now=heldAt??performance.now()
+ const left=Math.ceil((S.surgeUntil-now)/100)
+ const cue=charge===100?T(touchSurge?'Tap to surge':'Space / click')
+  :left>0?T('Slow time')+' '+T((left/10).toFixed(1)+'s')
+  :now<S.grazeUntil?T('GRAZE')+' +'+S.grazeGain+'%':''
+ if(cue!==lastCue){lastCue=cue;surgeCue.textContent=cue}
+}
 function setUI(){$('hpb').style.width=Math.max(0,S.hp/S.maxhp*100)+'%'
  $('hpn').textContent=Math.max(0,Math.ceil(S.hp));$('sideL').classList.toggle('low',S.hp/S.maxhp<=.3);$('sideL').classList.toggle('mid',S.hp/S.maxhp<=.6&&S.hp/S.maxhp>.3)
  $('xpb').style.width=clamp(S.xp/S.xpNext*100,0,100)+'%'
@@ -4945,11 +5022,13 @@ function setUI(){$('hpb').style.width=Math.max(0,S.hp/S.maxhp*100)+'%'
  $('salv').textContent='◆'+S.salvRun
  // 99.9에서 준비 표시가 먼저 뜨지 않게 실제 발동 기준에 맞춘다.
  const charge=Math.floor(clamp(S.surge,0,100))
+ showSurgeCue(charge)
  if(charge!==lastCharge){
   lastCharge=charge
   sbtn.style.setProperty('--p',charge)
   sbtn.classList.toggle('full',charge===100)
   surgeCharge.textContent=charge+'%'
+  sbtn.setAttribute('aria-disabled',String(charge<100))
  }
  if(S.elite){$('ebar').style.display='block';$('ebar').firstElementChild.style.width=clamp(S.elite.hp/S.elite.max*100,0,100)+'%'
   $('ebar').lastElementChild.textContent=S.elite.label||'BOSS'}
@@ -4979,7 +5058,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){resetInput
 addEventListener('keydown',e=>{const k=e.code;if(e.target.matches('input,textarea,select'))return;AU.unlock()
  if(k==='ArrowLeft'||k==='KeyA'){keyMove.l=true;e.preventDefault()}
  else if(k==='ArrowRight'||k==='KeyD'){keyMove.r=true;e.preventDefault()}
- else if(k==='Space'){if(ST==='play')fireSurge();e.preventDefault()}
+ else if(k==='Space'&&ST==='play'){fireSurge();e.preventDefault()}
  else if(/^Digit[1-4]$/.test(k)){if(ST==='play')setPrimary(['pulse','spread','laser','rail'][+k.slice(-1)-1]);e.preventDefault()} // 1~4 = 무기 전환
  else if(k==='Escape'){if(ST==='play')pauseGame();else if(ST==='pause')resumeGame()}}) // ESC = 일시정지 토글
 addEventListener('keyup',e=>{const k=e.code
@@ -4992,14 +5071,34 @@ sbtn.addEventListener('pointerdown',e=>{e.stopPropagation();AU.unlock();fireSurg
 const EVONM={vulcan:'VULCAN STORM',maelstrom:'MAELSTROM',hydra:'HYDRA',prism:'PRISM',judgment:'JUDGMENT LASER'}
 function goldify(pool){for(const g of pool.all)g.traverse(o=>{if(o.isMesh&&o.material.color)o.material.color.setHex(0xffd77a).convertSRGBToLinear()
  else if(o.isSprite)o.material.color.setHex(0xffcf4a).convertSRGBToLinear()})}
-const EVOREQ={vulcan:()=>S.plvs.pulse>=6&&ULV.rapid>=3,maelstrom:()=>W.orbit>=3&&ULV.power>=3,hydra:()=>W.homing>=3&&ULV.rapid>=2,
- prism:()=>S.plvs.spread>=6&&ULV.mag>=2,judgment:()=>S.plvs.laser>=6&&ULV.power>=3}
-const EVOING={vulcan:['w_pulse','rapid'],maelstrom:['orbit','power'],hydra:['homing','rapid'],prism:['w_spread','mag'],judgment:['w_laser','power']} // 진화 재료 카드
-function checkEvo(){for(const k in EVOREQ)if(!E[k]&&EVOREQ[k]()){evolve(k);return}}
-function evoHint(u){if(!u.id)return '';let fb='' // 짝 재료를 이미 올린 진화를 먼저 보여 준다
- const has=id=>{const x=UPG.find(q=>q.id===id);return x?(x.wpn?(S.plvs[x.wpn]||1)>1:(x.supp?W[id]>0:(ULV[id]||0)>0)):false}
- for(const k in EVOING){if(E[k]||!EVOING[k].includes(u.id))continue;if(has(EVOING[k].find(i=>i!==u.id)))return EVONM[k];if(!fb)fb=EVONM[k]}
- return fb}
+// 같은 표에서 실제 발동과 카드에 남은 재료를 함께 계산한다.
+const EVOREQ={
+ vulcan:{w_pulse:6,rapid:3},maelstrom:{orbit:3,power:3},hydra:{homing:3,rapid:2},
+ prism:{w_spread:6,mag:2},judgment:{w_laser:6,power:3}
+}
+const lvOf=u=>u.wpn?(S.plvs[u.wpn]||1):(u.supp?W[u.id]:(ULV[u.id]||0))
+const ingredient=id=>UPG.find(x=>x.id===id)
+function checkEvo(){
+ for(const [key,req] of Object.entries(EVOREQ)){
+  if(!E[key]&&Object.entries(req).every(([id,n])=>lvOf(ingredient(id))>=n)){evolve(key);return true}
+ }
+ return false
+}
+function evoHint(u,step){
+ if(!u.id)return ''
+ let best=null
+ for(const [key,req] of Object.entries(EVOREQ)){
+  if(E[key]||!req[u.id]||lvOf(u)>=req[u.id])continue
+  const pair=Object.keys(req).find(id=>id!==u.id),other=ingredient(pair)
+  const left=Math.max(0,req[u.id]-lvOf(u)-step)+Math.max(0,req[pair]-lvOf(other))
+  if(!best||left<best.left)best={key,left,other,need:req[pair]}
+ }
+ if(!best)return ''
+ const {key,left,other,need}=best
+ const name=other.wpn?WNAMES[other.wpn]:other.nm
+ const target=EVOREQ[key][u.id]
+ return '<span>'+T(EVONM[key])+'</span><small>'+(left===0?T('Evolves now'):'LV'+target+' + '+T(name)+' LV'+need)+'</small>'
+}
 function evolve(key){if(E[key])return
  E[key]=1;MET.evos.push({t:S.t,k:key})
  banner('EVOLVE — '+EVONM[key],'#ffcf4a')
@@ -5044,7 +5143,7 @@ const EPICU=[
 const FALLBACK=[
  {ic:SVG.hull,nm:'Emergency Repair',ds:'HP +40',ap:()=>S.hp=Math.min(S.maxhp,S.hp+40)},
  {ic:SVG.crate,nm:'Salvage Cache',ds:'◆ +300',ap:()=>{S.salvRun+=300}},
- {ic:SVG.power,nm:'Surge Charge',ds:'Surge +50%',ap:()=>S.surge=clamp(S.surge+50,0,100)},
+ {ic:SVG.power,nm:'Surge Charge',ds:'Surge +50%',ap:()=>chargeSurge(50)},
 ]
 const SVGW={pulse:SVG.pulse,spread:SVG.arc,laser:SVG.lance,rail:SVG.rail} // 무기별 아이콘(셀렉터용)
 function renderWeaponSel(){const el=document.getElementById('wsel') // 온디맨드 무기 셀렉터(현재 강조·클릭 전환·무기별 LV 배지)
@@ -5061,9 +5160,9 @@ function renderLoadout(){const el=document.getElementById('loadout');if(!el)retu
 function queueOffer(label){(S.offerLabels||(S.offerLabels=[])).push(label||'LEVEL UP');S.pendingOffers++} // 라벨별 픽 큐잉
 function maybeOffer(){if(ST!=='play'||S.pendingOffers<=0)return
  S.pendingOffers--;offer((S.offerLabels&&S.offerLabels.shift())||'LEVEL UP')}
-function offer(label){ST='levelup';if(!offer.q)AU.lvl();buzz(30);const _h=$('modal').querySelector('h2');if(_h)_h.textContent=label||'LEVEL UP'
+function offer(label){holdEffects();ST='levelup';if(!offer.q)AU.lvl();buzz(30);const _h=$('modal').querySelector('h2');if(_h)_h.textContent=label||'LEVEL UP'
  // 카드 = 무기별 레벨업(PULSE/SPREAD/LASER/RAIL +1) + 스탯·보조. 전환은 온디맨드(셀렉터/1~4키).
- const lvOf=u=>u.wpn?(S.plvs[u.wpn]||1):(u.supp?W[u.id]:(ULV[u.id]||0)),maxOf=u=>u.wpn?MAXPLV:u.max
+ const maxOf=u=>u.wpn?MAXPLV:u.max
  // 주력 성장 1장 + 보조 1장 + 자유 선택: 무작위 때문에 빌드가 막히지 않게 한다.
  // 3차-B: 주력 무기 고정 칸을 없앴다 — 주력은 55% 확률로만 끼고, 무기는 최대 2장, 나머지는 스탯·보조. 마음에 안 들면 재뽑기(판당 2회).
  const available=UPG.filter(u=>lvOf(u)<maxOf(u))
@@ -5085,17 +5184,19 @@ function offer(label){ST='levelup';if(!offer.q)AU.lvl();buzz(30);const _h=$('mod
   const lv=u.id?lvOf(u):null
   const step=rar==='epic'?2:1
   const lvTxt=(lv==null)?'':(u.supp&&lv===0?'<span class="new">NEW</span>':'LV '+lv+' ▸ '+Math.min(maxOf(u),lv+step))
-  const eh=evoHint(u)
+  const eh=evoHint(u,step)
   c.innerHTML=(rar?'<div class="rr">'+(rar==='uniq'?'Unique':rar==='epic'?'Epic':'Repair +8')+'</div>':'')
-   +'<div class="icw">'+u.ic+'</div><div class="nm">'+u.nm+'</div>'
-   +'<div class="lv">'+lvTxt+'</div><div class="ds">'+u.ds+'</div>'+'<div class="evo">'+(eh?'Evolves: '+eh:'')+'</div>'
+   +'<div class="icw">'+u.ic+'</div><div class="nm">'+(u.wpn?WNAMES[u.wpn]:u.nm)+'</div>'
+   +'<div class="lv">'+lvTxt+'</div><div class="ds">'+u.ds+'</div>'+'<div class="evo">' +eh+'</div>'
   c.onclick=()=>{AU.pick()
-   const times=(rar==='epic')?2:1
+   const times=u.id?Math.min(step,maxOf(u)-lv):step
    if(rar==='epic')AU.epic()
    for(let t=0;t<times;t++){if(u.id&&lvOf(u)>=maxOf(u))break;u.ap()}
    if(rar==='rare')S.hp=Math.min(S.maxhp,S.hp+8)
-   checkEvo()
-   {const lvl=u.wpn?S.plvs[u.wpn]:(u.supp?W[u.id]:(u.max?ULV[u.id]:null));banner('✦ '+u.nm+(lvl!=null?' · LV'+lvl:'')+(rar==='epic'?' ×2':''),'#b4ff39','',true)} // 획득 피드백
+   resumeEffects()
+   const combined=checkEvo()
+   const milestone=u.wpn&&Array.from({length:times},(_,i)=>WEVO[u.wpn][lv+i+1]).some(Boolean)
+   if(!combined&&!milestone){const lvl=u.wpn?S.plvs[u.wpn]:(u.supp?W[u.id]:(u.max?ULV[u.id]:null));banner('✦ '+(u.wpn?WNAMES[u.wpn]:u.nm)+(lvl!=null?' · LV'+lvl:'')+(times===2?' ×2':''),'#b4ff39','',true)} // 획득 피드백
    renderLoadout();renderWeaponSel() // 로드아웃·무기 셀렉터(마스터리) 갱신
    $('modal').classList.remove('on');ST='play';maybeOffer()
    if(ST==='play'&&S.crateBonusPending){S.crateBonusPending=false;offerBonusPrompt()}} // 크레이트 픽 전부 소진 → 보너스 광고 프롬프트
@@ -5114,10 +5215,10 @@ function spawnCrate(x,z){if(crates.length>2)return;const g=cratePool.get();g.vis
 function grabCrate(){claimBase();AU.pick() // 보너스 광고 제안은 몰입 이후(60초~)·75초 간격으로만
  if(S.t>=60&&S.t-(S.lastOfferT==null?-1e9:S.lastOfferT)>=75){S.crateBonusPending=true;S.lastOfferT=S.t}
  maybeOffer()} // 크레이트 = 즉시 수리+픽 → 픽 완료 후 보너스 프롬프트
-function offerBonusPrompt(){ST='reward';$('reward').classList.add('on');cgEvt('gameplayStop')} // 픽 완료 후: 광고 보고 +1 보너스 픽
+function offerBonusPrompt(){holdEffects();ST='reward';$('reward').classList.add('on');cgEvt('gameplayStop')} // 픽 완료 후: 광고 보고 +1 보너스 픽
 function claimBase(){S.hp=Math.min(S.maxhp,S.hp+30);queueOffer('SUPPLY DROP')} // 기본: 수리 + 픽 1(SUPPLY DROP)
 function grantBonus(){S.hp=Math.min(S.maxhp,S.hp+20);queueOffer('BONUS')} // 광고: 추가 픽 1(BONUS)
-function closeReward(){$('reward').classList.remove('on');ST='play';cgEvt('gameplayStart');maybeOffer()} // 큐된 픽 표시
+function closeReward(){resumeEffects();$('reward').classList.remove('on');ST='play';cgEvt('gameplayStart');maybeOffer()} // 큐된 픽 표시
 function mockAd(then){ST='adplay';const el=$('adplay');el.classList.add('on');let n=3
  AU.muted=true // 목업 광고도 음소거(CG 경로와 동일 거동)
  $('adTxt').textContent='AD · '+n
@@ -5254,7 +5355,7 @@ function kill(f,byNova){const c=FOE[f.type],x=f.m.position.x,z=f.m.position.z,no
  buzz(big?35:15)
  S.shake=Math.min(S.shake+(big?5:2),10)
  if(!byNova&&now>S.hsCd){S.freezeUntil=now+(big?80:50);S.hsCd=now+260}
- S.surge=clamp(S.surge+.35*(S.srgMult||1),0,100)
+ chargeSurge(.35*(S.srgMult||1))
  if(f.boss){S.elitesKilled++
   // 마지막 탄에 보상 수집 중 사망하지 않도록 전장을 정리한다.
   for(const b of ebullets)ebPool.put(b.m);ebullets.length=0
@@ -5283,7 +5384,8 @@ function shieldAbsorb(f,d,hx,hz){if(f.type!=='aegis'||!f.segsAlive)return false 
  else{spark(sx,sz);if(Math.random()<.3)num(sx,sz,'-'+Math.round(d),'#9fc8ff',10)}
  return true}
 function hitFX(f,dmg,now){f.flashOn=true;f.flashUntil=now+70;setFlash(f.m,true);AU.hit(f.m.position.x,f.boss)
- num(f.m.position.x,f.m.position.z,'-'+dmg,'#cfe6ff',11)}
+ hitSparks(f,now)
+ num(f.m.position.x,f.m.position.z,'-'+Math.round(dmg*100)/100,'#cfe6ff',12)}
 function die(){if(S.phoenix===1&&ST==='play'){S.phoenix=2;S.hp=Math.round(S.maxhp*.4);const n2=performance.now() // SECOND WIND: 한 판 1회 치명타 생존
   S.invUntil=n2+2500;S.blinkUntil=S.invUntil;S.novaT=0;for(const o of foes)o.novaHit=0;FLASH.w=1;banner('✦ SECOND WIND','#ffcf4a','',true);AU.epic();buzz(80);renderLoadout();return}
  S.hp=0;ST='over';AU.death();cgEvt('gameplayStop') // CG 게임플레이 종료
@@ -5297,13 +5399,15 @@ function die(){if(S.phoenix===1&&ST==='play'){S.phoenix=2;S.hp=Math.round(S.maxh
  const newBest=score>PBEST&&PBEST>0;if(newBest)AU.best()
  if(score>PBEST){PBEST=score;pSet('ns2_best',''+PBEST)}
  submitScore(score,S.wave,META.diff,Math.round(S.t))
- $('overStats').innerHTML='<div class="result-cause">'+(S.sectorCleared?'':(S.lastDmg==='leak'?'Defense line broken — enemies slipped past':'Hull destroyed by enemy fire'))+'</div><div class="result-label">SCORE'+(newBest?'<b class="result-best">NEW BEST</b>':'')+'</div><div class="result-score">'+fmt(score)+'</div><div class="result-metrics"><div><span>Wave</span><strong>'+S.wave+'</strong></div><div><span>Kills</span><strong>'+S.kills+'</strong></div><div><span>Max combo</span><strong>×'+S.comboMax+'</strong></div><div><span>Time</span><strong>'+$('time').textContent+'</strong></div></div>'
+ $('overStats').innerHTML='<div class="result-cause">'+(S.sectorCleared?'':(S.lastDmg==='leak'?'Defense line broken — enemies slipped past':'Hull destroyed by enemy fire'))+'</div><div class="result-label">SCORE'+(newBest?'<b class="result-best">NEW BEST</b>':'')+'</div><div class="result-score">'+fmt(score)+'</div><div class="result-metrics"><div><span>Wave</span><strong>'+S.wave+'</strong></div><div><span>Kills</span><strong>'+S.kills+'</strong></div><div><span>Max combo</span><strong>×'+S.comboMax+'</strong></div><div><span>Time</span><strong>'+$('time').textContent+'</strong></div>'
+  +'<div><span>Grazes</span><strong>'+S.grazes+'</strong></div><div><span>Surges</span><strong>'+S.surgeFired+'</strong></div></div>'
   +(S.sectorCleared?'<div class="result-clear">SECTOR CLEARED ✦ CLEAR BONUS +25,000</div>':'')
   +'<div class="result-salvage"><span>SALVAGE</span><b>◆ +'+earned+'</b><span>Balance</span><strong>◆ '+fmt(META.salv)+'</strong></div>'
  $('reviveAd').style.display=S.revived?'none':'block'
  $('salvAd').style.display=(earned>0&&!S.adSalvUsed)?'block':'none'
  $('hgBtn2').classList.toggle('can',META.salv>=400) // 가장 싼 강화(◆400)를 살 수 있으면 강조
  if(window.__hangarRefresh)window.__hangarRefresh()
+ clearTimeout(toastQ);clearTimeout(toastT);$('toast').style.opacity=0
  $('over').classList.remove('off')}
 let hpPulseT=null
 function hpPulse(){const r=$('hpRow');r.classList.remove('hit');void r.offsetWidth;r.classList.add('hit');clearTimeout(hpPulseT);hpPulseT=setTimeout(()=>r.classList.remove('hit'),340)}
@@ -5336,11 +5440,11 @@ function leak(f){ // 통과 페널티 — 주차 봉쇄 + 버스트 즉사 방�
 /* ============ 서지 ============ */
 function fireSurge(){if(ST!=='play'||S.surge<100)return
  const now=performance.now()
- S.surge=0;S.surgeFired++;MET.surges.push(S.t);for(const o of foes)o.novaHit=0
+ S.surge=0;S.grazeUntil=0;S.surgeFired++;MET.surges.push(S.t);for(const o of foes)o.novaHit=0
  if(ULV.amp)S.hp=Math.min(S.maxhp,S.hp+5*ULV.amp)
- if(S.shipK==='A')S.abUntil=now+2400+4000 // 애프터버너: 서지가 끝난 뒤 4초
+ if(S.shipK==='A')S.abUntil=now+SURGE_MS+4000 // 애프터버너: 서지가 끝난 뒤 4초
  if(S.shipK==='C')S.barrier=Math.max(S.barrier,1) // 공허 방벽
- S.surgeUntil=now+2400;S.invUntil=Math.max(S.invUntil,now+2600)
+ S.surgeUntil=now+SURGE_MS;S.invUntil=Math.max(S.invUntil,now+SURGE_MS+200)
  S.novaT=0;FLASH.c=1;FLASH.w=1;S.surgeFx=.6;S.shake=Math.max(S.shake,10);S.freezeUntil=now+90
  AU.surge();buzz(80)
  const sx=player.position.x,sz=player.position.z
@@ -5389,8 +5493,7 @@ function director(wdt){
      if(f)f.vx=-side*rnd(2.2,3)}}}}
  if(S.t>=10){S.spScout=(S.spScout==null?2:S.spScout)-wdt // 정찰 사수 — 12초 무렵 첫 등장(30초 안에 스치기 경험), 이후에도 낮은 빈도로 유지
   if(S.spScout<=0){S.spScout=Math.max(5,8-S.wave*.25);let sn=0;for(const o of foes)if(o.type==='scout')sn++
-   if(sn<(S.wave<3?1:(S.wave<6?2:3))){spawnFoe('scout',rnd(-FW*.75,FW*.75))
-    if(!S.grazeToastDone){S.grazeToastDone=true;toast('Graze enemy shots to charge SURGE!',3200)}}}}
+   if(sn<(S.wave<3?1:(S.wave<6?2:3))){spawnFoe('scout',rnd(-FW*.75,FW*.75))}}}
  if(S.t>=70){S.spDiver-=wdt
   if(S.spDiver<=0){S.spDiver=rnd(5.5,7)
    const n=1+(S.t>110?1:0)
@@ -5399,8 +5502,7 @@ function director(wdt){
     if(f){f.phase='slide';f.vx=-side*f.spd}}}}
  if(S.t>=30){S.spSting-=wdt
   if(S.spSting<=0){S.spSting=Math.max(5.5,7.5-S.wave*.15);const cap=Math.min(5,2+((S.wave/5)|0))
-   if(S.stAlive<cap){spawnFoe('stinger',rnd(-FW*.7,FW*.7))
-    if(!S.grazeToastDone){S.grazeToastDone=true;toast('Graze enemy shots to charge SURGE!',3000)}}}}
+   if(S.stAlive<cap){spawnFoe('stinger',rnd(-FW*.7,FW*.7))}}}
  if(S.t>=50){S.spBig-=wdt
   if(S.spBig<=0){S.spBig=12;if(S.bigAlive<2)spawnFoe('big',rnd(-FW*.8,FW*.8))}}
  if(S.wave>=3){S.spWeaver=(S.spWeaver||0)-wdt // 회피형 — 웨이브3부터
@@ -5447,7 +5549,7 @@ function frame(now){if(!window.__manual)requestAnimationFrame(frame)
  const rdt=clamp((now-clock.last)/1000,.001,.05);clock.last=now
  fpsBuf.push(rdt);if(fpsBuf.length>120)fpsBuf.shift()
  const frozen=now<S.freezeUntil
- const slow=now<S.surgeUntil
+ const slow=(heldAt??now)<S.surgeUntil
  const ts=slow?.35:1
  AU.frame(ST,S,slow)
  const wdt=frozen?0:rdt*ts
@@ -5554,17 +5656,26 @@ function frame(now){if(!window.__manual)requestAnimationFrame(frame)
      missiles.push({m:mm,vx:rnd(-6,6),vz:-7,life:.8,dmg:2,mini:1})}}}
    if(hitf||ms.life<=0){msPool.put(ms.m);missiles.splice(i,1)}}
   for(let i=ebullets.length-1;i>=0;i--){const b=ebullets[i]
+   const prevX=b.m.position.x-px0,prevZ=b.m.position.z-player.position.z
    if(b.ax)b.vx+=b.ax*wdt // 커브탄(LAMPREY) — 측가속
    {const eb=wdt*(S.diffEb||1);b.m.position.x+=b.vx*eb;b.m.position.z+=b.vz*eb}
    const dx=b.m.position.x-player.position.x,dz=b.m.position.z-player.position.z
    const d=Math.hypot(dx,dz)
    if(d<.6){hurt(Math.round((b.dmg||9)*zdm(S.zone||0)*(S.diffDmg||1)),500);ebPool.put(b.m);ebullets.splice(i,1);continue} // 존 배율
-   if(!b.grazed&&d<1.5*(1+ULV.edge*.2)){b.grazed=true;if(S.shipK==='B')S.resoUntil=now+2000
-    const was=S.surge;S.surge=clamp(S.surge+6*(S.srgMult||1)*(1+ULV.edge*.3)*(now<S.surgeUntil?.25:1),0,100)
-    spark(player.position.x+dx*.5,player.position.z+dz*.5);AU.graze(player.position.x);buzz(10)
+   // 첫 사수가 사라져도 첫 적탄이 실제로 접근할 때 안내한다.
+   if(!S.grazeToastDone&&dz< -2&&dz> -13&&b.vz>0){
+    S.grazeToastDone=true;toast('Graze enemy shots to charge SURGE!',2400)
+   }
+   // 접근만으로 보상하면 곧바로 맞는 탄에도 스침이 뜬다. 가장 가까운 지점을 지나갈 때 한 번만 센다.
+   const prev2=prevX*prevX+prevZ*prevZ
+   if(!b.grazed&&d*d>prev2+1e-8&&prev2<(1.5*(1+ULV.edge*.2))**2){
+    b.grazed=true;if(S.shipK==='B')S.resoUntil=now+2000
+    const gain=chargeSurge(6*(S.srgMult||1)*(1+ULV.edge*.3)*(slow?.25:1))
+    if(gain>0){S.grazeGain=(now<S.grazeUntil-1000?S.grazeGain:0)+gain;S.grazeUntil=now+1250}
+    spark(player.position.x+dx*.5,player.position.z+dz*.5);AU.graze(player.position.x,dx);buzz(10)
     num(player.position.x,player.position.z-1,'GRAZE','#8bf3ff',14);pop(player.position.x+dx*.5,player.position.z+dz*.5,0x8bf3ff,1.8,.2)
     S.grazes=(S.grazes||0)+1;if(window.__firstGraze==null)window.__firstGraze=S.t
-    if(was<100&&S.surge>=100){AU.ready();toast('SURGE READY — press the button!',2000)}}
+   }
    if(b.m.position.z>PZ+3||Math.abs(b.m.position.x)>FW+4){ebPool.put(b.m);ebullets.splice(i,1)}}
   for(let i=foes.length-1;i>=0;i--){const f=foes[i],m=f.m
    if(f.type==='chaff'){m.position.z+=f.spd*wdt;m.position.x+=Math.sin(S.t*3+f.sway)*1.2*wdt;m.rotation.z+=wdt*4}
@@ -5818,9 +5929,16 @@ function frame(now){if(!window.__manual)requestAnimationFrame(frame)
     if(m.position.z<PZ-5){f.cool-=wdt
      if(f.cool<=.4&&!f.tell){f.tell=1;f.flashOn=true;f.flashUntil=now+400;setFlash(m,true)}
      if(f.cool<=0){f.cool=2.6;f.tell=0
-      const l=Math.hypot(dx,dz)||1,sp=5
-      if(ebullets.length<58){const b=ebPool.get();b.position.set(m.position.x,0,m.position.z+.5)
-       ebullets.push({m:b,vx:dx/l*sp,vz:dz/l*sp,grazed:false,dmg:6})}}}} // 사수 탄은 약하게(스치기 학습용)
+      // 첫 정찰탄만 기체 양옆을 지난다. 그 자리에 있으면 안전하지만 자리를 바꾸면 맞거나 흘려보낼 수 있다.
+      if(ebullets.length<58){
+       const practice=!S.practiceShot&&!S.grazes&&S.t<28
+       S.practiceShot=true
+       for(const offset of practice?[-1.08,1.08]:[0]){
+        const x=dx+offset,z=practice?dz-.5:dz,scale=5/Math.hypot(x,z)
+        const b=ebPool.get();b.position.set(m.position.x,0,m.position.z+.5)
+        ebullets.push({m:b,vx:x*scale,vz:z*scale,grazed:false,dmg:6})
+       }
+      }}}} // 사수 탄은 약하게(스치기 학습용)
    else if(f.type==='turret'){f.pt+=wdt // 정지 포탑 — 조준 연사(우선 처리 압박)
     if(m.position.z<f.stopZ)m.position.z+=f.spd*wdt
     else{const dx=player.position.x-m.position.x,dz=player.position.z-m.position.z
@@ -5928,7 +6046,7 @@ function frame(now){if(!window.__manual)requestAnimationFrame(frame)
    if(d<.75){gemPool.put(g.m);gems.splice(i,1)
     const nw=performance.now()
     S.xpStep=(nw-S.xpAt<1000)?S.xpStep+1:0;S.xpAt=nw
-    AU.xp(S.xpStep);gainXP(1);S.surge=clamp(S.surge+.6*(S.srgMult||1),0,100);continue}
+    AU.xp(S.xpStep);gainXP(1);chargeSurge(.6*(S.srgMult||1));continue}
    if(g.m.position.z>PZ+3){gemPool.put(g.m);gems.splice(i,1)}}
   for(let i=coins.length-1;i>=0;i--){const c=coins[i] // 골드 코인 수집 → 기체 구매 화폐
    const dx=player.position.x-c.m.position.x,dz=player.position.z-c.m.position.z,d=Math.hypot(dx,dz)
@@ -5970,10 +6088,19 @@ function frame(now){if(!window.__manual)requestAnimationFrame(frame)
  barFx.visible=ST==='play'&&S.barrier>0;if(barFx.visible){barFx.position.set(player.position.x,.05,player.position.z);barFx.material.opacity=.6+Math.sin(now*.006)*.2}
  S.shake*=Math.pow(.01,rdt)
  const shx=(Math.random()-.5)*S.shake*.05,shy=(Math.random()-.5)*S.shake*.05
- cam.position.set(CAMP.x+shx,CAMP.y+shy,CAMP.z)
- cam.lookAt(shx,0,-6)
- const tf=slow?43:48
- if(Math.abs(cam.fov-tf)>.05){cam.fov+=(tf-cam.fov)*Math.min(1,rdt*7);cam.updateProjectionMatrix()}
+ // 세로에서는 위에서 비스듬히 내려다본다. 양옆 이동 한계와 아래 조작부를 함께 확보한다.
+ const upright=VH>=VW,sx=reduceFX.matches?0:shx,sy=reduceFX.matches?0:shy
+ if(upright){
+  cam.position.set(sx,22+sy,-6);cam.lookAt(sx,0,-9.5)
+ }else{
+  cam.position.set(CAMP.x+sx,CAMP.y+sy,CAMP.z);cam.lookAt(sx,0,-6)
+ }
+ const tf=upright?2*Math.atan(.5/Math.min(.94*cam.aspect,.397))*180/Math.PI:slow&&!reduceFX.matches?43:48
+ if(Math.abs(cam.fov-tf)>.05){
+  cam.fov=upright||cam.fov>49?tf:cam.fov+(tf-cam.fov)*Math.min(1,rdt*7)
+  cam.updateProjectionMatrix()
+ }
+ cam.updateMatrixWorld()
  setUI();drawFX(rdt)
  if(!window.__norender)renderer.render(scene,cam)}
 for(const ev of ['pointerdown','touchend','click'])document.addEventListener(ev,()=>AU.unlock(),{capture:true,passive:true})
@@ -5981,7 +6108,10 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 resize();requestAnimationFrame(frame)
 
 /* ============ 시작/리셋 ============ */
-function reset(){for(const f of [...foes])releaseFoe(f)
+function reset(){
+ heldAt=null;window.__firstGraze=null
+ clearTimeout(toastT);$('toast').style.opacity=0
+ for(const f of [...foes])releaseFoe(f)
  for(let i=bullets.length-1;i>=0;i--){bPool.put(bullets[i].m)};bullets.length=0
  for(let i=lances.length-1;i>=0;i--){lbPool.put(lances[i].m)};lances.length=0
  for(let i=missiles.length-1;i>=0;i--){msPool.put(missiles[i].m)};missiles.length=0
@@ -6010,14 +6140,14 @@ function reset(){for(const f of [...foes])releaseFoe(f)
  Object.assign(S,{hp:100,maxhp:100,lvl:1,xp:0,xpNext:10,kills:0,t:0,waveTime:0,wave:1,
   primary:'pulse',plvs:{pulse:1,spread:1,laser:1,rail:1},beamTick:0, // 무기별 개별 레벨 리셋
   streams:1,fireRate:.18,dmg:1,speed:1,magnet:3.4,fireT:0,seekT:0,lanceT:0,orbA:0,
-  surge:0,surgeFired:0,surgeUntil:0,novaT:-1,invUntil:0,leakIf:0,leakToast:0,lullUntil:0,zone:0,
+  surge:0,surgeFired:0,surgeUntil:0,surgeFx:0,grazeGain:0,grazeUntil:0,grazes:0,blinkUntil:0,novaT:-1,invUntil:0,leakIf:0,leakToast:0,lullUntil:0,zone:0,
   combo:0,comboAt:0,comboMax:0,comboPop:0,xpStep:0,xpAt:0,
   nextReward:20,revived:false,shake:0,freezeUntil:0,hsCd:0,crateBonusPending:false,
   spDrone:0,spChaff:6,spLancer:25,spSting:30,spBig:50,stAlive:0,bigAlive:0,spWeaver:0,spSplitter:0,spShield:0,spBomber:0,
   spTurret:0,spCrab:0,spWorm:0,spLam:0, // 신규 잡몹 스폰 타이머 리셋
   eliteAt:180,eliteWarned:false,elite:null,elitesKilled:0,grazeToastDone:false,pendingOffers:0,offerLabels:[],sectorCleared:false,clearBonus:0,
   salvRun:0,adSalvUsed:false,leaks:0,spDiver:70,beamT:0,beamOn:0,beamHold:0,
-  spScout:2,leakToastN:0,lineFlash:0,rerolls:2,barrier:0,barT:0,dropAt:-99,magUntil:0,abUntil:0,resoUntil:0,overdrive:0,phoenix:0,blasts:[],critNumAt:0}) // 3차-B 상태
+  spScout:2,practiceShot:false,leakToastN:0,lineFlash:0,rerolls:2,barrier:0,barT:0,dropAt:-99,magUntil:0,abUntil:0,resoUntil:0,overdrive:0,phoenix:0,blasts:[],critNumAt:0}) // 3차-B 상태
  player.position.set(0,0,PZ);tx=0;novaRing=null;metReset()}
 function applyShip(){const sel=META.ships.sel||'A'
  const sh=SHIPS[sel],up=META.ships.up[sel]||{hull:0,thr:0,ars:0,srg:0}
@@ -6036,8 +6166,9 @@ function begin(){AU.unlock();AU.flush();reset();applyShip()
  $('wtag').textContent='WAVE 1' // 재시작 시 스테일 라벨(이전 런 WAVE n·LOOP) 제거
  banner('◆ WAVE 1','#35e6ff','stay sharp');S.lullUntil=S.t+1.8;cgEvt('gameplayStart')} // ③ WAVE1 먼저 → 적 소강 후 · CG 게임플레이 시작
 $('playBtn').onclick=begin
-function renderDiffSel(){const el=$('diffSel');if(!el)return;el.innerHTML=DIFF.map((d,i)=>'<div class="dchip '+'enh'[i]+(i===META.diff?' on':'')+'" data-d="'+i+'">'+d.nm+'</div>').join('')}
-$('diffSel').addEventListener('click',e=>{const c=e.target.closest('.dchip');if(!c)return;META.diff=+c.dataset.d;saveMeta();renderDiffSel()})
+function renderDiffSel(){const el=$('diffSel');if(!el)return;el.innerHTML=DIFF.map((d,i)=>'<button type="button" class="dchip '+'enh'[i]+(i===META.diff?' on':'')+'" aria-pressed="'+(i===META.diff)+'" data-d="'+i+'">'+d.nm+'</button>').join('')}
+$('diffSel').addEventListener('click',e=>{const c=e.target.closest('.dchip');if(!c)return;META.diff=+c.dataset.d;saveMeta()
+ for(const b of $('diffSel').children){const active=c===b;b.classList.toggle('on',active);b.setAttribute('aria-pressed',String(active))}})
 renderDiffSel()
 // 리더보드 UI
 const _esc=s=>String(s).replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]))
@@ -6056,8 +6187,8 @@ $('lbBtn').onclick=openLB;$('lbBtn2').onclick=openLB;$('lbBack').onclick=closeLB
 $('lbName').addEventListener('change',e=>{PNAME=(e.target.value.trim()||PNAME).slice(0,16);pSet('ns2_name',PNAME);e.target.value=PNAME})
 $('retryBtn').onclick=()=>cgMidgame(begin) // 재시작 시 미드게임 인터스티셜(있으면)
 // ── 일시정지 ──
-function pauseGame(){if(ST!=='play')return;resetInput();ST='pause';$('pause').classList.remove('off');cgEvt('gameplayStop')}
-function resumeGame(){if(ST!=='pause')return;$('pause').classList.add('off');ST='play';cgEvt('gameplayStart')}
+function pauseGame(){if(ST!=='play')return;resetInput();holdEffects();ST='pause';$('pause').classList.remove('off');cgEvt('gameplayStop')}
+function resumeGame(){if(ST!=='pause')return;resumeEffects();$('pause').classList.add('off');ST='play';cgEvt('gameplayStart')}
 function quitToMenu(){const earned=S.salvRun;META.salv+=earned;saveMeta() // 메인으로: 점수 제출 후 종료
  const score=Math.round(Math.max(0,S.kills*10+(S.wave-1)*1000+S.comboMax*40+Math.round(earned)+(S.clearBonus||0))*(S.diffRk||1)) // +SECTOR CLEARED 보너스(난이도 가중 전 합산)
  if(score>PBEST){PBEST=score;pSet('ns2_best',''+PBEST)}
@@ -6176,9 +6307,9 @@ if(DEV)window.__test={ // 하네스 전용 검증 레버 (DEV 게이트 — 공�
  spawnAt:(type,x,z)=>{const f=spawnFoe(type,x,z);return !!f}, feature:w=>waveFeature(w), lineOp:()=>Math.round(defLine.material.opacity*100)/100, // 3차 검증: 위치 지정 스폰·웨이브 특집·방어선 농도
  drop:(k,x,z)=>!!spawnDrop(k,x==null?0:x,z==null?-6:z), dropKinds:()=>drops.map(d=>d.k), b3:()=>({barrier:S.barrier,rerolls:S.rerolls,phoenix:S.phoenix,evo:Object.keys(E).filter(k=>E[k]),mag:performance.now()<S.magUntil,ulv:{...ULV}}), offerNow:()=>offer('LEVEL UP'), auNoSmp:b=>{AU.noSmp=!!b}, auState:()=>({smp:!!AU._sb,smpN:AU._sn||0,musOff:AU.musOff,sfxOff:AU.sfxOff,track:AU._tr?AU._tr.k:null,bgm:Object.keys(AU._bg||{}).filter(k=>AU._bg[k].buf).map(k=>k+':'+AU._bg[k].st.toFixed(3)+':'+(AU._bg[k].buf.duration-AU._bg[k].en).toFixed(3)).join(),ctx:AU.ac?AU.ac.state:'none',on:AU._on()&&!AU._hid,mode:AU.M?AU.M.mode:'off',int:AU.M?AU.M.int:0,step:AU.M?AU.M.step:0,master:AU.master?Math.round(AU.master.gain.value*100)/100:null}),
  auNames:()=>Object.keys(AU).filter(k=>typeof AU[k]==='function'&&k[0]!=='_'&&!['unlock','tone','noise','duck','frame','laser','beam','flush','drop'].includes(k)),
- auRender:async spec=>{const sr=44100,n=sr*spec.secs|0,off=new OfflineAudioContext(2,n,sr),K=['ac','master','comp','sfx','mus','duckG','musF','dly','nb','lzG','bmG','M','_t','_k','_vw','_vn','muted','sysMuted'],keep={};for(const k of K)keep[k]=AU[k]
+ auRender:async spec=>{const sr=44100,n=sr*spec.secs|0,off=new OfflineAudioContext(2,n,sr),K=['ac','master','comp','sfx','mus','duckG','musF','dly','nb','lzG','bmG','M','_t','_k','_vw','_vn','_sh','_passing','muted','sysMuted'],keep={};for(const k of K)keep[k]=AU[k]
   AU._off=true;let buf;try{AU._init(off);AU.muted=AU.sysMuted=false
-   AU._sh=false;if(spec.bgm){const o=AU._bg&&AU._bg[spec.bgm.k];if(o&&o.buf){const s=off.createBufferSource(),g=off.createGain();g.gain.value=AU.BGM[spec.bgm.k][2];s.buffer=o.buf;s.loop=true;s.loopStart=o.st;s.loopEnd=o.en;s.connect(g);g.connect(AU.mus);AU.mus.gain.value=spec.bgm.gain==null?.85:spec.bgm.gain;s.start(0,o.st)}} // 실제 음악 파일을 게임과 같은 경로로(압축기 포함) 렌더
+   AU._sh=false;AU._passing=-1;if(spec.bgm){const o=AU._bg&&AU._bg[spec.bgm.k];if(o&&o.buf){const s=off.createBufferSource(),g=off.createGain();g.gain.value=AU.BGM[spec.bgm.k][2];s.buffer=o.buf;s.loop=true;s.loopStart=o.st;s.loopEnd=o.en;s.connect(g);g.connect(AU.mus);AU.mus.gain.value=spec.bgm.gain==null?.85:spec.bgm.gain;s.start(0,o.st)}} // 실제 음악 파일을 게임과 같은 경로로(압축기 포함) 렌더
    if(spec.music){AU.M.mode=spec.music.mode;AU.M.int=spec.music.int;AU.M.next=.05;AU.mus.gain.value=spec.music.gain==null?1:spec.music.gain;if(spec.music.cut)AU.musF.frequency.value=spec.music.cut;AU._sched(spec.secs-.1)}
    if(spec.laser){AU.lzG.gain.setValueAtTime(.03,spec.laser[0]);AU.lzG.gain.setValueAtTime(0,spec.laser[1])}
    const by={};for(const e of spec.sfx||[]){const t=Math.max(128/sr,Math.round(e[1]*sr/128)*128/sr);(by[t]=by[t]||[]).push(e)}
@@ -6190,19 +6321,22 @@ if(DEV)window.__test={ // 하네스 전용 검증 레버 (DEV 게이트 — 공�
   if(spec.wav){const b=new ArrayBuffer(44+n*4),v=new DataView(b),w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};w(0,'RIFF');v.setUint32(4,36+n*4,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,2,true);v.setUint32(24,sr,true);v.setUint32(28,sr*4,true);v.setUint16(32,4,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*4,true)
    for(let i=0;i<n;i++){v.setInt16(44+i*4,Math.max(-1,Math.min(1,L[i]))*32767,true);v.setInt16(46+i*4,Math.max(-1,Math.min(1,R[i]))*32767,true)}
    const u=new Uint8Array(b);let bin='';for(let i=0;i<u.length;i+=32768)bin+=String.fromCharCode.apply(null,u.subarray(i,i+32768));window.__wav=btoa(bin)}
-  return {peakDb:db(pk),rmsDb:db(Math.sqrt(sq/n)),maxWinDb:db(mx),clip,len:Math.round(last/sr*100)/100,wavLen:spec.wav?window.__wav.length:0}}, cardIcons:()=>[...UPG,...EPICU].map(u=>u.ic), evoCheck:()=>checkEvo(), setPhoenix:()=>{S.phoenix=1}, setHp:n=>{S.hp=n}, uniq:k=>{const u=EPICU.find(x=>x.uniq===k);u&&u.ap()}, hurtNow:d=>{S.invUntil=0;hurt(d||10)}, // 3차-B 검증
+  return {peakDb:db(pk),rmsDb:db(Math.sqrt(sq/n)),maxWinDb:db(mx),clip,len:Math.round(last/sr*100)/100,wavLen:spec.wav?window.__wav.length:0}}, cardIcons:()=>[...UPG,...EPICU].map(u=>u.ic), evoHint:(id,step)=>evoHint(ingredient(id),step),evoCheck:()=>checkEvo(), setPhoenix:()=>{S.phoenix=1}, setHp:n=>{S.hp=n}, uniq:k=>{const u=EPICU.find(x=>x.uniq===k);u&&u.ap()}, hurtNow:d=>{S.invUntil=0;hurt(d||10)}, // 3차-B 검증
  boss:()=>{const f=foes.find(x=>x.boss);return f?{type:f.type,hp:f.hp,max:f.max,p2:f.p2||0,phase:f.phase,x:Math.round(f.m.position.x*10)/10,z:Math.round(f.m.position.z*10)/10}:null}, bossHp:r=>{const f=foes.find(x=>x.boss);if(f)f.hp=Math.round(f.max*r)}, spawnBoss:t=>{for(const f of [...foes])if(f.boss)releaseFoe(f);return !!spawnFoe(t,0,TOPZ)}, // 3차-C 검증
  foeTypes:()=>foes.map(f=>f.type),
  diffK:()=>({eb:S.diffEb,ed:S.diffDmg}),
  leakDmg:()=>{const sv={t:S.t,hp:S.hp,el:S.elite};const one=el=>{S.t=30;S.hp=S.maxhp;S.elite=el;S.leakIf=0;const h=S.hp;leak({type:'drone',m:{position:{x:0,z:0}}});return h-S.hp}
   const normal=one(null),boss=one({});S.t=sv.t;S.hp=sv.hp;S.elite=sv.el;return{normal,boss}}, // 누수 피해: 평시 vs 보스전
- setSurge:n=>{S.surge=n}, ebCount:()=>ebullets.length,
+ setSurge:n=>{S.surge=n},
+ passAt:dx=>ebShot(player.position.x+dx,player.position.z-2,0,5),
+ surgeState:()=>({grazes:S.grazes,charge:S.surge,ms:Math.max(0,S.surgeUntil-(heldAt??performance.now()))}),
+ ebCount:()=>ebullets.length,
  foeCount:()=>foes.length,
  bulletCount:()=>bullets.length, streams:()=>S.streams, dmg:()=>S.dmg, plv:()=>S.plv,
  fireRate:()=>Math.round(S.fireRate*1000)/1000, forceFire:()=>{const n=bullets.length;fire();return bullets.length-n},
  addXP:n=>gainXP(n==null?S.xpNext:n), ulvGet:()=>({...ULV}), wGet:()=>({...W}), renderLoadout:()=>renderLoadout(),
  setMastery:n=>{const v=Math.min(MAXPLV,Math.max(1,n|0));for(const k in S.plvs)S.plvs[k]=v;renderWeaponSel()}, // 전 무기 일괄(하네스 호환)
- shipVis:()=>player.visible, shipKids:()=>player.children.length, starGz:()=>Math.round(window.__stars[0].position.z*1000)/1000, starV0z:()=>Math.round(window.__stars[0].geometry.attributes.position.array[2]*100)/100,
+ screenPos:()=>toScr(player.position.x,0,player.position.z), shipVis:()=>player.visible, shipKids:()=>player.children.length, starGz:()=>Math.round(window.__stars[0].position.z*1000)/1000, starV0z:()=>Math.round(window.__stars[0].geometry.attributes.position.array[2]*100)/100,
  hp:()=>S.hp, maxhp:()=>S.maxhp, kill:()=>{S.hp=0}, sysMuted:()=>AU.sysMuted, adMuted:()=>AU.muted, // 뮤트 검증
  crateCount:()=>crates.length, grab:()=>grabCrate(), bannerToast:(b,t)=>{banner(b);toast(t,2600,'good')}, // 크레이트 흐름 검증
  adThen:()=>{grantBonus();AU.pick();closeReward()}, // #rwAd 광고완료 콜백과 동일(로컬 CG 광고 우회 검증)
@@ -6212,7 +6346,7 @@ if(DEV)window.__test={ // 하네스 전용 검증 레버 (DEV 게이트 — 공�
 })()
 </script>
 <script>
-for(const el of document.querySelectorAll('.play,.hbtn,.hback,#pauseBtn,#sbtn')){
+for(const el of document.querySelectorAll('.play,.hbtn,.hback,#pauseBtn,#sbtn,#reviveAd,#salvAd')){
  el.setAttribute('role','button');el.tabIndex=0;
  el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();if(el.id==='sbtn')window.__surge();else el.click()}});
 }
