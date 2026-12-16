@@ -299,7 +299,7 @@ test('캔버스 문구(배너·수치) 번역 — 게임이 만드는 문자열 
     const zones = ['DEEP SPACE', 'MARS ORBIT', 'ION NEBULA', 'RED GIANT', 'WORMHOLE']
     const W = ['PULSE', 'SPREAD', 'LASER', 'RAIL']
     const evo = ['TWIN STREAM', 'PIERCING ROUNDS', 'WIDE ARC', 'BACK SPREAD', 'CHARGE LANCE', 'CHAIN ARC', 'WIDE BEAM', 'SPLIT BEAM']
-    const s: string[] = ['Core', 'Warp', 'Dodge', 'Cargo', 'Cargo lost', 'Shield or cargo — dodge two strikes',
+    const s: string[] = ['Core', 'Warp', 'Intercept', 'Hold here', 'Dodge', 'Cargo', 'Cargo lost', 'Shield or cargo — dodge two strikes',
       'Shield +1', 'Sweep', 'Dive', 'Convoy relay', 'Fly through one gate to claim supplies',
       'Escort the convoy through eight gates', 'Convoy cleared the gate', '◆ WAVE 1', '◆ WAVE 17', 'stay sharp', 'BOSS — stand your ground', 'GRAZE', 'safe', 'AEGIS SHIELDS DOWN', 'WINGMAN DOWN — VIPER ENRAGED', 'GATEKEEPER — FINAL PHASE', 'WARDEN — OVERLOAD', 'DREAD CROWN — FRENZY', 'MONARCH — MIRAGE', 'HIVE MOTHER — BROOD FRENZY', 'MINELAYER — BROADSIDE',
       '✦ REPAIR', '✦ MAGNET', '✦ BOMB', '✦ BARRIER', '✦ SECOND WIND', 'CRIT', 'BLOCK',

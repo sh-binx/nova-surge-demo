@@ -376,3 +376,42 @@ test('6웨이브 방어 수당은 80격추부터 한 번만 정산하고 기존 
   expect(await page.evaluate(() => (window as any).__hangar.state())).toMatchObject({ ...legacy.ships, salv })
   expect(errs).toEqual([])
 })
+
+test('모나크의 점멸 예고는 단계가 바뀌어도 유지되고 반격 위치에서만 나선탄이 끊긴다', async ({ page }) => {
+  const { errs } = await open(page, { blockCG: true })
+  await page.click('#playBtn')
+  for (const intercept of [false, true]) {
+    const plan = await page.evaluate(() => {
+      const w = window as any, t = w.__test
+      w.__begin()
+      t.spawnBoss('monarch')
+      w.__fast(5.9)
+      const first = t.boss()
+      t.bossHp(.45)
+      w.__fast(.05)
+      return { first, next: t.boss() }
+    })
+    expect(plan.first.paths).toHaveLength(5)
+    expect(plan.first.paths[2]).toBeCloseTo(0)
+    expect(plan.next.p2).toBe(1)
+    expect(plan.next.paths).toEqual(plan.first.paths)
+    expect(plan.next.gap).toBe(plan.first.gap)
+    for (const x of plan.next.paths) expect(Math.abs(plan.next.gap - x)).toBeGreaterThan(1.65)
+    const width = page.viewportSize()!.width
+    const x = intercept ? plan.next.gap : 0
+    await page.mouse.click(width * (.5 + x / 20.06), 400)
+    const outcome = await page.evaluate(() => {
+      const w = window as any
+      w.__fast(1)
+      return w.__test.boss()
+    })
+    if (intercept) {
+      expect(outcome.exposed).toBeGreaterThan(0)
+      expect(outcome.spiral).toBe(0)
+    } else {
+      expect(outcome.exposed).toBeFalsy()
+      expect(outcome.spiral).toBeGreaterThan(0)
+    }
+  }
+  expect(errs).toEqual([])
+})

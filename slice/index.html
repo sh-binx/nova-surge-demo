@@ -4985,7 +4985,7 @@ function num(wx,wz,txt,col,size){if(NUM.length>36)return;const p=toScr(wx,0,wz);
 function spark(wx,wz){const p=toScr(wx,0,wz);for(let i=0;i<5;i++){if(SPARK.length>40)break
  const a=rnd(0,6.28),s=rnd(40,130);SPARK.push({x:p.x,y:p.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.5})}}
 function banner(txt,col,sub,minor){BANNER={txt:T(txt),col:col||'#b4ff39',sub:T(sub||''),t:0,minor:minor===true,mid:minor===2}; // minor=획득·무기 전환 같은 작은 알림(전장을 덜 가리는 알약)
- const te=$('toast');if(te)te.style.opacity=0} // 배너가 뜨면 같은 자리의 알림 띠는 내린다
+ const te=$('toast');if(te){te.hidden=true;te.style.opacity=0}} // 페이드가 끝나기 전에도 새 배너를 가리지 않는다.
 // 두 신호 중 하나를 직접 통과한다. 판정과 안내 모두 같은 월드 좌표를 쓴다.
 const relayX=4.4,relayRadius=1.65
 // 7웨이브부터 오른쪽 화물은 조준 두 번을 견뎌야 정산된다. 방어막은 직격을 대신 받는다.
@@ -5100,6 +5100,48 @@ function dangerLane(x0,x1,z,color,charging){
 }
 // 1단계는 중앙까지, 과부하 뒤에는 중앙 너머까지. 충전 중과 발사 중 같은 종점을 쓴다.
 const sweepEnd=f=>f.overload?-f.beamDir*FW*.15:0
+// 모나크가 고정한 다섯 사선의 방향을 전조와 발사에 함께 쓴다.
+// 중앙탄과 이웃 탄 사이에서 보스와 가까운 쪽에 반격 지점을 둔다.
+const breakRadius=1.05
+function warpPlan(x,z,aim){
+ const base=Math.atan2(PZ-z,aim-x)
+ const rays=[-2,-1,0,1,2].map(k=>{
+  const a=base+k*.26,vx=Math.cos(a),vz=Math.sin(a)
+  return {vx,vz,end:x+(PZ-z)*vx/vz}
+ })
+ const side=x>=aim?1:3
+ const gap=clamp((aim+rays[side].end)/2,-FW+breakRadius,FW-breakRadius)
+ return {x,z,aim,rays,gap}
+}
+function warpSignals(f){
+ const c=fctx,d=f.destination,q=toScr(d.x,0,d.z)
+ const locked=Math.abs(player.position.x-d.gap)<=breakRadius
+ const green=locked?'#f4ffab':'#65fff2'
+ c.save()
+ for(const {end} of d.rays){
+  // 전장 밖으로 빠질 궤적은 방어선까지 연장하지 않아 양옆 HUD와 겹치지 않는다.
+  const edge=clamp(end,-FW,FW)
+  const tip=toScr(edge,0,end===edge?PZ:d.z+(PZ-d.z)*(edge-d.x)/(end-d.x))
+  c.beginPath();c.moveTo(q.x,q.y);c.lineTo(tip.x,tip.y)
+  c.lineWidth=4;c.strokeStyle='#190e26aa';c.stroke()
+  c.setLineDash([7,5]);c.lineDashOffset=reduceFX.matches?0:f.teleT*36
+  c.lineWidth=1.6;c.strokeStyle='#ff7896';c.stroke();c.setLineDash([])
+  if(edge!==end)continue
+  c.beginPath();c.moveTo(tip.x-5,tip.y-6);c.lineTo(tip.x,tip.y);c.lineTo(tip.x+5,tip.y-6)
+  c.lineWidth=3;c.stroke()
+ }
+ const r=VH*(.035+f.teleT*.042)
+ c.lineWidth=3;c.strokeStyle='#ffccff'
+ for(let i=0;i<4;i++){c.beginPath();c.arc(q.x,q.y,r,i*Math.PI/2+.16,(i+1)*Math.PI/2-.16);c.stroke()}
+ const left=d.gap-breakRadius,right=d.gap+breakRadius
+ corridor(left,right,PZ-1.1,PZ+.9,green,locked?.22:.12)
+ const p=toScr(d.gap,0,PZ)
+ c.strokeStyle=green;c.lineWidth=3
+ c.beginPath();c.moveTo(p.x-8,p.y-36);c.lineTo(p.x,p.y-30);c.lineTo(p.x+8,p.y-36);c.stroke()
+ c.restore()
+ flightLabel(q.x,q.y+r+18,T('Warp')+'  '+Math.max(.1,f.teleT).toFixed(1),'#ffbbff')
+ flightLabel(p.x,p.y-VH*.15,T(locked?'Hold here':'Intercept'),green,12)
+}
 function bossSignals(f){
  const c=fctx,pos=f.m.position
  const p=toScr(pos.x,0,pos.z)
@@ -5158,16 +5200,9 @@ function bossSignals(f){
     c.stroke();c.restore()
    }
   }
- }else if(f.type==='monarch'&&f.destination){
-  // 15웨이브 점멸은 도착지를 먼저 고정하고, 조준한 사선과 도착 위치를 함께 표시한다.
-  const dest=f.destination,q=toScr(dest.x,0,dest.z),aim=toScr(dest.aim,0,PZ)
-  c.save();c.strokeStyle='#fa98ff';c.lineWidth=2;c.setLineDash([6,5])
-  c.beginPath();c.moveTo(q.x,q.y);c.lineTo(aim.x,aim.y);c.stroke()
-  c.setLineDash([]);c.lineWidth=3;c.strokeStyle='#ffccff'
-  const r=VH*(.035+f.teleT*.042)
-  for(let i=0;i<4;i++){c.beginPath();c.arc(q.x,q.y,r,i*Math.PI/2+.16,(i+1)*Math.PI/2-.16);c.stroke()}
-  c.restore()
-  flightLabel(q.x,q.y+r+18,T('Warp')+'  '+f.teleT.toFixed(1),'#ffbbff')
+ }else if(f.type==='monarch'){
+  if(f.destination)warpSignals(f)
+  else if(f.exposed>0)flightLabel(p.x,p.y+VH*.095,T('Core')+' ×'+coreDamage(f,1)+'  '+Math.max(.1,f.exposed).toFixed(1),'#79ffd9')
  }else if(f.type==='gatekeeper'&&f.gap!=null){
   const a=-FW+f.gap*FW*2/11
   corridor(a,a+4*FW/11,pos.z+1.4,PZ,'#53ffff',.10)
@@ -5484,7 +5519,7 @@ function setUI(){$('hpb').style.width=Math.max(0,S.hp/S.maxhp*100)+'%'
 let toastT=null
 let toastQ=0
 function toast(txt,ms,type){clearTimeout(toastQ);if(BANNER){toastQ=setTimeout(()=>toast(txt,ms,type),Math.max(150,((BANNER.minor?1.35:(BANNER.mid?1.65:2.15))-BANNER.t)*1000));return} // 배너와 겹치지 않게 배너가 끝난 뒤 띄운다
- const el=$('toast');el.textContent=txt // type: good(골드)·bad(빨강)·기본(시안)
+ const el=$('toast');el.hidden=false;el.textContent=txt // type: good(골드)·bad(빨강)·기본(시안)
  const C=type==='good'?'#ffcf4a':type==='bad'?'#ff5d6c':'#35e6ff'
  el.style.color=C;el.style.borderColor=C+'66';el.style.textShadow='0 0 12px '+C+'99'
  el.style.opacity=1
@@ -5860,7 +5895,8 @@ function flashImpact(f,until){
 }
 // 돌진 뒤 노출된 코어는 주무기 네 종류 모두 추가 피해를 입힌다.
 function coreDamage(f,d){
- if(f.type!=='elite'||f.phase!=='back')return d
+ const open=(f.type==='elite'&&f.phase==='back')||(f.type==='monarch'&&f.exposed>0)
+ if(!open)return d
  const gain=S.primary==='pulse'?2:1.5
  return d*gain
 }
@@ -6309,12 +6345,16 @@ function frame(now){if(!window.__manual)requestAnimationFrame(frame)
     if(m.userData.ring)m.userData.ring.rotation.z+=wdt*1.4
     if(m.userData.core)m.userData.core.rotation.y+=wdt*2.2
     if(f.phase==='enter'){m.position.z+=(f.spd+3.6)*wdt;if(m.position.z>=-13){f.phase='hover';f.pt=0}}
-    else{if(!f.p2&&f.hp<=f.max*.5){bossP2(f,'MONARCH — MIRAGE');f.teleT=1.2;f.destination=null}
+    else{if(!f.p2&&f.hp<=f.max*.5){bossP2(f,'MONARCH — MIRAGE')
+      // 이미 예고한 점멸과 반격 시간을 단계 전환으로 취소하지 않는다.
+      if(!f.destination)f.teleT=Math.max(1.2,(f.exposed||0)+1)
+     }
      m.position.x+=Math.sin(S.t*.9)*1.1*wdt+(f.p2?clamp(player.position.x-m.position.x,-1,1)*1.2*wdt:0)
+     if(f.exposed>0)f.exposed-=wdt
      f.teleT-=wdt;f.rad+=wdt
      if(f.spiralT>0){f.spiralT-=wdt;f.spA=(f.spA||0)+wdt*2.6;f.spC=(f.spC||0)-wdt // 2단계 나선탄(두 갈래)
       if(f.spC<=0){f.spC=.17;for(const o of [0,Math.PI])ebShot(m.position.x,m.position.z,Math.cos(f.spA+o)*5.4,Math.sin(f.spA+o)*5.4)}}
-     if(f.rad>2.1){f.rad=0;f.radN=(f.radN||0)+1
+     if(f.rad>2.1&&f.teleT>1){f.rad=0;f.radN=(f.radN||0)+1
       if(f.radN%2===1){const nb=12 // 링 12
        for(let k=0;k<nb;k++){if(ebullets.length>=60)break
         const a=k/nb*6.283+rnd(-.06,.06),b=ebPool.get();b.position.set(m.position.x,0,m.position.z)
@@ -6324,18 +6364,29 @@ function frame(now){if(!window.__manual)requestAnimationFrame(frame)
         const a=base+k*.2,b=ebPool.get();b.position.set(m.position.x,0,m.position.z)
         ebullets.push({m:b,vx:Math.cos(a)*7.4,vz:Math.sin(a)*7.4,grazed:false})}}}
      if(f.teleT<1&&!f.destination){
-      f.destination={x:rnd(-FW*.6,FW*.6),z:rnd(-16,-11),aim:player.position.x}
+      f.destination=warpPlan(rnd(-FW*.6,FW*.6),rnd(-16,-11),player.position.x)
       AU.tele()
      }
-     if(f.teleT<=0){f.teleT=f.p2?3:4.2;if(f.p2)f.spiralT=1.5 // 텔레포트 — 소멸 FX → 재출현 + 도착 사격
+     if(f.teleT<=0){f.teleT=f.p2?3:4.2 // 텔레포트 — 소멸 FX → 재출현 + 도착 사격
       burst(m.position.x,m.position.z,0xff5db0,10);ring(m.position.x,m.position.z,0xff5db0,3,.4)
       const dest=f.destination;f.destination=null
       m.position.set(dest.x,0,dest.z)
-      ring(m.position.x,m.position.z,0xffd6f0,3.6,.45);AU.blink();buzz(20)
-      const dx=dest.aim-m.position.x,dz=player.position.z-m.position.z,base=Math.atan2(dz,dx)
-      for(let k=-2;k<=2;k++){if(ebullets.length>=60)break
-       const a=base+k*.26,b=ebPool.get();b.position.set(m.position.x,0,m.position.z)
-       ebullets.push({m:b,vx:Math.cos(a)*6.8,vz:Math.sin(a)*6.8,grazed:false})}}}}
+      ring(m.position.x,m.position.z,0xffd6f0,3.6,.45);AU.blink()
+      // 정밀 회피에 성공하면 나선 사격을 끊고 1.6초 동안 주무기로 반격한다.
+      if(Math.abs(player.position.x-dest.gap)<=breakRadius){
+       f.exposed=1.6;f.spiralT=0;f.rad=0
+       // 직선 화력도 반격에 집중할 수 있도록 성공한 동안만 후속 증원을 늦춘다.
+       S.lullUntil=Math.max(S.lullUntil||0,S.t+1.2)
+       AU.shieldDown();ring(player.position.x,PZ,0x65fff2,2.4,.32);buzz(40)
+       // 반격 지점까지 들어온 탄만 밀어내고 새 부채탄은 그대로 통과시킨다.
+       for(let i=ebullets.length-1;i>=0;i--){
+        const b=ebullets[i].m
+        if(Math.hypot(b.position.x-player.position.x,b.position.z-PZ)<3){
+         ebPool.put(b);ebullets.splice(i,1)
+        }
+       }
+      }else{buzz(20);if(f.p2)f.spiralT=1.5}
+      for(const {vx,vz} of dest.rays)ebShot(dest.x,dest.z,vx*6.8,vz*6.8)}}}
    else if(f.type==='hive'){f.pt+=wdt // 알주머니 — 드론 부화 압박(웨20)
     if(S.elite)S.elite.hp=f.hp
     m.rotation.y+=wdt*.4
@@ -6959,7 +7010,9 @@ if(DEV)window.__test={ // 하네스 전용 검증 레버 (DEV 게이트 — 공�
    for(let i=0;i<n;i++){v.setInt16(44+i*4,Math.max(-1,Math.min(1,L[i]))*32767,true);v.setInt16(46+i*4,Math.max(-1,Math.min(1,R[i]))*32767,true)}
    const u=new Uint8Array(b);let bin='';for(let i=0;i<u.length;i+=32768)bin+=String.fromCharCode.apply(null,u.subarray(i,i+32768));window.__wav=btoa(bin)}
   return {peakDb:db(pk),rmsDb:db(Math.sqrt(sq/n)),maxWinDb:db(mx),clip,len:Math.round(last/sr*100)/100,wavLen:spec.wav?window.__wav.length:0}}, cardIcons:()=>[...UPG,...EPICU].map(u=>u.ic), evoHint:(id,step)=>evoHint(ingredient(id),step),evoCheck:()=>checkEvo(), setPhoenix:()=>{S.phoenix=1}, setHp:n=>{S.hp=n}, uniq:k=>{const u=EPICU.find(x=>x.uniq===k);u&&u.ap()}, hurtNow:d=>{S.invUntil=0;hurt(d||10)}, // 3차-B 검증
- boss:()=>{const f=foes.find(x=>x.boss);return f?{type:f.type,hp:f.hp,max:f.max,p2:f.p2||0,phase:f.phase,x:Math.round(f.m.position.x*10)/10,z:Math.round(f.m.position.z*10)/10}:null}, bossHp:r=>{const f=foes.find(x=>x.boss);if(f)f.hp=Math.round(f.max*r)}, spawnBoss:t=>{for(const f of [...foes])if(f.boss)releaseFoe(f);return !!spawnFoe(t,0,TOPZ)}, // 3차-C 검증
+ boss:()=>{const f=foes.find(x=>x.boss);return f?{
+  gap:f.destination?.gap,paths:f.destination?.rays.map(r=>r.end),exposed:f.exposed,spiral:f.spiralT,
+  type:f.type,hp:f.hp,max:f.max,p2:f.p2||0,phase:f.phase,x:Math.round(f.m.position.x*10)/10,z:Math.round(f.m.position.z*10)/10}:null}, bossHp:r=>{const f=foes.find(x=>x.boss);if(f)f.hp=Math.round(f.max*r)}, spawnBoss:t=>{for(const f of [...foes])if(f.boss)releaseFoe(f);return !!spawnFoe(t,0,TOPZ)}, // 3차-C 검증
  foeTypes:()=>foes.map(f=>f.type),
  diffK:()=>({eb:S.diffEb,ed:S.diffDmg}),
  leakDmg:()=>{const sv={t:S.t,hp:S.hp,el:S.elite};const one=el=>{S.t=30;S.hp=S.maxhp;S.elite=el;S.leakIf=0;const h=S.hp;leak({type:'drone',m:{position:{x:0,z:0}}});return h-S.hp}
