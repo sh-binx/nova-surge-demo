@@ -84,6 +84,8 @@ async function check(width,height,seed){
     assert.equal(ready.wave,5)
     assert.equal(ready.phase,'charge')
     const direction=ready.label.includes('←')?-1:ready.label.includes('→')?1:Math.sign(ready.x)
+    // 시작 위치가 반대쪽 끝이면 화면 59%를 끌어도 한계점에 도달할 수 없다.
+    // 첫 구간은 종전 거리로 시험하고, 남은 거리까지 끌어 별도로 한계점 반전을 확인한다.
     const y=height*.64,x=width*(.5-direction*.21)
     // WebKit 터치 탭을 반대편에 놓는다. 손가락을 다시 대기만 해도 이전 기체가 끌려가는지 잰다.
     await page.touchscreen.tap(x,y)
@@ -97,7 +99,13 @@ async function check(width,height,seed){
     await page.mouse.move(x,y)
     await page.mouse.down()
     await page.mouse.move(x+direction*Math.min(width*.59,365),y,{steps:8})
-    const moved=await page.evaluate(()=>advance(14))
+    const dodge=await page.evaluate(()=>advance(14))
+    await page.mouse.up()
+    await page.mouse.move(x,y)
+    await page.mouse.down()
+    const end=x+direction*Math.min(width*.4,220)
+    await page.mouse.move(end,y,{steps:4})
+    const moved=await page.evaluate(()=>advance(8))
     const clearance=await page.evaluate(()=>{
       const {x,y}=__test.screenPos()
       const rect=id=>document.querySelector(id).getBoundingClientRect()
@@ -109,7 +117,6 @@ async function check(width,height,seed){
     })
     console.log('간격',width,seed,JSON.stringify(clearance))
     if(process.env.NOVA_SHOTS)await page.screenshot({path:process.env.NOVA_SHOTS+'/limit-'+width+'-'+seed+'.png'})
-    const end=x+direction*Math.min(width*.59,365)
     await page.mouse.move(end-direction*30,y,{steps:3})
     const reversed=await page.evaluate(()=>advance(7))
     await page.mouse.up()
@@ -119,7 +126,7 @@ async function check(width,height,seed){
       for(let k=0;k<160&&__test.boss()?.phase!=='hover';k++)advance(1)
       return advance(0)
     })
-    console.log(width,seed,direction,JSON.stringify({ready,grip,moved,reversed,result}))
+    console.log(width,seed,direction,JSON.stringify({ready,grip,dodge,moved,reversed,result}))
     const covered=await page.evaluate(()=>window.covered)
     console.log('가림',width,seed,covered)
     if(!previous){
@@ -127,6 +134,7 @@ async function check(width,height,seed){
       const space=Math.min(clearance.gap,clearance.controls,clearance.cue,clearance.upgrades)
       assert(space>=height*.085,'회피 중 HUD와 기체 중심 간격 '+space)
       assert(Math.abs(grip.x-ready.x)<.01,'다시 짚은 위치가 조향 명령으로 처리됨')
+      assert(dodge.label.includes('Outside beam')&&dodge.beam===0,'기존 드래그로 빔 회피')
       assert(moved.x*direction>7&&moved.label.includes('Outside beam'))
       assert((moved.x-reversed.x)*direction>.5,'한계점에서 반대 입력 무시')
       assert.equal(result.phase,'hover')

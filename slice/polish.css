@@ -589,6 +589,9 @@ body:has(#over:not(.off),#modal.on,#reward.on,#pause:not(.off)) #fx{visibility:h
 }
 @media(orientation:landscape) and (max-height:360px){
  #ui.playing #sideL{gap:5px;padding-bottom:8px}
+ /* 3열 장비의 오른쪽 숫자와 왼쪽 회피 한계 사이를 확보한다. */
+ #ui.playing #loadout.cmp:has(>:nth-child(5)){column-gap:1px}
+
 }
 /* 짧은 가로 화면에서 오른쪽 한계까지 회피해도 엄지와 날개가 포개지지 않게 한다. */
 @media(orientation:landscape) and (max-aspect-ratio:2/1) and (max-height:540px){

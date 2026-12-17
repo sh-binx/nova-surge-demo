@@ -195,7 +195,7 @@
   .hbal{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:#ffcf4a;margin-top:12px}
   .hback{pointer-events:auto;cursor:pointer;font-family:ui-monospace,Menlo,monospace;font-size:12.5px;color:#8b97b9;margin-top:8px;padding:15px 26px;display:inline-block} /* 모바일 터치 히트영역 ≥44 */
 </style>
-<link rel="stylesheet" href="polish.css?v=flight-20261217">
+<link rel="stylesheet" href="polish.css?v=flight-20261217b">
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -4023,6 +4023,9 @@ const SVG={
 /* ============ AUDIO ============ */
 const AU={ac:null,muted:false,sysMuted:false,musOff:false,sfxOff:false, // musOff·sfxOff=플레이어가 음악·효과음을 따로 끈 상태
   // muted=광고 중 음소거 · sysMuted=CG 플랫폼 뮤트 버튼(설정이 항상 우선)
+ // 소리 로드 시점, 음소거와 동시 발음 수가 적·카드 추첨을 바꾸지 않게 한다.
+ _audioSeed:2045,
+ _random(){this._audioSeed=(Math.imul(this._audioSeed,1664525)+1013904223)>>>0;return this._audioSeed/4294967296},
  _t:{},_vw:0,_vn:0,_k:'',_hb:0,_lz:0,_lzOn:false,_hid:false,
  // 그래프: 효과음·음악 → 마스터 → 리미터 → 출력. 겹쳐도 찢어지지 않게 한곳에서 눌러 준다.
  _init(ac){this.ac=ac
@@ -4037,7 +4040,7 @@ const AU={ac:null,muted:false,sysMuted:false,musOff:false,sfxOff:false, // musOf
   const d=ac.createDelay(1);d.delayTime.value=this.SD*3;const fb=ac.createGain();fb.gain.value=.25;const wet=ac.createGain();wet.gain.value=.42
   const dl=ac.createBiquadFilter();dl.type='lowpass';dl.frequency.value=2600
   d.connect(dl);dl.connect(fb);fb.connect(d);dl.connect(wet);wet.connect(this.mus);this.dly=d
-  const n=ac.sampleRate*2|0,b=this.nb=ac.createBuffer(1,n,ac.sampleRate),ch=b.getChannelData(0);for(let i=0;i<n;i++)ch[i]=Math.random()*2-1
+  const n=ac.sampleRate*2|0,b=this.nb=ac.createBuffer(1,n,ac.sampleRate),ch=b.getChannelData(0);for(let i=0;i<n;i++)ch[i]=this._random()*2-1
   // 레이저 지속음(빔이 켜진 동안만 들린다)
   const lg=this.lzG=ac.createGain();lg.gain.value=0;const lf=ac.createBiquadFilter();lf.type='lowpass';lf.frequency.value=1100;lf.Q.value=3
   for(const [f,ty] of [[110,'sawtooth'],[164.8,'sawtooth'],[880,'sine']]){const o=ac.createOscillator();o.type=ty;o.frequency.value=f;o.connect(lf);o.start()} // 음악 조성(A단조)에 맞춘 A·E
@@ -4080,15 +4083,16 @@ const AU={ac:null,muted:false,sysMuted:false,musOff:false,sfxOff:false, // musOf
   g.gain.setValueAtTime(.0001,t0);g.gain.linearRampToValueAtTime(v,t0+.003);g.gain.exponentialRampToValueAtTime(.0001,t0+d)
   let src=s;if(fq){const fl=ac.createBiquadFilter();fl.type=ft||'lowpass';fl.frequency.setValueAtTime(fq,t0);if(q)fl.Q.value=q
    if(sl)fl.frequency.exponentialRampToValueAtTime(sl,t0+d);s.connect(fl);src=fl}
-  src.connect(g);g.connect(dst||this._out(pan));s.loop=true;s.start(t0,Math.random()*1.4);s.stop(t0+d+.06)}catch(e){}},
- _r(a){return 1+(Math.random()*2-1)*a},
+  src.connect(g);g.connect(dst||this._out(pan));s.loop=true;s.start(t0,this._random()*1.4);s.stop(t0+d+.06)}catch(e){}},
+ _r(a){return 1+(this._random()*2-1)*a},
  duck(a,d){if(!this._on())return;const p=this.duckG.gain,t=this.ac.currentTime;if(p.cancelAndHoldAtTime)p.cancelAndHoldAtTime(t);else{const v=p.value;p.cancelScheduledValues(t);p.setValueAtTime(v,t)}p.setTargetAtTime(a,t,.012);p.setTargetAtTime(1,t+d,.3)},
  flush(){if(!this.ac)return;if(!this._sb)this._ls();try{this.sfx.disconnect()}catch(e){}this.sfx=this.ac.createGain();this.sfx.gain.value=this.sfxOff?0:1;this.sfx.connect(this.master);this._t={};this._passing=-1}, // 새 판: 지난 판의 예약음(격추·기록 징글 꼬리)을 끊는다
  // ── 전투 ──
  // 제작된 효과음(CC0 재료를 다듬어 한 파일로 묶음 · slice/sfx.wav). 이름:[시작초, 길이초, 음량]. 파일을 못 읽으면 각 함수의 합성음이 대신 난다
- SMP:{shot:[0.02,0.18,0.079],shot2:[0.23,0.2,0.074],rail:[0.46,0.55,0.2516],eshot:[1.04,0.22,0.0404],hit:[1.29,0.1,0.05],kill:[1.42,0.38,0.134],pop:[1.83,0.22,0.0942],blastS:[2.08,0.42,0.1321],boom:[2.53,0.9,0.2142],bigKill:[3.46,1.1,0.2651],bomb:[4.59,1.8,0.269],bossDown:[6.42,1.9,0.2663],death:[8.35,1.25,0.2626],hurt:[9.63,0.34,0.2635],surge:[10.0,1.0,0.143],block:[11.03,0.4,0.1405],barUp:[11.46,0.3599,0.0918],shieldDown:[11.8499,0.32,0.1291],heal:[12.1999,0.46,0.1178],magnet:[12.6899,0.4064,0.1915],pick:[13.1263,0.2322,0.0736],coin:[13.3885,0.0995,0.15],crate:[13.5181,0.6,0.096],ready:[14.1481,0.476,0.065],lvl:[14.6541,1.1378,0.1663],epic:[15.8219,1.1262,0.1203],evolve:[16.9781,1.0681,0.1861],buy:[18.0762,0.539,0.0867],reroll:[18.6452,0.3,0.1841],revive:[18.9752,0.7779,0.1334],ui:[19.7831,0.12,0.096],dash:[19.9331,0.36,0.0882],blink:[20.3231,0.37,0.121],
-  graze0:[20.75,.15,.038],graze1:[20.92,.15,.038],graze2:[21.09,.15,.038],xp:[21.26,.12,.041]},
- _ls(){if(this._sp)return this._sp;return this._sp=fetch('sfx.wav?v=20261216d').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(a=>new Promise((ok,no)=>{let dc=this.ac
+ SMP:{shot:[0.02,0.18,0.070],shot2:[0.23,0.2,0.068],rail:[0.46,0.55,0.2516],eshot:[1.04,0.22,0.045],hit:[1.29,0.1,0.043],kill:[1.42,0.38,0.10],pop:[1.83,0.22,0.062],blastS:[2.08,0.42,0.1321],boom:[2.53,0.9,0.2142],bigKill:[3.46,1.1,0.2651],bomb:[4.59,1.8,0.269],bossDown:[6.42,1.9,0.2663],death:[8.35,1.25,0.2626],hurt:[9.63,0.34,0.2635],surge:[10.0,1.0,0.143],block:[11.03,0.4,0.1405],barUp:[11.46,0.3599,0.0918],shieldDown:[11.8499,0.32,0.1291],heal:[12.1999,0.46,0.1178],magnet:[12.6899,0.4064,0.1915],pick:[13.1263,0.2322,0.0736],coin:[13.3885,0.0995,0.083],crate:[13.5181,0.6,0.096],ready:[14.1481,0.476,0.107],lvl:[14.6541,1.1378,0.1663],epic:[15.8219,1.1262,0.1203],evolve:[16.9781,1.0681,0.1861],buy:[18.0762,0.539,0.0867],reroll:[18.6452,0.3,0.1841],revive:[18.9752,0.7779,0.1334],ui:[19.7831,0.12,0.096],dash:[19.9331,0.36,0.0882],blink:[20.3231,0.37,0.121],
+  graze0:[20.75,.15,.038],graze1:[20.92,.15,.038],graze2:[21.09,.15,.038],xp:[21.26,.12,.044],crit:[21.41,.19,.099],streak:[21.63,.43,.147],
+  warn:[22.09,.235,.161],heart:[22.35,.44,.15],leak:[22.82,.42,.217],charge:[23.28,.235,.145]},
+ _ls(){if(this._sp)return this._sp;return this._sp=fetch('sfx.wav?v=20261217a').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(a=>new Promise((ok,no)=>{let dc=this.ac
    try{dc=new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,1,32000)}catch(e){}
    const pr=dc.decodeAudioData(a,ok,no);pr&&pr.then&&pr.then(ok,no)})).then(b=>{this._sb=b}).catch(()=>{this._sp=null})}, // 실패하면 다음 기회(첫 터치·새 판)에 다시 받는다
  _s(k,vm,rate,pan,delay){const b=this._sb,d=this.SMP[k],ac=this.ac;if(!b||!d||this.noSmp)return false;if(!this._on())return true;if(!this._v(delay))return true
@@ -4109,35 +4113,41 @@ const AU={ac:null,muted:false,sysMuted:false,musOff:false,sfxOff:false, // musOf
   this.bmArc.frequency.setTargetAtTime(580+1220*(1-Math.abs(pan)/.6),now,.065)
  },
  hit(x,boss){if(!this._on()||!this._g('hit',.045))return;if(this._s('hit',boss?1.25:1,(boss?.8:1)*this._r(.08),this._px(x)))return;this.tone((boss?310:560)*this._r(.08),.04,'triangle',.04,boss?170:360,0,this._px(x))},
- crit(){if(!this._on()||!this._g('crit',.09))return;this.tone(2100,.06,'sine',.07,3200);this.tone(1400,.05,'triangle',.047)},
+ crit(){if(!this._on()||!this._g('crit',.09))return;if(!this._s('crit'))this.noise(.094,.12,0,3200,'bandpass',1.2)},
  kill(c,x){if(!this._on()||!this._g('kill',.035))return;const p=this._px(x);if(this._s('kill',1,(1+Math.min(c,16)*.012)*this._r(.05),p))return
   this.tone(150+Math.min(c,16)*14,.16,'sawtooth',.05,48,0,p,2600);this.noise(.17,.085,0,1900,'lowpass',.7,280,p);this.tone(92,.14,'sine',.075,40,0,p)},
  pop(c,x){if(!this._on()||!this._g('pop',.03))return;const p=this._px(x);if(this._s('pop',1,(1+Math.min(c,16)*.015)*this._r(.05),p))return;this.tone(520+Math.min(c,16)*28,.07,'triangle',.04,180,0,p);this.noise(.04,.028,0,5200,'highpass',0,0,p)},
- xp(i){if(!this._on()||!this._g('xp',.025))return;const P=[392,440,523,587,659,784,880,988,1175,1319];const f=P[Math.min(i,9)];if(!this._s('xp',1,f/880))this.tone(f,.07,'sine',.085)},
+ xp(i){
+  if(!this._on()||!this._g('xp',.095))return
+  // 연속 수집은 첫 자석음에 무게를 두고 이후 소리만 줄인다. 전투 난수는 소비하지 않는다.
+  const rate=1+((i*7)%5-2)*.021
+  if(!this._s('xp',i>2 ? .64 : 1,rate))this.noise(.061,.045,0,1750,'bandpass',1)
+ },
  graze(x,side=0){
   if(!this._on())return
   // 첫 스침은 연사 위로 드러내고 연속으로 스치는 탄막은 원래의 세기로 둔다.
   const lead=this.ac.currentTime>=(this._t.graze??-1)+.19
   if(!this._g('graze',.065))return
-  const pan=clamp(this._px(x)*.32+Math.sign(side)*.54,-.7,.7)
+  const pan=clamp(this._px(x)*.26+Math.sign(side)*.65,-.7,.7)
   this._passing=((this._passing??-1)+1)%3
-  if(!this._s('graze'+this._passing,lead?2.08:1,1,pan))this.tone(1350*this._r(.03),.04,'sine',.078,1750,0,pan)},
+  if(!this._s('graze'+this._passing,lead?2.34:1,1,pan))this.tone(1350*this._r(.03),.04,'sine',.078,1750,0,pan)},
  eshot(x){if(!this._on()||!this._g('eshot',.11))return;if(this._s('eshot',1,this._r(.05),this._px(x)))return;this.tone(430*this._r(.05),.09,'square',.034,230,0,this._px(x),1500)},
  _streak(tier,x){
   if(!this._on()||!this._g('chain',.18))return
   const pan=this._px(x)
-  const notes=[659,880,1109,1319,1760]
-  for(let i=0;i<3;i++){
-   const f=notes[tier-1+i]
-   this.tone(f,i===2?.38:.17,'triangle',.10,0,.058*i,pan)
-   this.tone(f/2,.24,'sine',.085,0,.058*i,-pan)
+  if(!this._s('streak',1+(tier-1)*.11,1+(tier-1)*.055,pan)){
+   this.tone(154,.2,'sine',.12,98,0,pan)
+   this.noise(.16,.11,.026,1700,'bandpass',1,700,pan)
   }
  },
  _sweep(dir){
   if(!this._on())return
   this.duck(.54,.47)
-  this.tone(110,.74,'sawtooth',.06,440,0,dir*.6,950)
-  for(const d of [0,.24,.48])this.tone(554,.19,'triangle',.13,392,d,dir*.6)
+  // 첫 점화로 방향을 알리고, 이어지는 박자는 반대편의 돌파 경보를 가리지 않게 낮춘다.
+  for(let i=0;i<3;i++){
+   if(!this._s('charge',[1,.48,.64][i],.94+i*.07,dir*.6,i*.24))
+    this.tone(335,.21,'triangle',.17,305,i*.24,dir*.6)
+  }
  },
  hurt(x,side=0){
   if(!this._on())return
@@ -4145,13 +4155,16 @@ const AU={ac:null,muted:false,sysMuted:false,musOff:false,sfxOff:false, // musOf
   // 기체 기준의 접촉 위치. 정면은 중앙에, 날개 쪽은 화면 내 위치보다 접촉 방향에 큰 비중을 둔다.
   const pan=clamp(side,-.6,.6)*.9+this._px(x)*.18
   this.tone(188,.32,'sine',.145,46,0,pan)
-  this.tone(659,.21,'triangle',.085,212,.075,pan)
+  this.noise(.21,.09,.045,1260,'bandpass',.85,370,pan)
   this.noise(.16,.095,.056,3400,'bandpass',1.1,560,pan)
   if(this._s('hurt',.87,.93,pan))return;this.tone(95,.24,'sine',.17,48,0,pan);this.noise(.15,.1,0,1600,'lowpass',.7,0,pan);this.tone(330,.12,'square',.06,130,0,pan,1900)},
  leak(x){
   if(!this._on())return
   // 방어선을 넘은 지점에서 방벽이 끊긴다. 충전 세 박과 구별되도록 짧게 두 번 내려간다.
-  const out=this._out(clamp(this._px(x)*1.38,-.68,.68))
+  const direction=clamp(this._px(x)*1.38,-.68,.68)
+  this.duck(.49,.16)
+  if(this._s('leak',1,1,direction))return
+  const out=this._out(direction)
   this.tone(143,.26,'sine',.13,54,0,0,0,out)
   this.noise(.17,.21,0,3100,'bandpass',1.25,430,0,out)
   for(const [delay,f] of [[0,784],[.085,523]]){
@@ -4159,18 +4172,20 @@ const AU={ac:null,muted:false,sysMuted:false,musOff:false,sfxOff:false, // musOf
    this.tone(f*1.5,.12,'sine',.085,f,delay+.009,0,0,out)
   }
  },
- heart(){this.tone(62,.12,'sine',.035,44);this.tone(196,.09,'triangle',.06,110);this.tone(523,.09,'triangle',.2,294);this.tone(58,.14,'sine',.025,40,.17);this.tone(175,.1,'triangle',.05,98,.17);this.tone(466,.1,'triangle',.16,262,.17)}, // 작은 스피커에서도 들리게 중역을 겹친다
+ heart(){if(!this._s('heart'))for(const d of [0,.17])this.tone(105,.17,'triangle',.14,57,d)},
  surge(){this.duck(.25,.7);if(this._s('surge'))return;this.tone(140,.6,'sine',.2,36);this.tone(55,.45,'sine',.13,30,.05);this.noise(.45,.14,0,5200,'lowpass',.7,200);this.tone(2200,.45,'sine',.04,300)},
  ready(){if(!this._on())return;if(this._s('ready'))return;this.tone(880,.3,'sine',.05,1760);this.tone(1320,.3,'sine',.03,2640)},
  // 공격이 닿을 위치만 좌우에 둔다. 탄벽 전체의 경고는 어느 쪽도 안전하다는 뜻이 없도록 중앙으로 둔다.
  warn(x){
   const pan=this._px(x),v=pan?1.17:1
+  this.duck(.56,.31)
   for(const t of [0,.28]){
+   if(this._s('warn',v,1,pan,t))continue
    this.tone(233,.2,'square',.079*v,180,t,pan,2200)
    this.tone(699,.2,'square',.073*v,540,t,pan,3000)
   }
  },
- tele(x){this.tone(880,.13,'triangle',.132,440,0,this._px(x))},
+ tele(x){if(!this._s('charge',.88,1.19,this._px(x)))this.tone(410,.13,'triangle',.132,360,0,this._px(x))},
  // ── 아이템·강화 ──
  heal(){if(!this._on())return;if(this._s('heal'))return;[523,659,784].forEach((f,i)=>this.tone(f,.11,'sine',.07,null,i*.06));this.tone(1046,.28,'sine',.045,null,.18)},
  magnet(){if(!this._on())return;if(this._s('magnet'))return;this.tone(300,.36,'sine',.07,1250);this.noise(.3,.05,0,800,'bandpass',2,4200)},
@@ -4232,7 +4247,7 @@ const AU={ac:null,muted:false,sysMuted:false,musOff:false,sfxOff:false, // musOf
  _mk(t,v){const ac=this.ac,o=ac.createOscillator(),g=ac.createGain();g.gain.value=0;o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(42,t+.12)
   g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+.24);o.connect(g);g.connect(this.mus);o.start(t);o.stop(t+.27)},
  _mn(t,d,v,fq,ft,q){const ac=this.ac,s=ac.createBufferSource(),g=ac.createGain(),fl=ac.createBiquadFilter();g.gain.value=0;s.buffer=this.nb;fl.type=ft;fl.frequency.value=fq;if(q)fl.Q.value=q
-  g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(fl);fl.connect(g);g.connect(this.mus);s.start(t,Math.random()*1.5,d+.03)},
+  g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(fl);fl.connect(g);g.connect(this.mus);s.start(t,this._random()*1.5,d+.03)},
  _mp(t,notes,d,v,cut){const ac=this.ac,g=ac.createGain(),fl=ac.createBiquadFilter();g.gain.value=0;fl.type='lowpass';fl.frequency.value=cut;fl.Q.value=.5
   g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+d*.3);g.gain.setValueAtTime(v,t+d*.72);g.gain.linearRampToValueAtTime(.0001,t+d) // 다음 마디 화음과 겹치지 않게 마디 안에서 끝낸다
   for(const m of notes)for(const dt of [-7,7]){const o=ac.createOscillator();o.type='sawtooth';o.frequency.value=this._hz(m);o.detune.value=dt;o.connect(fl);o.start(t);o.stop(t+d+.05)}
@@ -4253,7 +4268,7 @@ const AU={ac:null,muted:false,sysMuted:false,musOff:false,sfxOff:false, // musOf
   if(it>=3&&!boss&&(cyc&1)){const n=this.LEAD[bar][st];if(n)this._mv(t,this._hz(n),sd*2.6,.032,'triangle',3200,.7,true)} // 선율(8마디마다 번갈아)
   if(boss&&st%8===0)this._mv(t,this._hz(ch[0]+12),sd*6,.02,'sawtooth',1300,2,true)},
  // 배경 음악 파일(Suno 제작 · 마디 경계에서 자른 루프). [파일, 44.1kHz 기준 루프 표본 수, 음량]. 못 읽으면 아래 합성 시퀀서가 대신 연주한다
- BGM:{menu:['bgm-title.mp3',2488321,.55],play:['bgm-combat.mp3',2126848,.32],boss:['bgm-boss.mp3',1798144,.28]},
+ BGM:{menu:['bgm-title.mp3',2488321,.55],play:['bgm-combat.mp3',2126848,.285],boss:['bgm-boss.mp3',1798144,.235]},
  _load(k){const B=this._bg||(this._bg={});if(B[k])return B[k].p;const d=this.BGM[k],o=B[k]={}
   return o.p=fetch(d[0]).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(a=>new Promise((ok,no)=>{let dc=this.ac
     try{dc=new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(2,1,32000)}catch(e){} // 32kHz 로 풀어 메모리를 줄인다
@@ -5759,7 +5774,7 @@ window.__snap=()=>({px:player.position.x,pz:player.position.z,hp:S.hp,mhp:S.maxh
 if(DEV)window.__slice={get state(){return{ST,parries:S.parries,hp:Math.round(S.hp),lvl:S.lvl,kills:S.kills,surge:Math.round(S.surge),
  surgeFired:S.surgeFired,combo:S.combo,comboMax:S.comboMax,fb:S.fbKills,foes:foes.length,t:Math.round(S.t),wave:S.wave,zone:S.zone||0,
  weapons:{...W},ulv:{...ULV},evo:{...E},plvs:{...S.plvs},salvRun:S.salvRun,metaSalv:META.salv,leaks:S.leaks,lastDmg:S.lastDmg,
- elite:S.elite?Math.round(S.elite.hp):null,elitesKilled:S.elitesKilled,
+ elite:S.elite?Math.round(S.elite.hp):null,eliteStage:S.elite?.phase??null,elitesKilled:S.elitesKilled,
  waveTime:S.waveTime||0,sectorCleared:!!S.sectorCleared,xpNext:S.xpNext,
  fps:fpsBuf.length?Math.round(1/(fpsBuf.reduce((a,b)=>a+b,0)/fpsBuf.length)):0}}}
 
@@ -7460,10 +7475,10 @@ if(DEV)window.__test={ // 하네스 전용 검증 레버 (DEV 게이트 — 공�
  setSalv:n=>{META.salv=n;saveMeta()},
  spawn:(type,x)=>spawnFoe(type,x==null?rnd(-FW,FW):x,TOPZ-2), // 적 즉시 스폰(검증용)
  spawnAt:(type,x,z)=>{const f=spawnFoe(type,x,z);return !!f}, feature:w=>waveFeature(w), lineOp:()=>Math.round(defLine.material.opacity*100)/100, // 3차 검증: 위치 지정 스폰·웨이브 특집·방어선 농도
- drop:(k,x,z)=>!!spawnDrop(k,x==null?0:x,z==null?-6:z), dropKinds:()=>drops.map(d=>d.k), b3:()=>({barrier:S.barrier,rerolls:S.rerolls,phoenix:S.phoenix,evo:Object.keys(E).filter(k=>E[k]),mag:performance.now()<S.magUntil,ulv:{...ULV}}), offerNow:()=>offer('LEVEL UP'), auNoSmp:b=>{AU.noSmp=!!b}, auState:()=>({smp:!!AU._sb,smpN:AU._sn||0,musOff:AU.musOff,sfxOff:AU.sfxOff,track:AU._tr?AU._tr.k:null,bgm:Object.keys(AU._bg||{}).filter(k=>AU._bg[k].buf).map(k=>k+':'+AU._bg[k].st.toFixed(3)+':'+(AU._bg[k].buf.duration-AU._bg[k].en).toFixed(3)).join(),ctx:AU.ac?AU.ac.state:'none',on:AU._on()&&!AU._hid,mode:AU.M?AU.M.mode:'off',int:AU.M?AU.M.int:0,step:AU.M?AU.M.step:0,master:AU.master?Math.round(AU.master.gain.value*100)/100:null}),
+ drop:(k,x,z)=>!!spawnDrop(k,x==null?0:x,z==null?-6:z), dropKinds:()=>drops.map(d=>d.k), b3:()=>({barrier:S.barrier,rerolls:S.rerolls,phoenix:S.phoenix,evo:Object.keys(E).filter(k=>E[k]),mag:performance.now()<S.magUntil,ulv:{...ULV}}), offerNow:()=>offer('LEVEL UP'), auMusic:b=>{AU.musOff=!b}, auNoSmp:b=>{AU.noSmp=!!b}, auState:()=>({smp:!!AU._sb,smpN:AU._sn||0,musOff:AU.musOff,sfxOff:AU.sfxOff,track:AU._tr?AU._tr.k:null,bgm:Object.keys(AU._bg||{}).filter(k=>AU._bg[k].buf).map(k=>k+':'+AU._bg[k].st.toFixed(3)+':'+(AU._bg[k].buf.duration-AU._bg[k].en).toFixed(3)).join(),ctx:AU.ac?AU.ac.state:'none',on:AU._on()&&!AU._hid,mode:AU.M?AU.M.mode:'off',int:AU.M?AU.M.int:0,step:AU.M?AU.M.step:0,master:AU.master?Math.round(AU.master.gain.value*100)/100:null}),
  auNames:()=>Object.keys(AU).filter(k=>typeof AU[k]==='function'&&k[0]!=='_'&&!['unlock','tone','noise','duck','frame','laser','beam','flush','drop'].includes(k)),
- auRender:async spec=>{const sr=44100,n=sr*spec.secs|0,off=new OfflineAudioContext(2,n,sr),K=['ac','master','comp','sfx','mus','duckG','musF','dly','nb','lzG','bmG','bmPan','bmArc','_bm','M','_t','_k','_vw','_vn','_sh','_passing','muted','sysMuted'],keep={};for(const k of K)keep[k]=AU[k]
-  AU._off=true;let buf;try{AU._init(off);AU.muted=AU.sysMuted=false
+ auRender:async spec=>{const sr=44100,n=sr*spec.secs|0,off=new OfflineAudioContext(2,n,sr),K=['_audioSeed','ac','master','comp','sfx','mus','duckG','musF','dly','nb','lzG','bmG','bmPan','bmArc','_bm','M','_t','_k','_vw','_vn','_sh','_passing','muted','sysMuted'],keep={};for(const k of K)keep[k]=AU[k]
+  AU._off=true;let buf;try{AU._audioSeed=2045;AU._init(off);AU.muted=AU.sysMuted=false
    AU._sh=false;AU._passing=-1;if(spec.bgm){const o=AU._bg&&AU._bg[spec.bgm.k];if(o&&o.buf){const s=off.createBufferSource(),g=off.createGain();g.gain.value=AU.BGM[spec.bgm.k][2];s.buffer=o.buf;s.loop=true;s.loopStart=o.st;s.loopEnd=o.en;s.connect(g);g.connect(AU.mus);AU.mus.gain.value=spec.bgm.gain==null?.85:spec.bgm.gain;s.start(0,o.st)}} // 실제 음악 파일을 게임과 같은 경로로(압축기 포함) 렌더
    if(spec.music){AU.M.mode=spec.music.mode;AU.M.int=spec.music.int;AU.M.next=.05;AU.mus.gain.value=spec.music.gain==null?1:spec.music.gain;if(spec.music.cut)AU.musF.frequency.value=spec.music.cut;AU._sched(spec.secs-.1)}
    if(spec.beam){
