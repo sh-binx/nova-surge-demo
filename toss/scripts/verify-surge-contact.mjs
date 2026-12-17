@@ -1,0 +1,71 @@
+// WebKit에서 진화 직후 서지를 누른 경우, 서지 종료 직후에 진화한 경우를 대조한다.
+import {webkit} from 'playwright'
+import {readFileSync} from 'node:fs'
+import assert from 'node:assert/strict'
+import {fileURLToPath} from 'node:url'
+const root=new URL('../../slice/',import.meta.url)
+const base='http://127.0.0.1:3030/slice/'
+const html=readFileSync(new URL('index.html',root),'utf8').replace('if(DEV)window.__test={',`
+if(DEV)window.contactRun=order=>{
+ const audio={block:0,hurt:0}
+ for(const key of Object.keys(audio)){
+  const play=AU[key].bind(AU)
+  AU[key]=(...args)=>{audio[key]++;return play(...args)}
+ }
+ const advance=duration=>{for(let i=0;i<duration;i+=25)tick(time+=25)}
+ const evolveBoth=()=>{
+  __test.setWeapon('pulse',6);__test.setWeapon('homing',3)
+  __test.setWeapon('rapid',3);__test.evoCheck()
+ }
+ const surge=()=>{S.surge=100;fireSurge()}
+ advance(25);S.barrier=1;S.lullUntil=10
+ if(order==='evo'){evolveBoth();advance(25);surge()}
+ else{surge();advance(2400);evolveBoth()}
+ const resume=S.freezeUntil-time,world=S.t
+ advance(order==='evo'?150:175)
+ const moved=S.t>world
+ const fire=()=>{for(const dx of [-.12,.12])ebShot(player.position.x+dx,player.position.z-.04,0,2)}
+ advance(S.invUntil-time-25)
+ const before=S.hp
+ fire();advance(25)
+ const guard=[S.barrier,before-S.hp,audio.block,audio.hurt]
+ fire();advance(25)
+ const during=[S.barrier,before-S.hp,audio.block,audio.hurt]
+ advance(650);fire();advance(25)
+ return {order,resume,moved,guard,during,end:[S.barrier,before-S.hp,audio.block,audio.hurt]}
+}
+if(DEV)window.__test={`)
+const browser=await webkit.launch()
+try{
+ const results=[],errors=[]
+ for(const order of ['evo','surge']){
+  const page=await browser.newPage({viewport:{width:844,height:390},isMobile:true,hasTouch:true})
+  page.on('pageerror',e=>errors.push(e.message))
+  await page.route('**/*',r=>{
+   const u=new URL(r.request().url()),name=u.pathname.slice('/slice/'.length)
+   if(!u.href.startsWith(base))return r.abort()
+   if(!name)return r.fulfill({body:html,contentType:'text/html'})
+   return /^[-\w]+\.\w+$/.test(name)?r.fulfill({path:fileURLToPath(new URL(name,root))}):r.abort()
+  })
+  await page.addInitScript(()=>{
+   const raf=requestAnimationFrame
+   window.requestAnimationFrame=cb=>{if(cb.name==='frame'){window.tick=cb;return 1}return raf(cb)}
+   window.time=1000;Object.defineProperty(performance,'now',{value:()=>window.time})
+   let seed=104
+   Math.random=()=>((seed=seed*16807%2147483647)/2147483647)
+  })
+  await page.goto(base+'?dev')
+  await page.click('#playBtn')
+  results.push(await page.evaluate(order=>contactRun(order),order))
+  await page.close()
+ }
+ console.log(JSON.stringify(results))
+ assert.deepEqual(errors,[])
+ for(const result of results){
+  assert.equal(result.resume,result.order==='evo'?175:200)
+  assert.equal(result.moved,false)
+  assert.deepEqual(result.guard,[0,0,1,0])
+  assert.deepEqual(result.during,result.guard)
+  assert.deepEqual(result.end,[0,6,1,1])
+ }
+}finally{await browser.close()}

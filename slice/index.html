@@ -5988,6 +5988,8 @@ $('kills').insertAdjacentHTML('afterbegin','<span class="ic24" style="width:15px
 const sbtn=$('sbtn'), surgeCharge=$('surgeCharge')
 const surgeCue=$('surgeCue'), touchSurge=PF||matchMedia('(pointer:coarse)').matches
 const SURGE_MS=2400
+// 겹친 연출은 더 늦게 끝나는 시각을 쓴다. 짧은 피격·격추·서지가 진화 정지를 끊거나 시간을 누적하지 않는다.
+function freezeThrough(until){S.freezeUntil=Math.max(S.freezeUntil,until)}
 let lastCharge=-1,lastCue='',heldAt=null
 // 성장 선택·보급 제안·일시정지 중에는 남은 효과 시간을 보존한다. 다시 뽑아도 한 번만 멈춘다.
 function holdEffects(){if(heldAt===null)heldAt=performance.now()}
@@ -6155,7 +6157,7 @@ function checkEvo(){
  banner(titles[0],'#ffcf4a',titles[1]||'')
  BANNER.evolution=T(titles[0])+keys.slice(1).map(key=>'   /   '+T(EVONM[key])).join('')
  AU.evolve();buzz(90);FLASH.c=1
- S.freezeUntil=performance.now()+200;S.shake=Math.min(S.shake+8,12)
+ freezeThrough(performance.now()+200);S.shake=Math.min(S.shake+8,12)
  return true
 }
 function evoMeter(label,level,target){
@@ -6489,7 +6491,7 @@ function kill(f,byNova){const c=FOE[f.type],x=f.m.position.x,z=f.m.position.z,no
  if(f.type==='chaff')AU.pop(S.combo,f.m.position.x);else AU.kill(S.combo,f.m.position.x)
  buzz(big?35:15)
  S.shake=Math.min(S.shake+(big?5:2),10)
- if(!byNova&&now>S.hsCd){S.freezeUntil=now+(big?80:50);S.hsCd=now+260}
+ if(!byNova&&now>S.hsCd){freezeThrough(now+(big?80:50));S.hsCd=now+260}
  if(now>=S.surgeUntil)chargeSurge(.35*(S.srgMult||1))
  if(S.combo%5===0){
   const tier=Math.min(S.combo/5,3)
@@ -6503,7 +6505,7 @@ function kill(f,byNova){const c=FOE[f.type],x=f.m.position.x,z=f.m.position.z,no
   for(const b of ebullets)ebPool.put(b.m);ebullets.length=0
   S.lullUntil=S.t+4.2;S.invUntil=Math.max(S.invUntil,now+1800)
   banner(BOSSNM[f.type]+' DOWN','#ffcf4a',T('Convoy cleared the gate')+'  ·  ◆ +'+val);AU.bossDown();buzz(90);cgEvt('happytime') // CG 긍정 이벤트
-  FLASH.c=1;S.freezeUntil=now+140;S.shake=12
+  FLASH.c=1;freezeThrough(now+140);S.shake=12
   ring(x,z,0xffffff,7,.6);S.hp=Math.min(S.maxhp,S.hp+20)
   spawnCrate(clamp(x,-FW*.7,FW*.7),Math.min(z,TOPZ-2)) // 보스 처치 보상 = 보급 크레이트 투하
   if(f.type==='gatekeeper'&&!S.sectorCleared){S.sectorCleared=true;S.clearBonus=25000 // 1주회 클리어 — SECTOR CLEARED 세리머니(런 계속)
@@ -6598,7 +6600,7 @@ function hurt(dmg,iframes,side=0,cause='shot',enemy){const now=performance.now()
  S.invUntil=now+(iframes||950);S.blinkUntil=S.invUntil // 깜박임은 피격 무적 표시 전용
  if(S.bounty){S.bounty=null;banner('Cargo lost','#ff725f','',true)}
  S.hp-=dmg;S.combo=0;S.chainLeft=0;S.chainUntil=0;S.impactUntil=S.t+.34;S.impactAngle=Math.asin(clamp(side/.6,-1,1));if(DEV)MET.hurts.push({t:S.t,d:dmg,w:S.wave,cause,enemy});hpPulse();S.lastDmg=cause
- FLASH.r=1;S.shake=Math.min(S.shake+9,12);S.freezeUntil=now+75
+ FLASH.r=1;S.shake=Math.min(S.shake+9,12);freezeThrough(now+75)
  num(player.position.x+(player.position.x>0?-1:1)*2.85,PZ-.4,'−'+dmg,'#ff917b',18)
  pop(player.position.x,player.position.z,0xff5d6c,4.2,.3);ring(player.position.x,player.position.z,0xff8b98,2.6,.3)
  AU.hurt(player.position.x,side);buzz(55)
@@ -6626,7 +6628,7 @@ function fireSurge(){if(ST!=='play'||S.surge<100)return
  if(S.shipK==='A')S.abUntil=now+SURGE_MS+4000 // 애프터버너: 서지가 끝난 뒤 4초
  if(S.shipK==='C')S.barrier=Math.max(S.barrier,1) // 공허 방벽
  S.surgeUntil=now+SURGE_MS;S.invUntil=Math.max(S.invUntil,now+SURGE_MS+200)
- S.novaT=0;FLASH.c=1;FLASH.w=1;S.surgeFx=.6;S.shake=Math.max(S.shake,10);S.freezeUntil=now+90
+ S.novaT=0;FLASH.c=1;FLASH.w=1;S.surgeFx=.6;S.shake=Math.max(S.shake,10);freezeThrough(now+90)
  AU.surge();buzz(80)
  const sx=player.position.x,sz=player.position.z
  ring(sx,sz,0xffffff,4,.4);ring(sx,sz,0x35e6ff,8.5,.7,.4);ring(sx,sz,0xffffff,6,.55,.35)
