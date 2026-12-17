@@ -5374,7 +5374,9 @@ function contactSignal(){
  // 충돌로 사라지는 적은 무적이 끝난 뒤 피해를 줄 수 없다. 감속과 정지 구간을
  // 적의 이동 시간으로 환산한다. 마지막 한 프레임은 판정 경계라 경고를 남긴다.
  const now=performance.now(),start=Math.max(now,S.freezeUntil)
- const end=Math.max(start,S.invUntil-50)
+ // 실제 프레임이 짧을 때 고정 50ms를 남기면 반동 직전에 안전한 적으로 표식이 튄다.
+ const frameMs=(fpsBuf[fpsBuf.length-1]||.05)*1000
+ const end=Math.max(start,S.invUntil-frameMs)
  const safe=((end-start)-Math.max(0,Math.min(S.surgeUntil,end)-start)*.65)*.001
  if(safe>=soon)return
  for(const f of foes){

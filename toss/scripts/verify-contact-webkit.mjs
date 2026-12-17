@@ -33,6 +33,7 @@ const html=readFileSync(new URL('index.html',root),'utf8')
 const browser=await webkit.launch()
 try{
  const results=[],pulse=[]
+ const mixed=process.argv.includes('--mixed')
  for(const [width,height] of [[568,320],[844,390],[390,844]]){
   const page=await browser.newPage({viewport:{width,height},isMobile:true,hasTouch:true})
   const errors=[]
@@ -111,14 +112,15 @@ try{
    await page.keyboard.up(key)
    await page.evaluate(ms=>tick(window.time+=ms),ms)
    if(!guns&&ms===25&&mirror===1&&process.env.NOVA_SHOTS)await page.screenshot({path:process.env.NOVA_SHOTS+'/'+width+'-surge.png'})
-   const probe=await page.evaluate(ms=>{
+   const probe=await page.evaluate(([ms,mixed])=>{
     const trace=[],hp=__slice.state.hp
-    while(trace.length<Math.ceil(900/ms)&&!live.length){
+    while(trace.length<(mixed?60:Math.ceil(900/ms))&&!live.length){
      trace.push(window.target||'-')
-     tick(window.time+=ms)
+     const step=mixed?[16,16,50,25,33,25,16,50][(trace.length+ms)%8]:ms
+     tick(window.time+=step)
     }
     return {trace,strikes,live,damage:hp-__slice.state.hp}
-   },ms)
+   },[ms,mixed])
    pulse.push({...probe,guns})
    console.log('서지',guns,width,ms,mirror,probe.strikes.join(','),probe.live.join(','),probe.damage,probe.trace.join(','))
   }
@@ -126,6 +128,9 @@ try{
   await page.close()
  }
  for(const r of results)console.log(r.width,r.mirror,r.early,r.first,r.hit,r.trace.length,r.trace.filter(t=>t!==r.hit).length)
+ const repeats=pulse.filter(p=>p.guns&&p.trace.filter((t,i,a)=>i&&t!==a[i-1]).length>1)
+ console.log('서지 뒤 표적 재전환',repeats.length)
+ assert.equal(repeats.length,0)
  assert(pulse.filter(p=>p.guns).every(p=>p.damage>0&&p.live[0]===p.trace.at(-1)))
  assert(pulse.filter(p=>!p.guns).every(p=>p.strikes[0]==='guarded'&&p.live[0]==='late'&&p.damage>0&&p.trace.every(t=>t==='late')))
  assert(results.every(r=>r.first===(!r.early||r.early==='left'?'starboard':'port')&&r.hit===([false,'right','down'].includes(r.early)?'starboard':'port')&&r.trace.every(t=>t===r.hit)))
