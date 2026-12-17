@@ -9,11 +9,15 @@ const assets=new URL('assets/',dist)
 for(const file of readdirSync(assets)){
   if(file.endsWith('.js'))assert(!readFileSync(new URL(file,assets),'utf8').includes('ait.v2.live.'),'테스트 채널만 검사')
 }
+assert.match(readFileSync(new URL('Meshoptimizer-MIT.txt',dist),'utf8'), /Arseny Kapoulkine/)
+assert.match(readFileSync(new URL('Pretendard-OFL.txt',dist),'utf8'), /SIL OPEN FONT LICENSE/)
 const hooks=['__hangar','__metrics','__snap','__test','__ai','__begin','__slice','__die','__met','__crate','__fast']
 const browser=await webkit.launch()
 try{
   for(const portal of [true,false]){
     const root=portal?new URL('../../slice/',import.meta.url):dist
+    const html=readFileSync(new URL('index.html',root),'utf8')
+    assert.match(html,/Three\.js r128[\s\S]*?Permission is hereby granted[\s\S]*?OTHER DEALINGS IN\s+THE SOFTWARE/)
     for(const [origin,query,dev] of [
       ['https://preview.invalid','',false],['https://preview.invalid','?dev=1',false],
       ['http://127.0.0.1:3030','?device=phone&dev=0',false],['http://127.0.0.1:3030','?dev',true]

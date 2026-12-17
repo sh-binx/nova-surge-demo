@@ -9,6 +9,7 @@ import { execFileSync } from 'node:child_process'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import subsetFont from 'subset-font'
+import woff2 from 'wawoff2'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const SLICE = resolve(ROOT, '..', 'slice')
@@ -90,9 +91,34 @@ const text = [...chars].join('')
 mkdirSync(join(ROOT, 'src', 'assets'), { recursive: true })
 const PRET = join(ROOT, 'node_modules', 'pretendard', 'dist', 'web', 'static', 'woff2')
 for (const [w, file] of [['800', 'Pretendard-ExtraBold.woff2'], ['900', 'Pretendard-Black.woff2']]) {
-  const buf = await subsetFont(readFileSync(join(PRET, file)), text, { targetFormat: 'woff2' })
+  // 원본의 저작권 정보는 유지하고 파생판의 이름만 바꾼 뒤 HarfBuzz로 다시 조립한다.
+  const font = Buffer.from(await woff2.decompress(readFileSync(join(PRET, file))))
+  const from = Buffer.from('Pretendard', 'utf16le').swap16()
+  const to = Buffer.from('NovaHangul', 'utf16le').swap16()
+  let renamed = 0
+  for (let n = 0; n < font.readUInt16BE(4); n++) {
+    const entry = 12 + 16 * n
+    if (font.toString('ascii', entry, entry + 4) !== 'name') continue
+    const offset = font.readUInt32BE(entry + 8)
+    const table = font.subarray(offset, offset + font.readUInt32BE(entry + 12))
+    for (let i = 0; i < table.readUInt16BE(2); i++) {
+      const record = 6 + 12 * i
+      if (![1, 3, 4, 6, 16, 21].includes(table.readUInt16BE(record + 6))) continue
+      const start = table.readUInt16BE(4) + table.readUInt16BE(record + 10)
+      const field = table.subarray(start, start + table.readUInt16BE(record + 8))
+      const pos = field.indexOf(from)
+      if (pos !== -1) {
+        to.copy(field, pos)
+        renamed++
+      }
+    }
+  }
+  if (!renamed) throw Error('한글 서브셋 이름 확인 필요')
+  const buf = await subsetFont(font, text, { targetFormat: 'woff2', preserveNameIds: [13, 14] })
+  if (Buffer.from(await woff2.decompress(buf)).includes(from)) throw Error('서브셋에 원본 이름 잔존')
   writeFileSync(join(ROOT, 'src', 'assets', `nskr-${w}.woff2`), buf)
   log(`폰트 nskr-${w}.woff2 ${(buf.length / 1024).toFixed(1)}KB (${chars.size}자)`)
 }
 const lic = join(ROOT, 'node_modules', 'pretendard', 'dist', 'LICENSE.txt')
-if (existsSync(lic)) copyFileSync(lic, join(ROOT, 'public', 'Pretendard-OFL.txt')) // OFL: 폰트와 함께 라이선스 배포
+copyFileSync(lic, join(ROOT, 'public', 'Pretendard-OFL.txt')) // OFL: 폰트와 함께 라이선스 배포
+copyFileSync(join(ROOT, 'node_modules', 'meshoptimizer', 'LICENSE.md'), join(ROOT, 'public', 'Meshoptimizer-MIT.txt'))
