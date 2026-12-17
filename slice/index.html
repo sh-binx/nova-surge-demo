@@ -5127,6 +5127,7 @@ function dangerLane(x0,x1,z,color,charging){
  c.stroke();c.restore()
 }
 // 1단계는 중앙까지, 과부하 뒤에는 중앙 너머까지. 충전 중과 발사 중 같은 종점을 쓴다.
+const beamRadius=.8
 const sweepEnd=f=>f.overload?-f.beamDir*FW*.15:0
 // 모나크가 고정한 다섯 사선의 방향을 전조와 발사에 함께 쓴다.
 // 중앙탄과 이웃 탄 사이에서 보스와 가까운 쪽에 반격 지점을 둔다.
@@ -5213,8 +5214,8 @@ function bossSignals(f){
   const dir=f.beamDir,charging=f.phase==='charge'
   const start=charging?dir*(FW+1.5):f.beamX,end=sweepEnd(f)
   const color=charging?'#ffdc65':'#ff6877'
-  dangerLane(start+dir*.8,end-dir*.8,pos.z,color,charging)
-  const border=toScr(end-dir*.8,0,PZ),source=toScr(start,0,PZ)
+  dangerLane(start+dir*beamRadius,end-dir*beamRadius,pos.z,color,charging)
+  const border=toScr(end-dir*beamRadius,0,PZ),source=toScr(start,0,PZ)
   const from=toScr(start,0,pos.z),to=toScr(start,0,PZ+.68)
   c.save();c.strokeStyle=color;c.lineWidth=charging?2:5
   c.shadowColor=color;c.shadowBlur=8;c.beginPath();c.moveTo(from.x,from.y);c.lineTo(to.x,to.y);c.stroke()
@@ -5232,8 +5233,12 @@ function bossSignals(f){
   }
   c.restore()
   if(charging){
-   const x=(source.x+border.x)/2
-   flightLabel(x,border.y-Math.max(68,VH*.19),T('Sweep')+'  '+(Math.max(1,Math.ceil((1.25-f.pt)*10))/10).toFixed(1),color)
+   // 과부하로 끝점이 달라져도 실제 피격 반경을 벗어나야 안내를 바꾼다.
+   const outside=dir*(player.position.x-end)<=-beamRadius
+   const label=outside?T('Outside beam'):dir>0?'← '+T('Dodge'):T('Dodge')+' →'
+   const left=(Math.max(1,Math.ceil((1.25-f.pt)*10))/10).toFixed(1)
+   const x=clamp((source.x+border.x)/2,88,VW-88)
+   flightLabel(x,border.y-Math.max(68,VH*.19),label+'  '+left,outside?'#95f3dc':color)
   }
  }else if(f.type==='elite'){
   if(f.phase==='tele'||f.phase==='dash'){
@@ -5311,11 +5316,41 @@ function curveSignals(){
  }
 }
 // 드론은 기체를 향해 횡이동한다. 가로 위치를 고정해 예측하지 않고 실제 표적에 붙인다.
-function interceptSignal(){
+// 보스에 조준 중이어도 기체와 부딪힐 드론·게를 먼저 식별한다. 요격 표식과 겹치지 않게 한 대만 표시한다.
+function contactSignal(){
+ let enemy=null,soon=.95
+ for(const f of foes){
+  if((f.type!=='drone'&&f.type!=='crab')||f.hp<=0)continue
+  const p=f.m.position,drone=f.type==='drone'
+  const dz=player.position.z-p.z,dx=p.x-player.position.x
+  const v=f.spd*(drone?1:.55),radius=f.r+.55
+  if(dz<=0||dz>v*soon+radius)continue
+  const dt=Math.max(0,(dz-radius)/v)
+  const lateral=drone?Math.max(0,Math.abs(dx)-.55*dt):Math.abs(dx+f.vx*(1-Math.pow(.25,dt))/Math.log(4))
+  if(lateral>=radius||dt>=soon)continue
+  enemy=f;soon=dt
+ }
+ if(!enemy)return
+ const m=enemy.m.position,p=toScr(m.x,0,m.z),c=fctx
+ const r=clamp(Math.abs(toScr(m.x+enemy.r,0,m.z).x-p.x)+4,10,30)
+ c.save();c.lineJoin='round'
+ // 빗금을 양옆에만 남겨 적과 조종 기체를 덮지 않는다.
+ c.beginPath()
+ for(const side of [-1,1]){
+  const x=p.x+side*r
+  c.moveTo(x-side*4,p.y-r*.65);c.lineTo(x+side*3,p.y-r*.32)
+  c.lineTo(x+side*3,p.y+r*.32);c.lineTo(x-side*4,p.y+r*.65)
+ }
+ c.strokeStyle='#24071a';c.lineWidth=6;c.stroke()
+ c.strokeStyle='#ff6655';c.lineWidth=3;c.stroke()
+ c.restore()
+ return enemy
+}
+function interceptSignal(contact){
  if(S.t<8)return
  let target=null,eta=1.45
  for(const f of foes){
-  if(f.type!=='drone'||f.hp<=0)continue
+  if(f===contact||f.type!=='drone'||f.hp<=0)continue
   const dz=PZ-f.m.position.z
   if(dz<.8||dz>=eta*f.spd)continue
   target=f;eta=dz/f.spd
@@ -5343,10 +5378,10 @@ function battleFX(){
   if(x!=null)dangerLane(x-cargoRadius,x+cargoRadius,-13,'#ff765d',false)
   flightLabel(VW/2,VH*.42,T(x==null?'Cargo':'Dodge')+'  '+(3-rounds)+'/2   '+left.toFixed(1),x==null?'#ffc766':'#ff9a72')
  }
- interceptSignal()
  curveSignals()
  gateWalls()
  if(S.elite){const f=foes.find(o=>o.boss);if(f)bossSignals(f)}
+ interceptSignal(contactSignal())
  const c=fctx
  if(S.blinkUntil>performance.now()){
   const p=toScr(player.position.x,0,PZ),r=VH*.115
@@ -6518,7 +6553,7 @@ function frame(now){if(!window.__manual)requestAnimationFrame(frame)
       if(f.beamCd<=0){f.phase='charge';f.pt=0;f.overload=!!f.p2;f.beamDir=(Math.random()<.5?1:-1);AU._sweep(f.beamDir)}} // 스윕 방향 결정 → 충전 중 예고선 표시
      else if(f.phase==='charge'){if(f.pt>1.25){f.phase='beam';f.pt=0;f.beamX=f.beamDir*(FW+1.5);f.flashOn=false;setFlash(m,false)}}
      else if(f.phase==='beam'){AU.beam();const BDUR=f.overload?2.2:1.7,sX=f.beamDir*(FW+1.5),eX=sweepEnd(f);f.beamX=sX+Math.min(1,f.pt/BDUR)*(eX-sX) // 1단계: 끝→중앙 / 2단계: 중앙을 조금 넘어까지(반대쪽 40%는 안전)
-      if(Math.abs(player.position.x-f.beamX)<.8&&player.position.z>m.position.z&&now>S.invUntil)hurt(Math.round(14*zdm(S.zone||0)*(S.diffDmg||1)),700,f.beamX-player.position.x,'beam')
+      if(Math.abs(player.position.x-f.beamX)<beamRadius&&player.position.z>m.position.z&&now>S.invUntil)hurt(Math.round(14*zdm(S.zone||0)*(S.diffDmg||1)),700,f.beamX-player.position.x,'beam')
       if(f.pt>BDUR){f.phase='hover';f.pt=0;f.beamCd=rnd(2.4,3.4)}}}
     if(f.phase==='beam'){if(!window.__wbeam){const bg=new THREE.Group()
       bg.add(new THREE.Mesh(new THREE.BoxGeometry(.35,.1,46),basicM(0xcdf6ff)))
