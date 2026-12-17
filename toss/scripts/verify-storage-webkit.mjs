@@ -56,7 +56,33 @@ try{
    await page.waitForTimeout(250)
    const s=await page.evaluate(()=>window.__hangar.state())
    const isolated=['tossOfflineSwitch','tossUnknown'].includes(scenario)
+   if(toss)assert.equal((await page.locator('#start .tag').innerText()).includes('저장되지 않습니다'),isolated)
    if(isolated){
+    if(scenario==='tossUnknown'){
+     const clipped=[]
+     for(const [width,height] of [[568,320],[667,375],[844,390],[932,430]]){
+      await page.setViewportSize({width,height})
+      await page.evaluate(()=>document.fonts.ready)
+      const visible=await page.evaluate(()=>{
+       const t=document.querySelector('#start .tag'),r=t.getBoundingClientRect()
+       return r.x>=47&&r.right<=innerWidth-47&&r.top>=0&&r.bottom<innerHeight-21&&t.scrollWidth<=t.clientWidth+1&&
+        ['#start h1','#startBal','#diffSel','#playBtn','#hangarBtn','#lbBtn'].every(id=>{
+         const q=document.querySelector(id).getBoundingClientRect()
+         return q.right<=r.left||q.left>=r.right||q.bottom<=r.top||q.top>=r.bottom
+        })
+      })
+      if(process.env.NOVA_SHOTS)await page.screenshot({path:process.env.NOVA_SHOTS+'/temp-'+width+'.png'})
+      const below=await page.evaluate(()=>['#start .hint','#lbBtn','#hangarBtn','#playBtn','#diffSel'].filter(id=>
+       document.querySelector(id).getBoundingClientRect().bottom>innerHeight-21))
+      const overlaps=await page.evaluate(()=>{
+       const boxes=['#startBal','#start .hint','#diffSel','#playBtn','#lbBtn','#hangarBtn'].map(id=>document.querySelector(id).getBoundingClientRect())
+       return boxes.some((a,i)=>boxes.slice(i+1).some(b=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top))
+      })
+      if(!visible||below.length||overlaps)clipped.push([width,visible,below,overlaps])
+
+     }
+     assert.deepEqual(clipped,[])
+    }
     assert.equal(s.salv,0)
     assert.equal(s.sel,'A')
     await page.evaluate(()=>window.__test.setSalv(100))
@@ -84,7 +110,7 @@ try{
    console.log(scenario,'통과')
   }catch(e){
    failures.push(scenario)
-   console.log(scenario,errors,e.message.slice(0,115))
+   console.log(scenario,errors,e.message.slice(0,450))
   }finally{await page.close()}
  }
 }finally{await browser.close()}

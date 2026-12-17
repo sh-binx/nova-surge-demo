@@ -156,3 +156,19 @@ body:has(#modal.on) #fx,body:has(#reward.on) #fx{visibility:hidden}
 }
 /* 글자 하한 12px */
 .center .hint,.hpass,#over .btn small{font-size:12px!important}
+
+/* 짧은 가로 화면에서는 두 열이 아래로 밀리지 않도록 왼쪽 안내와 오른쪽 조작 높이를 분리한다. */
+@media (orientation:landscape) and (max-height:440px) {
+  :lang(ko) #ui #start .hint{position:absolute;left:4vw;bottom:12px;margin:0;gap:2px;background:none;padding:0}
+  :lang(ko) #ui #start .hint:after{inset:-14px -34px -15px -24px;background:radial-gradient(ellipse at 30% 65%,#030917f0 28%,transparent 78%)}
+  :lang(ko) #ui #start .tag{width:fit-content;max-width:100%;text-shadow:0 1px 3px #000,0 0 6px #000}
+}
+@media (orientation:landscape) and (max-height:370px) {
+  :lang(ko) #ui #start:not(.off){padding-top:60px;grid-template-rows:auto auto auto auto auto 1fr}
+  :lang(ko) #ui #start .startbal{position:static;grid-area:1/2;align-self:center;justify-self:end;margin:0}
+  :lang(ko) #ui #start .diffsel{grid-area:2/2;margin:0}
+  :lang(ko) #ui #start #playBtn{grid-area:3/2;min-height:44px}
+  :lang(ko) #ui #start #hangarBtn{grid-area:4/2;min-height:48px;padding-block:6px}
+  :lang(ko) #ui #start #lbBtn{grid-area:5/2;min-height:44px;margin-top:0!important}
+  :lang(ko) #ui #start .tag{align-self:start}
+}

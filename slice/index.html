@@ -5664,6 +5664,12 @@ let SB_URL='',SB_KEY=''
 //@portal{
 SB_URL='https://znboesjyunfkfqepsumu.supabase.co';SB_KEY='sb_publishable_sTVWvwymVH3nR0NTvE6M0w_rSr_gHi4'
 //@portal}
+if(PF?.temporarySession){
+ const tag=document.querySelector('#start .tag')
+ tag.setAttribute('role','status')
+ tag.style.color='#ffcf4a'
+ tag.textContent='Guest flight · Progress will not be saved'
+}
 const savedName=savedValue('ns2_name')
 let PNAME=(savedName||('PILOT-'+Math.floor(1000+Math.random()*9000))).slice(0,16)
 let PBEST=Number(savedValue('ns2_best'))||0

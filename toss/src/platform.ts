@@ -150,6 +150,8 @@ export class TossPlatform {
 
   private scoped(k: string) { return `u:${this.userKey}:${k}` }
 
+  // SDK와 기기 중 어느 쪽에도 진행을 기록할 수 없는 출격만 임시로 표시한다.
+  get temporarySession() { return !this.storageOk && !this.mirrorReady }
   private mirrorReady = false
   readSaved(k: string): string | null {
     if (this.persisted.has(k)) return this.persisted.get(k) ?? null
