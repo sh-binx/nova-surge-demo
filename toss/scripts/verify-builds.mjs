@@ -63,8 +63,15 @@ async function fly(seed,policy,html){
         else window.tick(window.time+=40)
       }
       const {wave,ST,t,sectorCleared,elitesKilled,kills,leaks,salvRun,plvs}=window.__slice.state
-      const {evos,hurts}=window.__metrics()
-      return {seed,policy,wave,ST,t,sectorCleared,encounters,elitesKilled,kills,leaks,salvRun,pulse:plvs.pulse,
+      const {evos,hurts,leaks:breaches}=window.__metrics()
+      const damage={}
+      for(const h of [...hurts,...breaches]){
+        const log=damage[h.w]??={}
+        const key=h.cause||'leak-'+h.enemy
+        log[key]=(log[key]||0)+h.d
+      }
+      const fatal=ST==='over'&&!sectorCleared?window.__slice.state.lastDmg:null
+      return {seed,policy,wave,ST,t,sectorCleared,encounters,damage,fatal,elitesKilled,kills,leaks,salvRun,pulse:plvs.pulse,
         hits:hurts.length,evos:evos.map(e=>e.k),picks}
     },{seed,policy,sector})
     assert.deepEqual(errors,[])

@@ -5024,7 +5024,7 @@ function cargoStep(dt){
  }
  const x=b.x
  ring(x,PZ,0xff7040,2.5,.32);pop(x,PZ,0xff4824,3,.28);AU.boom(x)
- if(Math.abs(player.position.x-x)<cargoRadius)hurt(12,undefined,x-player.position.x)
+ if(Math.abs(player.position.x-x)<cargoRadius)hurt(12,undefined,x-player.position.x,'cargo')
  if(!S.bounty)return
  if(--b.rounds){b.x=null;b.left=.9;return}
  S.bounty=null;S.salvRun+=cargoPay;S.bonusPaid+=cargoPay
@@ -5305,6 +5305,31 @@ function curveSignals(){
   c.restore()
  }
 }
+// 드론은 기체를 향해 횡이동한다. 가로 위치를 고정해 예측하지 않고 실제 표적에 붙인다.
+function interceptSignal(){
+ if(S.t<8)return
+ let target=null,eta=1.45
+ for(const f of foes){
+  if(f.type!=='drone'||f.hp<=0)continue
+  const dz=PZ-f.m.position.z
+  if(dz<.8||dz>=eta*f.spd)continue
+  target=f;eta=dz/f.spd
+ }
+ if(!target)return
+ const m=target.m.position,p=toScr(m.x,0,m.z),pl=toScr(player.position.x,0,PZ)
+ const r=clamp(Math.abs(toScr(m.x+target.r,0,m.z).x-p.x)+5,10,30)
+ if(Math.hypot(p.x-pl.x,p.y-pl.y)<r*1.9)return
+ const c=fctx
+ c.save();c.translate(p.x,p.y)
+ c.globalAlpha=clamp((1.45-eta)*7,0,1)
+ c.beginPath()
+ for(const sign of [-1,1]){
+  c.moveTo(sign*(r+5),-5);c.lineTo(sign*r,0);c.lineTo(sign*(r+5),5)
+ }
+ c.lineJoin='round';c.strokeStyle='#25172b';c.lineWidth=4.5;c.stroke()
+ c.strokeStyle='#ffcf69';c.lineWidth=2.25;c.stroke()
+ c.restore()
+}
 function battleFX(){
  if(ST!=='play')return
  if(S.relay)relayFX()
@@ -5313,6 +5338,7 @@ function battleFX(){
   if(x!=null)dangerLane(x-cargoRadius,x+cargoRadius,-13,'#ff765d',false)
   flightLabel(VW/2,VH*.42,T(x==null?'Cargo':'Dodge')+'  '+(3-rounds)+'/2   '+left.toFixed(1),x==null?'#ffc766':'#ff9a72')
  }
+ interceptSignal()
  curveSignals()
  gateWalls()
  if(S.elite){const f=foes.find(o=>o.boss);if(f)bossSignals(f)}
@@ -5524,7 +5550,7 @@ window.__snap=()=>({px:player.position.x,pz:player.position.z,hp:S.hp,mhp:S.maxh
  gems:gems.slice(0,30).map(g=>({x:g.m.position.x,z:g.m.position.z}))})
 if(DEV)window.__slice={get state(){return{ST,hp:Math.round(S.hp),lvl:S.lvl,kills:S.kills,surge:Math.round(S.surge),
  surgeFired:S.surgeFired,combo:S.combo,comboMax:S.comboMax,fb:S.fbKills,foes:foes.length,t:Math.round(S.t),wave:S.wave,zone:S.zone||0,
- weapons:{...W},ulv:{...ULV},evo:{...E},plvs:{...S.plvs},salvRun:S.salvRun,metaSalv:META.salv,leaks:S.leaks,
+ weapons:{...W},ulv:{...ULV},evo:{...E},plvs:{...S.plvs},salvRun:S.salvRun,metaSalv:META.salv,leaks:S.leaks,lastDmg:S.lastDmg,
  elite:S.elite?Math.round(S.elite.hp):null,elitesKilled:S.elitesKilled,
  waveTime:S.waveTime||0,sectorCleared:!!S.sectorCleared,xpNext:S.xpNext,
  fps:fpsBuf.length?Math.round(1/(fpsBuf.reduce((a,b)=>a+b,0)/fpsBuf.length)):0}}}
@@ -6053,7 +6079,13 @@ function die(){if(S.phoenix===1&&ST==='play'){S.phoenix=2;S.hp=Math.round(S.maxh
  const newBest=score>PBEST&&PBEST>0;if(newBest)AU.best()
  if(score>PBEST){PBEST=score;pSet('ns2_best',''+PBEST)}
  submitScore(score,S.wave,META.diff,Math.round(S.t))
- $('overStats').innerHTML='<div class="result-cause">'+(S.sectorCleared?'':(S.lastDmg==='leak'?'Defense line broken — enemies slipped past':'Hull destroyed by enemy fire'))+'</div><div class="result-label">SCORE'+(newBest?'<b class="result-best">NEW BEST</b>':'')+'</div><div class="result-score">'+fmt(score)+'</div><div class="result-metrics"><div><span>Wave</span><strong>'+S.wave+'</strong></div><div><span>Kills</span><strong>'+S.kills+'</strong></div><div><span>Max combo</span><strong>×'+S.comboMax+'</strong></div><div><span>Time</span><strong>'+$('time').textContent+'</strong></div>'
+ $('overStats').innerHTML='<div class="result-cause">'+(S.sectorCleared?'':(S.lastDmg==='leak-drone'?'Breach — intercept marked drones first':
+  S.lastDmg?.startsWith('leak-')?'Defense line broken — enemies slipped past':
+  S.lastDmg==='ram'?'Collision — dodge past the flanks':
+  S.lastDmg==='curve'?'Curved shot — dodge the dotted arc':
+  S.lastDmg==='beam'?'Beam strike — exit the lit lane':
+  S.lastDmg==='wall'?'Bullet wall — aim for the gap':
+  S.lastDmg==='cargo'?'Cargo strike — exit the marked lane':'Hull destroyed by enemy fire'))+'</div><div class="result-label">SCORE'+(newBest?'<b class="result-best">NEW BEST</b>':'')+'</div><div class="result-score">'+fmt(score)+'</div><div class="result-metrics"><div><span>Wave</span><strong>'+S.wave+'</strong></div><div><span>Kills</span><strong>'+S.kills+'</strong></div><div><span>Max combo</span><strong>×'+S.comboMax+'</strong></div><div><span>Time</span><strong>'+$('time').textContent+'</strong></div>'
   +'<div><span>Grazes</span><strong>'+S.grazes+'</strong></div><div><span>Surges</span><strong>'+S.surgeFired+'</strong></div></div>'
   +(S.sectorCleared?'<div class="result-clear">SECTOR CLEARED ✦ CLEAR BONUS +25,000</div>':'')
   +'<div class="result-salvage"><span>SALVAGE</span><b>◆ +'+earned+'</b><span>Balance</span><strong>◆ '+fmt(META.salv)+'</strong></div>'
@@ -6066,14 +6098,14 @@ function die(){if(S.phoenix===1&&ST==='play'){S.phoenix=2;S.hp=Math.round(S.maxh
 let hpPulseT=null
 function hpPulse(){const r=$('hpRow');r.classList.remove('hit');void r.offsetWidth;r.classList.add('hit');clearTimeout(hpPulseT);hpPulseT=setTimeout(()=>r.classList.remove('hit'),340)}
 const mercy=()=>S.wave<=2?.7:S.wave<=5?.85:(S.elite&&S.elitesKilled<2)?.85:1 // 첫 판 이탈 방지: 초반 웨이브와 처음 두 보스전은 받는 피해를 줄인다
-function hurt(dmg,iframes,side=0){const now=performance.now();dmg=Math.max(1,Math.round(dmg*mercy()))
+function hurt(dmg,iframes,side=0,cause='shot'){const now=performance.now();dmg=Math.max(1,Math.round(dmg*mercy()))
  if(now<S.invUntil||ST!=='play')return
  if(S.barrier>0){S.barrier--;S.barT=0;S.invUntil=now+700 // 방어막: 피격 1회 무효
   ring(player.position.x,player.position.z,0xb9a8ff,3,.35);pop(player.position.x,player.position.z,0xb9a8ff,5,.3)
   num(player.position.x,player.position.z-1.2,'BLOCK','#cdbfff',14);AU.block();buzz(25);return}
  S.invUntil=now+(iframes||950);S.blinkUntil=S.invUntil // 깜박임은 피격 무적 표시 전용
  if(S.bounty){S.bounty=null;banner('Cargo lost','#ff725f','',true)}
- S.hp-=dmg;S.combo=0;S.chainLeft=0;S.chainUntil=0;S.impactUntil=S.t+.34;MET.hurts.push({t:S.t,d:dmg});hpPulse();S.lastDmg='hit'
+ S.hp-=dmg;S.combo=0;S.chainLeft=0;S.chainUntil=0;S.impactUntil=S.t+.34;MET.hurts.push({t:S.t,d:dmg,w:S.wave,cause});hpPulse();S.lastDmg=cause
  FLASH.r=1;S.shake=Math.min(S.shake+9,12);S.freezeUntil=now+75
  num(player.position.x+(player.position.x>0?-1:1)*2.85,PZ-.4,'−'+dmg,'#ff917b',18)
  pop(player.position.x,player.position.z,0xff5d6c,4.2,.3);ring(player.position.x,player.position.z,0xff8b98,2.6,.3)
@@ -6086,10 +6118,10 @@ function leak(f){ // 통과 페널티 — 주차 봉쇄 + 버스트 즉사 방�
  S.leakIf=now+600
  const ld=Math.max(1,Math.round((f.type==='chaff'?2:(4+S.wave*.6))*(S.diffLeak||1)*(S.elite?.5:1)*(S.wave<=2?.5:S.wave<=5?.7:1))); // 보스전 중에는 놓친 적 피해 절반
  S.combo=0;S.chainLeft=0;S.chainUntil=0
- S.hp-=ld;S.leaks++;MET.leaks.push({t:S.t,d:ld})
+ S.hp-=ld;S.leaks++;MET.leaks.push({t:S.t,d:ld,w:S.wave,enemy:f.type})
  FLASH.r=Math.max(FLASH.r,.55)
  if(now>S.leakToast&&(S.leakToastN||0)<2){S.leakToast=now+6000;S.leakToastN=(S.leakToastN||0)+1;toast('⚠ ENEMY BREACH — hold the line!',1800,'bad')}
- hpPulse();S.lastDmg='leak';S.lineFlash=now+1500
+ hpPulse();S.lastDmg='leak-'+f.type;S.lineFlash=now+1500
  AU.leak();buzz(18)
  num(f.m.position.x,PZ+1.5,'-'+ld,'#ff5d6c',12)
  if(S.hp<=0)die()}
@@ -6338,7 +6370,7 @@ function frame(now){if(!window.__manual)requestAnimationFrame(frame)
    const mx=dx-prevX,mz=dz-prevZ,travel2=mx*mx+mz*mz
    const along=travel2>0?clamp(-(prevX*mx+prevZ*mz)/travel2,0,1):0
    const nearX=prevX+mx*along,nearZ=prevZ+mz*along,near2=nearX*nearX+nearZ*nearZ
-   if(near2<.6*.6){hurt(Math.round((b.dmg||9)*zdm(S.zone||0)*(S.diffDmg||1)),500,nearX);ebPool.put(b.m);ebullets.splice(i,1);continue} // 존 배율
+   if(near2<.6*.6){hurt(Math.round((b.dmg||9)*zdm(S.zone||0)*(S.diffDmg||1)),500,nearX,b.ax?'curve':b.wall?'wall':'shot');ebPool.put(b.m);ebullets.splice(i,1);continue} // 존 배율
    // 첫 사수가 사라져도 첫 적탄이 실제로 접근할 때 안내한다.
    if(!S.grazeToastDone&&dz< -2&&dz> -13&&b.vz>0){
     S.grazeToastDone=true;toast('Graze enemy shots to charge SURGE!',2400)
@@ -6427,7 +6459,7 @@ function frame(now){if(!window.__manual)requestAnimationFrame(frame)
       if(f.beamCd<=0){f.phase='charge';f.pt=0;f.overload=!!f.p2;f.beamDir=(Math.random()<.5?1:-1);AU._sweep(f.beamDir)}} // 스윕 방향 결정 → 충전 중 예고선 표시
      else if(f.phase==='charge'){if(f.pt>1.25){f.phase='beam';f.pt=0;f.beamX=f.beamDir*(FW+1.5);f.flashOn=false;setFlash(m,false)}}
      else if(f.phase==='beam'){AU.beam();const BDUR=f.overload?2.2:1.7,sX=f.beamDir*(FW+1.5),eX=sweepEnd(f);f.beamX=sX+Math.min(1,f.pt/BDUR)*(eX-sX) // 1단계: 끝→중앙 / 2단계: 중앙을 조금 넘어까지(반대쪽 40%는 안전)
-      if(Math.abs(player.position.x-f.beamX)<.8&&player.position.z>m.position.z&&now>S.invUntil)hurt(Math.round(14*zdm(S.zone||0)*(S.diffDmg||1)),700,f.beamX-player.position.x)
+      if(Math.abs(player.position.x-f.beamX)<.8&&player.position.z>m.position.z&&now>S.invUntil)hurt(Math.round(14*zdm(S.zone||0)*(S.diffDmg||1)),700,f.beamX-player.position.x,'beam')
       if(f.pt>BDUR){f.phase='hover';f.pt=0;f.beamCd=rnd(2.4,3.4)}}}
     if(f.phase==='beam'){if(!window.__wbeam){const bg=new THREE.Group()
       bg.add(new THREE.Mesh(new THREE.BoxGeometry(.35,.1,46),basicM(0xcdf6ff)))
@@ -6689,7 +6721,7 @@ function frame(now){if(!window.__manual)requestAnimationFrame(frame)
       ebullets.push({m:b,vx:dx/l*6.2,vz:dz/l*6.2,ax:(Math.random()<.5?-1:1)*4.2,grazed:false})}}} // 측가속 = 커브탄
    if(f.flashOn&&now>f.flashUntil){f.flashOn=false;setFlash(m,false)}
    const pdx=m.position.x-player.position.x,pdz=m.position.z-player.position.z
-   if(Math.hypot(pdx,pdz)<f.r+.55){hurt(Math.round(FOE[f.type].dmg*zdm(S.zone||0)*(S.diffDmg||1)),undefined,pdx) // 존 배율 — 후반 접촉이 실제로 아픔
+   if(Math.hypot(pdx,pdz)<f.r+.55){hurt(Math.round(FOE[f.type].dmg*zdm(S.zone||0)*(S.diffDmg||1)),undefined,pdx,'ram') // 존 배율 — 후반 접촉이 실제로 아픔
     if(f.type!=='big'&&f.type!=='bomber'&&f.type!=='shielded'&&!f.boss){burst(m.position.x,m.position.z,0xff8fc4,6);releaseFoe(f);continue}}
    if(!f.boss&&m.position.z>PZ-2.5)S.lineDanger=1 // 방어선 접근 경고
    if(!f.boss&&m.position.z>PZ+3){leak(f);releaseFoe(f);continue}
