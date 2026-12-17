@@ -5818,7 +5818,7 @@ const S={hp:100,maxhp:100,lvl:1,xp:0,xpNext:10,kills:0,t:0,waveTime:0,wave:1,
  nextReward:20,revived:false,fbKills:0,shake:0,freezeUntil:0,hsCd:0,
  spDrone:0,spChaff:6,spLancer:25,spSting:30,spBig:50,stAlive:0,bigAlive:0,
  eliteAt:180,eliteWarned:false,elite:null,elitesKilled:0,grazeToastDone:false,suggested:{},pendingOffers:0,
- salvRun:0,defense:null,heldUntil:0,adSalvUsed:false,leaks:0,spDiver:70,beamT:0,beamOn:0}
+ salvRun:0,collected:0,defense:null,heldUntil:0,adSalvUsed:false,leaks:0,spDiver:70,beamT:0,beamOn:0}
 const fpsBuf=[]
 // 원격에서 시험 주소를 열어도 검수 도구를 노출하거나 실점수를 제출하지 않는다.
 const requestedQA=/[?&]dev(?:=1)?(?:&|$)/.test(location.search)
@@ -6430,6 +6430,14 @@ function hitFX(f,dmg,now){flashImpact(f,now+70);AU.hit(f.m.position.x,f.boss)
   num(f.m.position.x+sign*(f.r+1.1),f.m.position.z,'−'+Math.max(1,Math.round(f.hitTotal)),f.phase==='back'?'#83ffda':'#fff1ce',14)
   f.hitAt=now+320;f.hitTotal=0
  }}
+// 부활하면 같은 판이 이어진다. 잔액은 새 수집분만 지급하고 점수는 한 판의 실수집량으로 계산한다.
+// 광고로 추가 지급된 자원은 수집량에 넣지 않는다.
+function settleScore(){
+ S.collected+=S.salvRun
+ META.salv+=S.salvRun;S.salvRun=0;saveMeta()
+ const raw=S.kills*10+(S.wave-1)*1000+S.comboMax*40+Math.round(S.collected)+(S.clearBonus||0)
+ return Math.round(Math.max(0,raw)*(S.diffRk||1))
+}
 function die(){if(S.phoenix===1&&ST==='play'){S.phoenix=2;S.hp=Math.round(S.maxhp*.4);const n2=performance.now() // SECOND WIND: 한 판 1회 치명타 생존
   S.invUntil=S.leakIf=n2+2500;S.blinkUntil=S.invUntil;S.novaT=0;for(const o of foes)o.novaHit=0;FLASH.w=1;banner('✦ SECOND WIND','#ffcf4a','',true);AU.epic();buzz(80);renderLoadout();return}
  S.hp=0;ST='over';resetInput();$('ui').classList.remove('playing');AU.death();cgEvt('gameplayStop') // CG 게임플레이 종료
@@ -6437,9 +6445,8 @@ function die(){if(S.phoenix===1&&ST==='play'){S.phoenix=2;S.hp=Math.round(S.maxh
  if(window.__beam2)window.__beam2.visible=false
  if(window.__wbeam)window.__wbeam.visible=false
  const earned=S.salvRun
- S.lastEarned=earned;S.salvRun=0 // 이중 정산 방지(부활 후 재사망)
- META.salv+=earned;saveMeta()
- const score=Math.round(Math.max(0,S.kills*10+(S.wave-1)*1000+S.comboMax*40+Math.round(earned)+(S.clearBonus||0))*(S.diffRk||1)) // +SECTOR CLEARED 보너스(난이도 가중 전 합산) // 리더보드 점수(난이도 가중: EASY×.8·HARD×1.5)
+ S.lastEarned=earned
+ const score=settleScore()
  const newBest=score>PBEST&&PBEST>0;if(newBest)AU.best()
  if(score>PBEST){PBEST=score;pSet('ns2_best',''+PBEST)}
  submitScore(score,S.wave,META.diff,Math.round(S.t))
@@ -7296,7 +7303,7 @@ function reset(){
   spDrone:0,spChaff:6,spLancer:25,spSting:30,spBig:50,stAlive:0,bigAlive:0,spWeaver:0,spSplitter:0,spShield:0,spBomber:0,
   spTurret:0,spCrab:0,spWorm:0,spLam:0, // 신규 잡몹 스폰 타이머 리셋
   eliteAt:180,eliteWarned:false,elite:null,elitesKilled:0,grazeToastDone:false,suggested:{},pendingOffers:0,offerLabels:[],sectorCleared:false,clearBonus:0,
-  salvRun:0,defense:null,heldUntil:0,adSalvUsed:false,leaks:0,spDiver:70,beamT:0,beamOn:0,beamHold:0,
+  salvRun:0,collected:0,defense:null,heldUntil:0,adSalvUsed:false,leaks:0,spDiver:70,beamT:0,beamOn:0,beamHold:0,
   spScout:2,practiceShot:false,leakToastN:0,lineFlash:0,rerolls:2,barrier:0,barT:0,dropAt:-99,magUntil:0,abUntil:0,resoUntil:0,overdrive:0,phoenix:0,blasts:[],critNumAt:0}) // 3차-B 상태
  player.position.set(0,0,PZ);tx=0;novaRing=null;metReset()}
 function applyShip(){const sel=META.ships.sel||'A'
@@ -7342,8 +7349,8 @@ $('retryBtn').onclick=()=>{if(ST==='over')requestAd('retryBtn',begin)} // 재시
 // ── 일시정지 ──
 function pauseGame(){if(ST!=='play')return;resetInput();holdEffects();ST='pause';$('pause').classList.remove('off');cgEvt('gameplayStop')}
 function resumeGame(){if(GLG.lost||ST!=='pause')return;resumeEffects();$('pause').classList.add('off');ST='play';cgEvt('gameplayStart')}
-function quitToMenu(){const earned=S.salvRun;META.salv+=earned;saveMeta() // 메인으로: 점수 제출 후 종료
- const score=Math.round(Math.max(0,S.kills*10+(S.wave-1)*1000+S.comboMax*40+Math.round(earned)+(S.clearBonus||0))*(S.diffRk||1)) // +SECTOR CLEARED 보너스(난이도 가중 전 합산)
+function quitToMenu(){
+ const score=settleScore()
  if(score>PBEST){PBEST=score;pSet('ns2_best',''+PBEST)}
  submitScore(score,S.wave,META.diff,Math.round(S.t));cgEvt('gameplayStop')
  reset();$('pause').classList.add('off');$('victory').classList.add('off');$('start').classList.remove('off');ST='start'}

@@ -5,7 +5,8 @@ import assert from 'node:assert/strict'
 const base='http://127.0.0.1:3030/slice/'
 const browser=await webkit.launch()
 const recovery=process.argv.includes('--return')
-const rewards=recovery||process.argv.includes('--rewards')||process.argv.includes('--settle')
+const scoring=process.argv.includes('--score')
+const rewards=scoring||recovery||process.argv.includes('--rewards')||process.argv.includes('--settle')
 const previous=process.argv.slice(2).find(arg=>!arg.startsWith('--'))
 // 같은 위치의 드론을 놓쳤을 때 포착 시간과 실제 사인, 출격 유예를 대조한다.
 async function breach(width,height,ram=false,side=0){
@@ -132,6 +133,38 @@ async function breach(width,height,ram=false,side=0){
     const active=rows.filter(f=>f.count)
     console.log(width,active[0],active.at(-1),rows.at(-1),info)
     if(shots&&!side)await page.screenshot({path:shots+'/'+width+'-result-'+ram+'.png'})
+    if(scoring){
+      assert.equal(info.ST,'over')
+      const report=await page.evaluate(quit=>{
+        const click=id=>document.getElementById(id).click()
+        const result=()=>Number(document.querySelector('.result-score').textContent.replace(/,/g,''))
+        const best=()=>Number(localStorage.getItem('ns2_best'))
+        const first=result(),earned=__slice.state.metaSalv
+        click('salvAd');ads.at(-1).adFinished()
+        click('reviveAd');ads.at(-1).adFinished()
+        if(quit){
+          __test.setT(31)
+          tick(time+=25)
+        }
+        const {kills,wave,comboMax,salvRun}=__slice.state
+        const expected=kills*10+(wave-1)*1000+comboMax*40+earned+salvRun
+        if(quit){click('pauseBtn');click('quitBtn');click('quitBtn')}
+        else __die()
+        const final=quit?best():result(),balance=__slice.state.metaSalv
+        click(quit?'playBtn':'retryBtn')
+        __die()
+        return {first,earned,salvRun,expected,final,balance,fresh:result(),best:best()}
+      },width===844)
+      console.log(width,'부활 후 정산',report)
+      assert(report.earned>0)
+      if(width===844)assert(report.expected>report.first)
+      assert.equal(report.final,report.expected)
+      assert.equal(report.best,report.expected)
+      assert.equal(report.balance,2*report.earned+report.salvRun)
+      assert.equal(report.fresh,0)
+      assert.deepEqual(errors,[])
+      return
+    }
     if(recovery){
       const hidden=v=>page.evaluate(value=>{
         Object.defineProperty(document,'hidden',{configurable:true,value})
