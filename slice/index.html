@@ -5383,7 +5383,7 @@ const S={hp:100,maxhp:100,lvl:1,xp:0,xpNext:10,kills:0,t:0,waveTime:0,wave:1,
  combo:0,chainLeft:0,chainWindow:1.5,comboMax:0,bounty:null,bonusPaid:0,kick:0,chainPay:0,chainUntil:0,impactUntil:0,relay:null,route:null,xpStep:0,xpAt:0,
  nextReward:20,revived:false,fbKills:0,shake:0,freezeUntil:0,hsCd:0,
  spDrone:0,spChaff:6,spLancer:25,spSting:30,spBig:50,stAlive:0,bigAlive:0,
- eliteAt:180,eliteWarned:false,elite:null,elitesKilled:0,grazeToastDone:false,pendingOffers:0,
+ eliteAt:180,eliteWarned:false,elite:null,elitesKilled:0,grazeToastDone:false,suggested:{},pendingOffers:0,
  salvRun:0,defense:null,heldUntil:0,adSalvUsed:false,leaks:0,spDiver:70,beamT:0,beamOn:0}
 const fpsBuf=[]
 const MET={kills:[],lvls:[],hurts:[],leaks:[],evos:[],surges:[],hp:[],_ht:0}
@@ -5653,6 +5653,29 @@ function renderLoadout(){const el=document.getElementById('loadout');if(!el)retu
  const cmp=out.length>3;el.classList.toggle('cmp',cmp);const more=out.length>9?out.length-8:0;if(more)out.length=8 // 4개부터는 아이콘+레벨 격자(패널 넘침 방지)
  el.innerHTML=out.length?out.map(it=>'<div class="loi" title="'+it.nm+'"><span class="loic">'+it.ic+'</span>'+(cmp?'':'<span class="lonm">'+it.nm+'</span>')+'<span class="lolv">'+(it.lv?(cmp?it.lv:'LV '+it.lv):'★')+'</span></div>').join('')+(more?'<div class="loi"><span class="lolv">+'+more+'</span></div>':''):''
  $('sideL').classList.toggle('noload',!out.length)}
+// 무기 목표를 달성하면 짝의 현재 레벨에서 한 번만 제안한다.
+// 거절·재추첨 후에는 자연 추첨으로 돌아가며 같은 스탯을 쓰는 조합도 제안을 공유한다.
+function suggestPartner(pool){
+ if(pool.length!==3)return
+ const options=[]
+ for(const [key,req] of Object.entries(EVOREQ)){
+  if(E[key])continue
+  const [weapon,stat]=Object.keys(req).map(ingredient)
+  const level=lvOf(stat)
+  if(lvOf(weapon)<req[weapon.id]||level>=req[stat.id]||S.suggested[stat.id]===level)continue
+  options.push({stat,level,left:req[stat.id]-level})
+ }
+ if(!options.length)return
+ options.sort((a,b)=>a.left-b.left)
+ const {stat,level}=options[0]
+ if(!pool.includes(stat)){
+  // 첫 슬롯과 유일 카드, 즉시 진화할 수 있는 선택지를 지킨다.
+  const slot=[2,1].find(i=>!pool[i].uniq&&!readyEvolutions(pool[i].id,1).length)
+  if(slot===undefined)return
+  pool[slot]=stat
+ }
+ S.suggested[stat.id]=level
+}
 function queueOffer(label){(S.offerLabels||(S.offerLabels=[])).push(label||'LEVEL UP');S.pendingOffers++} // 라벨별 픽 큐잉
 function maybeOffer(){if(ST!=='play'||S.pendingOffers<=0)return
  S.pendingOffers--;offer((S.offerLabels&&S.offerLabels.shift())||'LEVEL UP')}
@@ -5669,6 +5692,7 @@ function offer(label){holdEffects();ST='levelup';if(!offer.q)AU.lvl();buzz(30);c
  for(const u of shuffled){if(pool.length>=3)break;if(!pool.includes(u))pool.push(u)}
  if(pool.length===3&&pool.every(u=>u.wpn)){const alt=shuffled.find(u=>!u.wpn);if(alt)pool[2]=alt}
  {const eu=EPICU.filter(u=>!S[u.uniq]);if(eu.length&&pool.length===3&&S.lvl>=4&&Math.random()<.07+ULV.luck*.03)pool[2]=eu[(Math.random()*eu.length)|0]}
+ if(label==='LEVEL UP'&&!offer.q)suggestPartner(pool)
  for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}
  if(!pool.length)pool=[...FALLBACK].sort(()=>Math.random()-.5).slice(0,3)
  const el=$('cards');el.innerHTML=''
@@ -6732,7 +6756,7 @@ function reset(){
   nextReward:20,revived:false,shake:0,freezeUntil:0,hsCd:0,crateBonusPending:false,
   spDrone:0,spChaff:6,spLancer:25,spSting:30,spBig:50,stAlive:0,bigAlive:0,spWeaver:0,spSplitter:0,spShield:0,spBomber:0,
   spTurret:0,spCrab:0,spWorm:0,spLam:0, // 신규 잡몹 스폰 타이머 리셋
-  eliteAt:180,eliteWarned:false,elite:null,elitesKilled:0,grazeToastDone:false,pendingOffers:0,offerLabels:[],sectorCleared:false,clearBonus:0,
+  eliteAt:180,eliteWarned:false,elite:null,elitesKilled:0,grazeToastDone:false,suggested:{},pendingOffers:0,offerLabels:[],sectorCleared:false,clearBonus:0,
   salvRun:0,defense:null,heldUntil:0,adSalvUsed:false,leaks:0,spDiver:70,beamT:0,beamOn:0,beamHold:0,
   spScout:2,practiceShot:false,leakToastN:0,lineFlash:0,rerolls:2,barrier:0,barT:0,dropAt:-99,magUntil:0,abUntil:0,resoUntil:0,overdrive:0,phoenix:0,blasts:[],critNumAt:0}) // 3차-B 상태
  player.position.set(0,0,PZ);tx=0;novaRing=null;metReset()}

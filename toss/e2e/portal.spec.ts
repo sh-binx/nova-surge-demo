@@ -524,3 +524,47 @@ test('선택 후 재료 수치가 카드에 보이고 한 번 눌러 두 무기�
   expect(await page.evaluate(()=>(window as any).__test.b3().evo)).toEqual(['maelstrom','judgment'])
   expect(errs).toEqual([])
 })
+
+test('무기를 충분히 키우면 다음 레벨에서 짝을 제안하고 거절과 새 판을 구별한다', async ({page})=>{
+  const {errs}=await open(page,{blockCG:true})
+  const rows=await page.evaluate(()=>{
+    const w=window as any,t=w.__test
+    const rows=[]
+    for(const [weapon,level,stat,target] of [
+      ['pulse',6,'rapid',3], ['laser',6,'power',3], ['spread',6,'mag',2],
+      ['homing',3,'rapid',2], ['orbit',3,'power',3], ['pulse',6,'rapid',3],
+    ] as const){
+      w.__begin()
+      const roll=(reroll=false)=>{
+        const random=Math.random
+        try{
+          Math.random=()=>.01
+          if(reroll)document.getElementById('rerollBtn')!.click()
+          else t.offerNow()
+          return Array.from(document.querySelectorAll<HTMLElement>('#cards .card'),c=>c.dataset.upgrade)
+        }finally{Math.random=random}
+      }
+      t.setWeapon(weapon,level-1)
+      const normal=roll()
+      t.setWeapon(weapon,level)
+      const first=roll(), reroll=roll(true), passed=roll()
+      t.setWeapon(stat,target-1)
+      const last=roll()
+      const unlock=!!document.querySelector('[data-upgrade="'+stat+'"] .unlock')
+      document.querySelector<HTMLElement>('[data-upgrade="'+stat+'"]')?.click()
+      rows.push({stat,normal,first,reroll,passed,last,unlock,evolved:t.b3().evo.length})
+    }
+    return rows
+  })
+  for(const {stat,normal,first,reroll,passed,last,unlock,evolved} of rows){
+    expect(normal).not.toContain(stat)
+    expect(first).toContain(stat)
+    expect(new Set(first).size).toBe(3)
+    expect(reroll).not.toContain(stat)
+    expect(passed).not.toContain(stat)
+    expect(last).toContain(stat)
+    expect(unlock).toBe(true)
+    expect(evolved).toBe(1)
+  }
+  expect(errs).toEqual([])
+})
