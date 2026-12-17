@@ -156,6 +156,28 @@ async function breach(width,height,ram=false,side=0){
         await page.locator('#cards .card').first().tap()
         assert.equal(await page.evaluate(()=>__slice.state.ST),'play')
       }
+      if(!previous||process.argv.includes('--cooldown')){
+        const again=await page.evaluate(()=>{
+          const pickAt=t=>{
+            __test.setT(t);__test.grab()
+            document.querySelector('#cards .card').click()
+            const offered=__slice.state.ST==='reward'
+            if(offered)document.getElementById('rwCont').click()
+            return offered
+          }
+          const late=pickAt(360)
+          __test.setT(365);__die();document.getElementById('retryBtn').click()
+          const slots=[late,...[59,60,69,70].map(pickAt)]
+          __die();document.getElementById('retryBtn').click()
+          __test.setT(10);__test.uniq('phoenix');__test.setHp(1);__test.hurtNow(50)
+          const revived=__test.hp()
+          __test.spawnAt('drone',5,12)
+          for(let f=0;f<20;f++)tick(time+=25)
+          return {slots,revived,hp:__test.hp(),leaks:__slice.state.leaks,used:__test.b3().phoenix}
+        })
+        console.log(width,'회생과 보급',again)
+        if(!previous)assert.deepEqual(again,{slots:[true,false,false,false,true],revived:40,hp:40,leaks:0,used:2})
+      }
       assert.deepEqual(errors,[])
       return
     }

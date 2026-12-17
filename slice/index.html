@@ -6042,7 +6042,7 @@ function spawnCrate(x,z){if(crates.length>2)return;const g=cratePool.get();g.vis
  g.position.set(x==null?rnd(-FW*.7,FW*.7):x,0,z==null?TOPZ-2:z);g.rotation.set(0,0,0)
  crates.push({m:g});toast('◆ SUPPLY CRATE — fly in to grab it!',2200,'good');AU.crate()}
 function grabCrate(){claimBase();AU.pick() // 보너스 광고 제안은 몰입 이후(60초~)·75초 간격으로만
- if(S.t>=60&&S.t-(S.lastOfferT==null?-1e9:S.lastOfferT)>=75){S.crateBonusPending=true;S.lastOfferT=S.t}
+ if(S.t>=S.nextOfferAt){S.crateBonusPending=true;S.nextOfferAt=S.t+75}
  maybeOffer()} // 크레이트 = 즉시 수리+픽 → 픽 완료 후 보너스 프롬프트
 function offerBonusPrompt(){holdEffects();ST='reward';$('reward').classList.add('on');cgEvt('gameplayStop')} // 픽 완료 후: 광고 보고 +1 보너스 픽
 function claimBase(){S.hp=Math.min(S.maxhp,S.hp+30);queueOffer('SUPPLY DROP')} // 기본: 수리 + 픽 1(SUPPLY DROP)
@@ -7102,6 +7102,8 @@ resize();requestAnimationFrame(frame)
 
 /* ============ 시작/리셋 ============ */
 function reset(){
+ // 새 판에는 마지막 제안의 남은 대기 시간만 넘기고 첫 60초는 항상 비워 둔다.
+ S.nextOfferAt=Math.max(60,(S.nextOfferAt||0)-S.t)
  resetInput();S.lastDmg=null;S.lastEarned=0
  clearTimeout(hpPulseT);$('hpRow').classList.remove('hit')
  FLASH.r=FLASH.c=FLASH.w=0;defLine.material.opacity=.2
