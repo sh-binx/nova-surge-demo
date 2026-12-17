@@ -25,7 +25,14 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 </script>
 <title>Nova Surge 2.0</title>
-<!--@portal{--><script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script><!--@portal}-->
+<!--@portal{--><script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>
+<style>
+ #adRecovery{z-index:50;background:rgba(3,8,20,.94);color:#e6f4ff;text-align:center;gap:16px;padding:16px;font:600 16px/1.4 system-ui}
+ #adRecoveryTitle{display:flex;align-items:center;gap:12px}
+ #adRecoveryTitle:before{content:"";width:16px;height:16px;transform:skew(-22deg);background:repeating-linear-gradient(90deg,#ffcf4a 0 3px,transparent 3px 6px)}
+ #adRecovery button{background:#35e6ff;color:#041322;font:800 16px system-ui;border:0;padding:13px 26px;min-height:48px;cursor:pointer;clip-path:polygon(0 0,calc(100% - 13px) 0,100% 13px,100% 100%,0 100%)}
+ #adRecovery button:focus-visible{background:#b4ff39;box-shadow:inset 0 0 0 3px #fff}
+</style><!--@portal}-->
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHJlY3Qgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiByeD0iNyIgZmlsbD0iIzBhMTUyNiIvPjxjaXJjbGUgY3g9IjE2IiBjeT0iMTYiIHI9IjEyLjUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzM1ZTZmZiIgc3Ryb2tlLW9wYWNpdHk9Ii4yMiIgc3Ryb2tlLXdpZHRoPSIxLjYiLz48cGF0aCBkPSJNMTYgNSBMMjQuNiAyNS41IEwxNiAyMC44IEw3LjQgMjUuNSBaIiBmaWxsPSIjMzVlNmZmIi8+PHBhdGggZD0iTTE2IDUgTDE2IDIwLjggTDcuNCAyNS41IFoiIGZpbGw9IiMxNDk3YzQiLz48Y2lyY2xlIGN4PSIxNiIgY3k9IjEzLjUiIHI9IjEuNSIgZmlsbD0iI2VhZjlmZiIvPjwvc3ZnPg==">
 <link rel="apple-touch-icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHJlY3Qgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiByeD0iNyIgZmlsbD0iIzBhMTUyNiIvPjxjaXJjbGUgY3g9IjE2IiBjeT0iMTYiIHI9IjEyLjUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzM1ZTZmZiIgc3Ryb2tlLW9wYWNpdHk9Ii4yMiIgc3Ryb2tlLXdpZHRoPSIxLjYiLz48cGF0aCBkPSJNMTYgNSBMMjQuNiAyNS41IEwxNiAyMC44IEw3LjQgMjUuNSBaIiBmaWxsPSIjMzVlNmZmIi8+PHBhdGggZD0iTTE2IDUgTDE2IDIwLjggTDcuNCAyNS41IFoiIGZpbGw9IiMxNDk3YzQiLz48Y2lyY2xlIGN4PSIxNiIgY3k9IjEzLjUiIHI9IjEuNSIgZmlsbD0iI2VhZjlmZiIvPjwvc3ZnPg==">
 <meta name="theme-color" content="#04060d">
@@ -5787,8 +5794,43 @@ function submitScore(score,wave,diff,dur){if(requestedQA||!(score>0))return;if(P
  fetch(SB_URL+'/functions/v1/submit-run',{method:'POST',headers:{..._sbH,'Content-Type':'application/json'},body:JSON.stringify({name:PNAME,score,wave,diff,dur})}).catch(()=>{})}
 function fetchBoard(){if(PF)return Promise.resolve(null);return fetch(SB_URL+'/rest/v1/runs?select=name,score,wave,diff&order=score.desc&limit=100',{headers:_sbH}).then(r=>r.ok?r.json():null).catch(()=>null)}
 // ── CrazyGames SDK v3 (광고·게임플레이 이벤트 · 오프플랫폼은 목업 폴백) ──
-let CG=null,CG_READY=false
+let CG=null,CG_READY=false,requestPortalAd
 //@portal{
+// 응답이 끊겨도 시간을 근거로 보상을 확정하거나 전투를 재개하지 않는다.
+// 게임으로 돌아온 사용자가 대기를 직접 취소할 수 있게 한다.
+requestPortalAd=(ticket,kind,accept,cancel)=>{
+ let timer,panel,started=false
+ const clear=()=>{clearTimeout(timer);panel?.remove();panel=null}
+ ticket.close=clear
+ const offerReturn=()=>{
+  if(pendingAd!==ticket)return
+  panel=document.createElement('div')
+  panel.id='adRecovery'
+  panel.setAttribute('role','dialog')
+  panel.setAttribute('aria-labelledby','adRecoveryTitle')
+  panel.className='adplay on'
+  const title=document.createElement('strong')
+  title.id='adRecoveryTitle'
+  title.textContent='Waiting for the ad service'
+  const leave=document.createElement('button')
+  leave.type='button'
+  leave.textContent=kind==='rewarded'?'Return without reward':'Continue flight'
+  leave.onclick=()=>{
+   if(!panel||pendingAd!==ticket)return
+   cancel()
+   if(ST==='over'&&!document.hidden&&!GLG.lost)$(ticket.button).focus({preventScroll:true})
+  }
+  panel.append(title,leave)
+  $('ui').append(panel)
+  if(!document.hidden&&document.hasFocus())leave.focus({preventScroll:true})
+ }
+ timer=setTimeout(offerReturn,15000)
+ CG.ad.requestAd(kind,{adStarted:()=>{
+  if(pendingAd!==ticket||started)return
+  started=true;clear();AU.muted=true
+  timer=setTimeout(offerReturn,180000)
+ },adFinished:accept,adError:cancel})
+}
 ;(async()=>{try{
   for(let i=0;i<50&&!(window.CrazyGames&&window.CrazyGames.SDK);i++)await new Promise(r=>setTimeout(r,100))
   if(window.CrazyGames&&window.CrazyGames.SDK){CG=window.CrazyGames.SDK
@@ -5855,7 +5897,7 @@ document.addEventListener('keydown',e=>{
 function requestAd(button,then){
  const from=ST,screen=$(from)
  if(pendingAd||!(from==='over'||from==='reward'))return
- const ticket=pendingAd={from}
+ const ticket=pendingAd={from,button}
  const rewarded=button!=='retryBtn'
  const kind=rewarded?'rewarded':'midgame'
  const label=$(button).querySelector('small')
@@ -5865,7 +5907,7 @@ function requestAd(button,then){
  screen.inert=true
  const finish=ok=>{
   if(pendingAd!==ticket)return
-  pendingAd=null;screen.inert=!!GLG.lost&&from==='reward'
+  ticket.close?.();pendingAd=null;screen.inert=!!GLG.lost&&from==='reward'
   if(!PF)AU.muted=false
   if(ST!==from)return
   if(ok||!rewarded){
@@ -5892,7 +5934,7 @@ function requestAd(button,then){
  try{
   if(PF){if(rewarded)PF.rewarded(accept,cancel);else PF.midgame(accept);return}
   if(cgOn()){
-   CG.ad.requestAd(kind,{adStarted:()=>{if(pendingAd===ticket)AU.muted=true},adFinished:accept,adError:cancel})
+   requestPortalAd(ticket,kind,accept,cancel)
    return
   }
   if(rewarded)mockAd(()=>{ST=from;accept()})

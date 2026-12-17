@@ -6,7 +6,8 @@ const base='http://127.0.0.1:3030/slice/'
 const browser=await webkit.launch()
 const recovery=process.argv.includes('--return')
 const scoring=process.argv.includes('--score')
-const rewards=scoring||recovery||process.argv.includes('--rewards')||process.argv.includes('--settle')
+const missing=process.argv.includes('--missing-ad')
+const rewards=missing||scoring||recovery||process.argv.includes('--rewards')||process.argv.includes('--settle')
 const previous=process.argv.slice(2).find(arg=>!arg.startsWith('--'))
 // 같은 위치의 드론을 놓쳤을 때 포착 시간과 실제 사인, 출격 유예를 대조한다.
 async function breach(width,height,ram=false,side=0){
@@ -133,6 +134,57 @@ async function breach(width,height,ram=false,side=0){
     const active=rows.filter(f=>f.count)
     console.log(width,active[0],active.at(-1),rows.at(-1),info)
     if(shots&&!side)await page.screenshot({path:shots+'/'+width+'-result-'+ram+'.png'})
+    if(missing){
+      // 게임 화면의 버튼을 누른 뒤 SDK가 시작·종료를 보내지 않는 경우를 재현한다.
+      const start=await page.evaluate(()=>{
+        const later=window.setTimeout.bind(window), clear=window.clearTimeout.bind(window)
+        const timers=new Map()
+        window.setTimeout=(fn,ms,...args)=>{
+          const id=later(fn,ms,...args)
+          if(ms===15000||ms===180000)timers.set(id,{ms,fn})
+          return id
+        }
+        window.clearTimeout=id=>{timers.delete(id);clear(id)}
+        window.elapseAd=ms=>{
+          for(const [id,timer] of [...timers])if(timer.ms===ms){clearTimeout(id);timer.fn()}
+        }
+        CrazyGames.SDK.ad.requestAd=(_,cb)=>ads.push(cb)
+        return __slice.state.metaSalv
+      })
+      assert(start>0)
+      const status=()=>page.evaluate(()=>[document.getElementById('over').inert,!!document.getElementById('adRecovery'),
+        __test.adMuted(),__slice.state.metaSalv,__slice.state.ST])
+      await page.tap('#salvAd')
+      await page.evaluate(()=>elapseAd(15000))
+      console.log(width,'시작 신호 누락',await status())
+      if(previous)return
+      assert.deepEqual(await status(),[true,true,false,start,'over'])
+      const back=page.locator('#adRecovery button')
+      if(shots)await page.screenshot({path:shots+'/'+width+'-recover.png'})
+      await back.tap()
+      await page.evaluate(()=>{ads[0].adStarted();ads[0].adFinished()})
+      assert.deepEqual(await status(),[false,false,false,start,'over'])
+      await page.tap('#reviveAd')
+      await page.evaluate(()=>{ads[1].adStarted();elapseAd(15000)})
+      assert.deepEqual(await status(),[true,false,true,start,'over'])
+      await page.evaluate(()=>elapseAd(180000))
+      assert.deepEqual(await status(),[true,true,true,start,'over'])
+      await back.tap()
+      await page.evaluate(()=>{ads[1].adFinished();ads[1].adError()})
+      assert.deepEqual(await status(),[false,false,false,start,'over'])
+      await page.tap('#salvAd')
+      await page.evaluate(()=>{elapseAd(15000);ads[2].adStarted()})
+      assert.deepEqual(await status(),[true,false,true,start,'over'])
+      await page.evaluate(()=>{ads[2].adFinished();ads[2].adFinished();elapseAd(180000)})
+      assert.deepEqual(await status(),[false,false,false,start*2,'over'])
+      await page.tap('#retryBtn')
+      await page.evaluate(()=>elapseAd(15000))
+      await page.locator('#adRecovery button').tap()
+      assert.equal((await status()).at(-1),'play')
+      assert.deepEqual(errors,[])
+      console.log(width,'광고 대기 취소, 늦은 시작·종료, 1회 지급, 재출격 통과')
+      return
+    }
     if(scoring){
       assert.equal(info.ST,'over')
       const report=await page.evaluate(quit=>{
