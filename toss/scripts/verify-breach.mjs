@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 const base='http://127.0.0.1:3030/slice/'
 const browser=await webkit.launch()
 const recovery=process.argv.includes('--return')
-const rewards=recovery||process.argv.includes('--rewards')
+const rewards=recovery||process.argv.includes('--rewards')||process.argv.includes('--settle')
 const previous=process.argv.slice(2).find(arg=>!arg.startsWith('--'))
 // 같은 위치의 드론을 놓쳤을 때 포착 시간과 실제 사인, 출격 유예를 대조한다.
 async function breach(width,height,ram=false,side=0){
@@ -63,6 +63,42 @@ async function breach(width,height,ram=false,side=0){
     })
     await page.goto(base+'?dev')
     await page.waitForFunction(()=>!!window.__test&&!!window.tick)
+    if(process.argv.includes('--settle')){
+      const hold=width===568?'reward':width===844?'levelup':'bonus'
+      const before=await page.evaluate(hold=>{
+        window.__norender=1
+        __test.setSalv(321)
+        document.querySelector('#playBtn').click()
+        __test.setT(61)
+        tick(time+=25)
+        __test.grab()
+        if(hold!=='levelup')document.querySelector('#cards .card').click()
+        if(hold==='bonus'){
+          document.querySelector('#rwAd').click()
+          ads.at(-1).adFinished()
+        }
+        const {ST,metaSalv,salvRun}=__slice.state
+        document.querySelector('#c').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext()
+        return {ST,metaSalv,salvRun}
+      },hold)
+      console.log(width,hold,before)
+      assert.equal(before.ST,hold==='reward'?'reward':'levelup')
+      assert(before.salvRun>0)
+      await page.waitForEvent('load',{timeout:9000})
+      await page.waitForFunction(()=>!!window.__test&&!!window.tick)
+      const after=await page.evaluate(()=>{
+        const {metaSalv,ST}=__slice.state
+        document.querySelector('#playBtn').click()
+        return {metaSalv,ST,restart:__slice.state.ST,earned:__slice.state.salvRun}
+      })
+      console.log(width,'복구 실패 후 정산',after)
+      assert.deepEqual(after,{metaSalv:before.metaSalv+before.salvRun,ST:'start',restart:'play',earned:0})
+      await page.reload()
+      await page.waitForFunction(()=>!!window.__slice)
+      assert.equal(await page.evaluate(()=>__slice.state.metaSalv),after.metaSalv)
+      assert.deepEqual(errors,[])
+      return
+    }
     await page.evaluate(([ram,side])=>{
       window.__norender=1
       window.seedRun(2061)
