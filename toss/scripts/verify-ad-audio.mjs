@@ -1,4 +1,5 @@
 // WebKit에서 광고가 게임 프레임을 멈춘 동안에도 최종 출력이 사라지는지 확인한다.
+import {readFileSync} from 'node:fs'
 import { webkit } from 'playwright'
 import { fileURLToPath } from 'node:url'
 import assert from 'node:assert/strict'
@@ -18,6 +19,11 @@ try{
   if(!url.href.startsWith(base))return r.abort()
   const name=url.pathname.slice('/slice/'.length)||'index.html'
   if(!/^[\w-]+\.\w+$/.test(name))return r.abort()
+  // 시험용 사본에서만 레이저와 보스 광선의 음악 합산 전 출력을 직접 측정한다.
+  if(name==='index.html'){
+   const html=readFileSync(new URL('../../slice/index.html',import.meta.url),'utf8')
+   return r.fulfill({contentType:'text/html',body:html.replace('if(DEV)window.__test={','if(DEV)window.__test={audio:AU,')})
+  }
   return r.fulfill({path:fileURLToPath(new URL('../../slice/'+name,import.meta.url)),
     ...name.endsWith('.html')?{contentType:'text/html'}:{}})
  })
@@ -63,6 +69,25 @@ try{
   __test.spawn('warden',0);step()
   const boss=track(),live=await level()
   const original=[...tracks][0]?.buffer
+  const audio=__test.audio
+  const beams=audio.ac.createAnalyser()
+  audio.lzG.connect(beams);audio.bmG.connect(beams)
+  const peak=()=>{
+   const data=new Float32Array(beams.fftSize)
+   beams.getFloatTimeDomainData(data)
+   return Math.max(...data.map(Math.abs))
+  }
+  audio.laser();audio.beam(2);step()
+  await new Promise(r=>setTimeout(r,110))
+  const firing=peak()
+  window.dispatchEvent(new Event('blur'))
+  await level() // 앱 전환 시 화면 프레임이 멈춘 상태
+  const interrupted=peak()
+  document.querySelector('#resumeBtn').click()
+  step()
+  await level()
+  const remaining=peak()
+  audio.lzG.disconnect(beams);audio.bmG.disconnect(beams)
   settings({muteAudio:true})
   const paused=await level()
   settings({muteAudio:false});step()
@@ -81,13 +106,13 @@ try{
   // 이전 트랙을 1.2초간 감쇠한 뒤에는 부활한 보스의 반복 음원만 남아야 한다.
   await new Promise(resolve=>setTimeout(resolve,900))
   const restored=tracks.size===1&&[...tracks][0].buffer===original
-  return {restored,boss,live,paused,over,menu,adLevel,cancelled,afterCancel,revived,muted,resumed,hp:__test.hp()}
+  return {firing,interrupted,remaining,restored,boss,live,paused,over,menu,adLevel,cancelled,afterCancel,revived,muted,resumed,hp:__test.hp()}
  })
  console.log(result)
  assert.deepEqual(errors,[])
  assert.deepEqual([result.boss,result.over,result.cancelled,result.revived],['boss','menu','menu','boss'])
  assert.ok(result.hp>0)
  assert.ok(result.restored)
- for(const k of ['live','menu','afterCancel','resumed'])assert.ok(result[k]>.001,k)
- for(const k of ['paused','adLevel','muted'])assert.ok(result[k]<.0001,k)
+ for(const k of ['firing','live','menu','afterCancel','resumed'])assert.ok(result[k]>.001,k)
+ for(const k of ['interrupted','remaining','paused','adLevel','muted'])assert.ok(result[k]<.0001,k)
 }finally{await browser.close()}

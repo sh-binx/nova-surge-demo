@@ -4165,6 +4165,15 @@ const AU={ac:null,_adMute:false,_platformMute:false,musOff:false,sfxOff:false, /
   this.tone(208*rate,.134,'sine',.036,62,0,pan)
  },
  rail(x){const p=this._px(x);if(!this._on())return;if(this._s('rail',1,this._r(.03),p))return;this.tone(240,.2,'sawtooth',.055,70,0,p,2400);this.noise(.14,.05,0,3200,'bandpass',1,700,p);this.tone(1500,.09,'sine',.03,420,0,p)},
+ // 창 전환·그래픽 중단 뒤에는 다음 프레임이 오지 않을 수 있다.
+ _stopBeams(){
+  this._lz=this._bm=0
+  this._lzOn=this._bmOn=false
+  if(!this.ac)return
+  const t=this.ac.currentTime
+  this.lzG.gain.setTargetAtTime(0,t,.012)
+  this.bmG.gain.setTargetAtTime(0,t,.012)
+ },
  laser(){this._lz=this.ac?this.ac.currentTime+.22:0},
  beam(x){
   if(!this.ac)return
@@ -7448,7 +7457,7 @@ function showFlightHold(){
 }
 function pauseGame(){
  if(ST!=='play')return
- resetInput();holdEffects();ST='pause';showFlightHold();$('pause').classList.remove('off')
+ resetInput();holdEffects();ST='pause';AU._stopBeams();showFlightHold();$('pause').classList.remove('off')
  if(!document.hidden)$('resumeBtn').focus({preventScroll:true})
  cgEvt('gameplayStop')
 }
