@@ -6,6 +6,17 @@ import {fileURLToPath} from 'node:url'
 const root=new URL('../../slice/',import.meta.url)
 const base='http://127.0.0.1:3030/slice/'
 const html=readFileSync(new URL('index.html',root),'utf8').replace('if(DEV)window.__test={',`
+if(DEV)window.interruptFlight=action=>{
+ if(action==='advance')tick(time+=25)
+ if(action==='pause')pauseGame()
+ if(action==='supply'){S.nextOfferAt=Infinity;grabCrate()}
+ if(action==='level')gainXP(S.xpNext)
+ if(action==='resume'){
+  if(ST==='pause')resumeGame()
+  else document.querySelector('#modal .card').click()
+ }
+ return [ST,player.position.x,tx,steeringPointer,keyMove.r]
+}
 if(DEV)window.contactRun=order=>{
  const audio={block:0,hurt:0}
  for(const key of Object.keys(audio)){
@@ -64,8 +75,8 @@ if(DEV)window.contactRun=order=>{
 if(DEV)window.__test={`)
 const browser=await webkit.launch()
 try{
- const results=[],errors=[]
- for(const order of ['evo','surge','queue-block','queue-surge']){
+ const results=[],errors=[],steering=[]
+ for(const order of ['level','pause','supply','evo','surge','queue-block','queue-surge']){
   const page=await browser.newPage({viewport:{width:844,height:390},isMobile:true,hasTouch:true})
   page.on('pageerror',e=>errors.push(e.message))
   await page.route('**/*',r=>{
@@ -83,8 +94,32 @@ try{
   })
   await page.goto(base+'?dev')
   await page.click('#playBtn')
-  results.push(await page.evaluate(order=>contactRun(order),order))
+  if(['level','pause','supply'].includes(order)){
+   const input=key=>page.evaluate(k=>interruptFlight(k),key)
+   await input('advance')
+   await page.mouse.move(670,200)
+   await page.mouse.down()
+   await page.keyboard.down('ArrowRight')
+   const before=await input('advance')
+   const held=await input(order)
+   await page.mouse.move(200,200)
+   await page.mouse.up()
+   await page.keyboard.up('ArrowRight')
+   await input('resume')
+   const after=await input('advance')
+   await page.mouse.click(190,200)
+   const fresh=await input('advance')
+   steering.push({order,before,held,after,fresh})
+  }else results.push(await page.evaluate(order=>contactRun(order),order))
   await page.close()
+ }
+ console.log(JSON.stringify(steering))
+ for(const {order,before,held,after,fresh} of steering){
+  assert(before[3]!==null&&before[4]&&before[2]>before[1])
+  assert.equal(held[0],order==='pause'?'pause':'levelup')
+  assert.deepEqual(held.slice(2),[before[1],null,false])
+  assert.deepEqual(after,['play',before[1],before[1],null,false])
+  assert(fresh[1]<after[1]&&fresh[2]<after[2])
  }
  console.log(JSON.stringify(results))
  assert.deepEqual(errors,[])

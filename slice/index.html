@@ -6034,7 +6034,11 @@ const SURGE_MS=2400
 function freezeThrough(until){S.freezeUntil=Math.max(S.freezeUntil,until)}
 let lastCharge=-1,lastCue='',heldAt=null
 // 성장 선택·보급 제안·일시정지 중에는 남은 효과 시간을 보존한다. 다시 뽑아도 한 번만 멈춘다.
-function holdEffects(){if(heldAt===null)heldAt=performance.now()}
+function holdEffects(){
+ // 카드나 보급 화면에서 놓은 손가락이 복귀 후 기체를 옛 목표로 끌지 않게 한다.
+ resetInput()
+ if(heldAt===null)heldAt=performance.now()
+}
 function resumeEffects(){
  if(heldAt===null)return
  const delta=Math.max(0,performance.now()-heldAt)
@@ -6145,7 +6149,13 @@ function endSteering(e){
 cv.addEventListener('pointerup',endSteering);cv.addEventListener('pointercancel',endSteering);cv.addEventListener('lostpointercapture',endSteering)
 // 키보드 조작(데스크톱) — ←→ / A·D 좌우 이동 + Space 서지
 const keyMove={l:false,r:false}
-function resetInput(){keyMove.l=false;keyMove.r=false;steeringPointer=null}
+function resetInput(){
+ keyMove.l=false;keyMove.r=false
+ const id=steeringPointer
+ steeringPointer=null
+ tx=player.position.x
+ if(id!==null&&cv.hasPointerCapture(id))cv.releasePointerCapture(id)
+}
 function suspendPlay(){
  resetInput()
  if(ST==='play')pauseGame()
@@ -7526,7 +7536,7 @@ function showFlightHold(){
 }
 function pauseGame(){
  if(ST!=='play')return
- resetInput();holdEffects();ST='pause';AU._stopBeams();showFlightHold();$('pause').classList.remove('off')
+ holdEffects();ST='pause';AU._stopBeams();showFlightHold();$('pause').classList.remove('off')
  if(!document.hidden)$('resumeBtn').focus({preventScroll:true})
  cgEvt('gameplayStop')
 }
