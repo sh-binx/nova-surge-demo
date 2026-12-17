@@ -41,11 +41,19 @@ async function check(width,height,ms,aligned,kind){
       // 1단계는 초당 3.1라디안이다. 3/4바퀴 뒤 칼끝에서 탄과 만나도록 기다린다.
       if(aligned)for(let i=0;i<Math.round(1520/ms);i++)window.tick(window.time+=ms)
       const hp=t.hp(),shield=t.flight().shield
+      if(kind==='slow'){
+        t.setSurge(100)
+        document.getElementById('sbtn').dispatchEvent(new PointerEvent('pointerdown'))
+        window.time+=90
+      }
+      if(kind==='cap')t.setSurge(99)
+      const before=t.surgeState()
       t.passAt(0,kind)
       window.tick(window.time+=ms)
       const caught=t.ebCount()===0
+      const gain=t.surgeState().charge-before.charge
       for(let i=0;i<Math.ceil(400/ms);i++)window.tick(window.time+=ms)
-      return {caught,blocks:__slice.state.parries||0,hurt:hp-t.hp(),shield:shield-t.flight().shield,grazes:t.surgeState().grazes}
+      return {caught,gain,slow:before.ms>0,cue:document.getElementById('surgeCue').textContent,blocks:__slice.state.parries||0,hurt:hp-t.hp(),shield:shield-t.flight().shield,grazes:t.surgeState().grazes}
     },[ms,aligned,kind])
     console.log(width,ms,aligned,kind,result)
     if(aligned&&!kind&&process.env.NOVA_SHOTS)await page.screenshot({path:process.env.NOVA_SHOTS+'/'+width+'-orbit.png'})
@@ -53,6 +61,9 @@ async function check(width,height,ms,aligned,kind){
     const blocked=aligned&&!previous&&kind!=='wall'
     assert.equal(result.caught,blocked)
     assert.equal(result.blocks,Number(blocked))
+    assert.equal(result.slow,kind==='slow')
+    assert.equal(result.gain,blocked&&kind!=='slow'?kind==='cap'?1:3:0)
+    if(blocked&&!kind)assert.match(result.cue,/PARRY \+3%/)
     assert.equal(result.hurt>0,!blocked)
     assert.equal(result.shield,0)
     assert.equal(result.grazes,0)
@@ -60,6 +71,6 @@ async function check(width,height,ms,aligned,kind){
 }
 try{
   for(const layout of [[568,320,50],[844,390,25],[390,844,17]])
-    for(const [aligned,kind] of [[true,null],[false,null],...previous?[]:[[true,'wall'],[true,'curve']]])
+    for(const [aligned,kind] of [[true,null],[false,null],...previous?[]:[[true,'wall'],[true,'curve'],[true,'slow'],[true,'cap']]])
       await check(...layout,aligned,kind)
 }finally{await browser.close()}

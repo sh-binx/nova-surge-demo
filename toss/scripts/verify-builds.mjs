@@ -68,7 +68,7 @@ async function fly(seed,policy,html){
         else window.tick(window.time+=40)
       }
       const {wave,ST,t,sectorCleared,elitesKilled,kills,leaks,salvRun,plvs}=window.__slice.state
-      const {evos,hurts,leaks:breaches}=window.__metrics()
+      const {evos,hurts,leaks:breaches,surges}=window.__metrics()
       const damage={}
       for(const h of [...hurts,...breaches]){
         const log=damage[h.w]??={}
@@ -76,7 +76,9 @@ async function fly(seed,policy,html){
         log[key]=(log[key]||0)+h.d
       }
       const fatal=ST==='over'&&!sectorCleared?window.__slice.state.lastDmg:null
-      return {seed,policy,wave,ST,t,sectorCleared,encounters,damage,fatal,elitesKilled,kills,leaks,salvRun,pulse:plvs.pulse,
+      // 마지막 충돌의 실제 적 종류를 확인한다. 보스 등장 중에도 일반 적이 충돌할 수 있다.
+      const contacts=hurts.filter(h=>h.cause==='ram').map(h=>({wave:h.w,t:h.t,enemy:h.enemy??null,damage:h.d}))
+      return {seed,policy,wave,ST,t,sectorCleared,encounters,damage,fatal,contacts,surges:surges.length,elitesKilled,kills,leaks,salvRun,pulse:plvs.pulse,
         parries:window.__slice.state.parries??null,hits:hurts.length,evos:evos.map(e=>e.k),picks}
     },{seed,policy,sector})
     assert.deepEqual(errors,[])

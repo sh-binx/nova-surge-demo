@@ -5574,7 +5574,7 @@ function holdEffects(){if(heldAt===null)heldAt=performance.now()}
 function resumeEffects(){
  if(heldAt===null)return
  const delta=Math.max(0,performance.now()-heldAt)
- for(const key of ['surgeUntil','invUntil','abUntil','resoUntil','magUntil','blinkUntil','grazeUntil','freezeUntil']){
+ for(const key of ['surgeUntil','invUntil','abUntil','resoUntil','magUntil','blinkUntil','grazeUntil','cutUntil','freezeUntil']){
   if(S[key]>heldAt)S[key]+=delta
  }
  heldAt=null
@@ -5590,7 +5590,8 @@ function showSurgeCue(charge){
  const left=Math.ceil((S.surgeUntil-now)/100)
  const cue=charge===100?T(touchSurge?'Tap to surge':'Space / click')
   :left>0?T('Slow time')+' '+T((left/10).toFixed(1)+'s')
-  :now<S.grazeUntil?T('GRAZE')+' +'+S.grazeGain+'%':''
+  :now<S.grazeUntil?T('GRAZE')+' +'+S.grazeGain+'%'
+  :now<S.cutUntil?T('PARRY')+' +'+S.cutGain+'%':''
  if(cue!==lastCue){lastCue=cue;surgeCue.textContent=cue}
 }
 // 일반 웨이브에만 적용한다. 보스전 시간 정지 중에는 수당을 반복 획득할 수 없다.
@@ -5738,7 +5739,7 @@ const UPG=[
  {id:'w_spread',wpn:'spread',ic:SVG.arc,nm:'SPREAD +1',ds:'Wide fan · LV5 arc+ · LV10 rear shots',ap:()=>wlvUp('spread')},
  {id:'w_laser',wpn:'laser',ic:SVG.lance,nm:'LASER +1',ds:'Focus beam · LV5 wide · LV10 split',ap:()=>wlvUp('laser')},
  {id:'w_rail',wpn:'rail',ic:SVG.rail,nm:'RAIL +1',ds:'Pierce lance · LV5 heavy · LV10 chain',ap:()=>wlvUp('rail')},
- {id:'orbit',supp:1,ic:SVG.cyc,nm:'ORBIT',ds:'Orbit blades · cut foes and shots',max:3,ap:()=>{W.orbit=Math.min(3,W.orbit+1);syncOrbs()}},
+ {id:'orbit',supp:1,ic:SVG.cyc,nm:'ORBIT',ds:'Cut foes · parry shots for +3%',max:3,ap:()=>{W.orbit=Math.min(3,W.orbit+1);syncOrbs()}},
  {id:'homing',supp:1,ic:SVG.seek,nm:'HOMING',ds:'Intercept drones · split targets',max:3,ap:()=>{W.homing=Math.min(3,W.homing+1)}},
  {id:'rapid',ic:SVG.rapid,nm:'RAPID FIRE',ds:'Fire rate +25%',max:5,ap:()=>{ULV.rapid++;S.fireRate=Math.max(.06,S.fireRate*.8)}},
  {id:'power',ic:SVG.power,nm:'OVERCHARGE',ds:'Damage +1 (flat)',max:6,ap:()=>{ULV.power++;S.dmg++}},
@@ -6120,14 +6121,14 @@ function die(){if(S.phoenix===1&&ST==='play'){S.phoenix=2;S.hp=Math.round(S.maxh
 let hpPulseT=null
 function hpPulse(){const r=$('hpRow');r.classList.remove('hit');void r.offsetWidth;r.classList.add('hit');clearTimeout(hpPulseT);hpPulseT=setTimeout(()=>r.classList.remove('hit'),340)}
 const mercy=()=>S.wave<=2?.7:S.wave<=5?.85:(S.elite&&S.elitesKilled<2)?.85:1 // 첫 판 이탈 방지: 초반 웨이브와 처음 두 보스전은 받는 피해를 줄인다
-function hurt(dmg,iframes,side=0,cause='shot'){const now=performance.now();dmg=Math.max(1,Math.round(dmg*mercy()))
+function hurt(dmg,iframes,side=0,cause='shot',enemy){const now=performance.now();dmg=Math.max(1,Math.round(dmg*mercy()))
  if(now<S.invUntil||ST!=='play')return
  if(S.barrier>0){S.barrier--;S.barT=0;S.invUntil=now+700 // 방어막: 피격 1회 무효
   ring(player.position.x,player.position.z,0xb9a8ff,3,.35);pop(player.position.x,player.position.z,0xb9a8ff,5,.3)
   num(player.position.x,player.position.z-1.2,'BLOCK','#cdbfff',14);AU.block();buzz(25);return}
  S.invUntil=now+(iframes||950);S.blinkUntil=S.invUntil // 깜박임은 피격 무적 표시 전용
  if(S.bounty){S.bounty=null;banner('Cargo lost','#ff725f','',true)}
- S.hp-=dmg;S.combo=0;S.chainLeft=0;S.chainUntil=0;S.impactUntil=S.t+.34;MET.hurts.push({t:S.t,d:dmg,w:S.wave,cause});hpPulse();S.lastDmg=cause
+ S.hp-=dmg;S.combo=0;S.chainLeft=0;S.chainUntil=0;S.impactUntil=S.t+.34;MET.hurts.push({t:S.t,d:dmg,w:S.wave,cause,enemy});hpPulse();S.lastDmg=cause
  FLASH.r=1;S.shake=Math.min(S.shake+9,12);S.freezeUntil=now+75
  num(player.position.x+(player.position.x>0?-1:1)*2.85,PZ-.4,'−'+dmg,'#ff917b',18)
  pop(player.position.x,player.position.z,0xff5d6c,4.2,.3);ring(player.position.x,player.position.z,0xff8b98,2.6,.3)
@@ -6151,7 +6152,7 @@ function leak(f){ // 통과 페널티 — 주차 봉쇄 + 버스트 즉사 방�
 /* ============ 서지 ============ */
 function fireSurge(){if(ST!=='play'||S.surge<100)return
  const now=performance.now()
- S.surge=0;S.grazeUntil=0;S.surgeFired++;MET.surges.push(S.t);for(const o of foes)o.novaHit=0
+ S.surge=0;S.grazeUntil=S.cutUntil=0;S.surgeFired++;MET.surges.push(S.t);for(const o of foes)o.novaHit=0
  if(ULV.amp)S.hp=Math.min(S.maxhp,S.hp+5*ULV.amp)
  if(S.shipK==='A')S.abUntil=now+SURGE_MS+4000 // 애프터버너: 서지가 끝난 뒤 4초
  if(S.shipK==='C')S.barrier=Math.max(S.barrier,1) // 공허 방벽
@@ -6418,6 +6419,14 @@ function frame(now){if(!window.__manual)requestAnimationFrame(frame)
    // 회전하는 날과 탄의 상대 궤적. 이미 기체에 닿은 탄, 관문 장벽과 광선은 막지 않는다.
    if(orbs.length&&!b.wall&&prevX*prevX+prevZ*prevZ>.36&&near2<14&&
       parryShot(prevX,prevZ,dx,dz,px0,now)){
+    // 스침의 절반만 지급한다. 이미 스친 탄이나 시간 감속 중에는 추가 충전하지 않는다.
+    if(!b.grazed&&!slow){
+     const gain=chargeSurge(3)
+     if(gain>0){
+      S.cutGain=(now<S.cutUntil-750?S.cutGain:0)+gain
+      S.cutUntil=now+1000
+     }
+    }
     ebPool.put(b.m);ebullets.splice(i,1);continue
    }
    if(near2<.6*.6){hurt(Math.round((b.dmg||9)*zdm(S.zone||0)*(S.diffDmg||1)),500,nearX,b.ax?'curve':b.wall?'wall':'shot');ebPool.put(b.m);ebullets.splice(i,1);continue} // 존 배율
@@ -6771,7 +6780,7 @@ function frame(now){if(!window.__manual)requestAnimationFrame(frame)
       ebullets.push({m:b,vx:dx/l*6.2,vz:dz/l*6.2,ax:(Math.random()<.5?-1:1)*4.2,grazed:false})}}} // 측가속 = 커브탄
    if(f.flashOn&&now>f.flashUntil){f.flashOn=false;setFlash(m,false)}
    const pdx=m.position.x-player.position.x,pdz=m.position.z-player.position.z
-   if(Math.hypot(pdx,pdz)<f.r+.55){hurt(Math.round(FOE[f.type].dmg*zdm(S.zone||0)*(S.diffDmg||1)),undefined,pdx,'ram') // 존 배율 — 후반 접촉이 실제로 아픔
+   if(Math.hypot(pdx,pdz)<f.r+.55){hurt(Math.round(FOE[f.type].dmg*zdm(S.zone||0)*(S.diffDmg||1)),undefined,pdx,'ram',f.type) // 존 배율 — 후반 접촉이 실제로 아픔
     if(f.type!=='big'&&f.type!=='bomber'&&f.type!=='shielded'&&!f.boss){burst(m.position.x,m.position.z,0xff8fc4,6);releaseFoe(f);continue}}
    if(!f.boss&&m.position.z>PZ-2.5)S.lineDanger=1 // 방어선 접근 경고
    if(!f.boss&&m.position.z>PZ+3){leak(f);releaseFoe(f);continue}
@@ -6929,7 +6938,7 @@ function reset(){
  Object.assign(S,{hp:100,maxhp:100,lvl:1,xp:0,xpNext:10,kills:0,t:0,waveTime:0,wave:1,
   primary:'pulse',plvs:{pulse:1,spread:1,laser:1,rail:1},beamTick:0, // 무기별 개별 레벨 리셋
   streams:1,fireRate:.18,dmg:1,speed:1,magnet:3.4,fireT:0,seekT:0,lanceT:0,orbA:0,parries:0,bladeSoundAt:0,
-  surge:0,surgeFired:0,surgeUntil:0,surgeFx:0,grazeGain:0,grazeUntil:0,grazes:0,blinkUntil:0,novaT:-1,invUntil:0,leakIf:0,leakToast:0,lullUntil:0,zone:0,
+  surge:0,surgeFired:0,surgeUntil:0,surgeFx:0,grazeGain:0,grazeUntil:0,cutGain:0,cutUntil:0,grazes:0,blinkUntil:0,novaT:-1,invUntil:0,leakIf:0,leakToast:0,lullUntil:0,zone:0,
   combo:0,chainLeft:0,chainWindow:1.5,comboMax:0,bounty:null,bonusPaid:0,kick:0,chainPay:0,chainUntil:0,impactUntil:0,relay:null,route:null,xpStep:0,xpAt:0,
   nextReward:20,revived:false,shake:0,freezeUntil:0,hsCd:0,crateBonusPending:false,
   spDrone:0,spChaff:6,spLancer:25,spSting:30,spBig:50,stAlive:0,bigAlive:0,spWeaver:0,spSplitter:0,spShield:0,spBomber:0,
