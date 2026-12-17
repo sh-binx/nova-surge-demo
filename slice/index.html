@@ -5603,12 +5603,47 @@ let CG=null,CG_READY=false
 const cgEnv=()=>{try{return CG&&CG.environment}catch(e){return null}}
 const cgOn=()=>{try{return CG_READY&&CG&&CG.ad&&cgEnv()!=='disabled'}catch(e){return false}} // 화이트리스트 → 블랙리스트: QA 프리뷰 iframe이 'crazygames'로 안 잡혀 광고가 목업으로 새던 버그 수리(SDK 준비됐고 명시적 disabled가 아니면 항상 SDK 광고)
 function cgEvt(fn){try{if(CG_READY&&CG&&CG.game&&CG.game[fn])CG.game[fn]()}catch(e){}}
-function cgMidgame(then){if(PF){PF.midgame(then);return} // 앱인토스: 사전 고지 + 전면형(쿨다운·사전 로드 게이트)
- const fin=()=>{AU.muted=false;then()} // 광고 중 음소거(CG QA 요건) → 종료 시 복원
- if(cgOn()){try{CG.ad.requestAd('midgame',{adStarted:()=>{AU.muted=true},adFinished:fin,adError:fin});return}catch(e){}}then()}
-function playAd(then,nope){if(PF){PF.rewarded(then,nope||(()=>{}));return} // 앱인토스: userEarnedReward 에서만 then(보상), 실패·중도 종료는 nope
- const fin=()=>{AU.muted=false;then()} // 리워디드 → SDK(음소거 배선), 없으면 목업
- if(cgOn()){try{CG.ad.requestAd('rewarded',{adStarted:()=>{AU.muted=true},adFinished:fin,adError:fin});return}catch(e){}}mockAd(then)}
+// 한 화면에서 한 번만 요청한다. 늦게 도착하는 시작·종료 이벤트도 같은 요청에서만 받는다.
+let pendingAd=null
+function requestAd(button,then){
+ const from=ST,screen=$(from)
+ if(pendingAd||!(from==='over'||from==='reward'))return
+ const ticket=pendingAd={}
+ const rewarded=button!=='retryBtn'
+ const kind=rewarded?'rewarded':'midgame'
+ const label=$(button).querySelector('small')
+ if(label?.dataset.original){
+  label.textContent=label.dataset.original;delete label.dataset.original
+ }
+ screen.inert=true
+ const finish=ok=>{
+  if(pendingAd!==ticket)return
+  pendingAd=null;screen.inert=false
+  if(!PF)AU.muted=false
+  if(ST!==from)return
+  if(ok||!rewarded)then()
+  else if(!PF&&label){
+   // 보급 화면은 일반 토스트를 가린다. 해당 버튼 안에서 바로 재시도를 안내한다.
+   label.dataset.original=label.textContent
+   label.setAttribute('aria-live','polite')
+   label.textContent='Unavailable · Try again'
+   clearTimeout(label.retryTimer)
+   label.retryTimer=setTimeout(()=>{
+    if(label.dataset.original){label.textContent=label.dataset.original;delete label.dataset.original}
+   },3000)
+  }
+ }
+ const accept=()=>finish(true),cancel=()=>finish(false)
+ try{
+  if(PF){if(rewarded)PF.rewarded(accept,cancel);else PF.midgame(accept);return}
+  if(cgOn()){
+   CG.ad.requestAd(kind,{adStarted:()=>{if(pendingAd===ticket)AU.muted=true},adFinished:accept,adError:cancel})
+   return
+  }
+  if(rewarded)mockAd(()=>{ST=from;accept()})
+  else accept()
+ }catch(error){if(pendingAd!==ticket)throw error;cancel()}
+}
 
 /* ============ 함대(행어) ============ */
 const SHIPS={
@@ -5702,7 +5737,7 @@ function holdEffects(){if(heldAt===null)heldAt=performance.now()}
 function resumeEffects(){
  if(heldAt===null)return
  const delta=Math.max(0,performance.now()-heldAt)
- for(const key of ['surgeUntil','invUntil','abUntil','resoUntil','magUntil','blinkUntil','grazeUntil','cutUntil','freezeUntil']){
+ for(const key of ['surgeUntil','invUntil','leakIf','abUntil','resoUntil','magUntil','blinkUntil','grazeUntil','cutUntil','freezeUntil']){
   if(S[key]>heldAt)S[key]+=delta
  }
  heldAt=null
@@ -6019,15 +6054,22 @@ function mockAd(then){ST='adplay';const el=$('adplay');el.classList.add('on');le
  const iv=setInterval(()=>{n--
   if(n<=0){clearInterval(iv);el.classList.remove('on');AU.muted=false;then()}
   else $('adTxt').textContent='AD · '+n},700)}
-$('rwAd').onclick=()=>playAd(()=>{grantBonus();AU.pick();closeReward()}) // 광고 → 보너스 픽 1 추가
-$('rwCont').onclick=()=>{closeReward()} // No thanks → 닫기(기본 픽은 이미 지급됨)
-$('reviveAd').onclick=()=>{if(S.revived)return;playAd(()=>{S.revived=true;S.hp=S.maxhp
- S.invUntil=performance.now()+2000;AU.revive();$('over').classList.add('off');ST='play';cgEvt('gameplayStart');maybeOffer()})}
-$('salvAd').onclick=()=>{if(S.adSalvUsed)return;playAd(()=>{S.adSalvUsed=true
- META.salv+=(S.lastEarned||0);saveMeta();AU.epic()
+$('rwAd').onclick=()=>{if(ST==='reward')requestAd('rwAd',()=>{grantBonus();AU.pick();closeReward()})}
+$('rwCont').onclick=()=>{if(ST==='reward'&&!pendingAd)closeReward()}
+$('reviveAd').onclick=()=>{if(ST!=='over'||S.revived)return;requestAd('reviveAd',()=>{
+ S.revived=true;S.hp=S.maxhp;S.lastDmg=null;resetInput()
+ clearTimeout(hpPulseT);$('hpRow').classList.remove('hit')
+ FLASH.r=0;S.freezeUntil=S.impactUntil=S.shake=S.lineFlash=0
+ S.invUntil=S.blinkUntil=S.leakIf=performance.now()+2000
+ AU.revive();$('over').classList.add('off');ST='play';cgEvt('gameplayStart');maybeOffer()})}
+$('salvAd').onclick=()=>{if(ST!=='over'||S.adSalvUsed||!S.lastEarned)return;requestAd('salvAd',()=>{
+ S.adSalvUsed=true;META.salv+=S.lastEarned;saveMeta();AU.epic()
  $('salvAd').style.display='none'
- $('overStats').innerHTML+='<br><span style="color:#b4ff39">Ad bonus ◆ +'+(S.lastEarned||0)+' — Balance ◆ '+META.salv+'</span>'
- ST='over'})}
+ const row=$('overStats').querySelector('.result-salvage')
+ row.querySelector('b').textContent='◆ +'+fmt(S.lastEarned*2)+' (×2)'
+ row.querySelector('strong').textContent='◆ '+fmt(META.salv)
+ $('hgBtn2').classList.toggle('can',META.salv>=400)
+ if(window.__hangarRefresh)window.__hangarRefresh()})}
 
 /* ============ 전투 ============ */
 function setPrimary(id){ // 온디맨드 전환: 무기 종류 교체 — 발사는 그 무기의 자기 레벨(강제 약화 없음: 교체는 항상 플레이어 선택)
@@ -6239,7 +6281,7 @@ function hitFX(f,dmg,now){flashImpact(f,now+70);AU.hit(f.m.position.x,f.boss)
   f.hitAt=now+320;f.hitTotal=0
  }}
 function die(){if(S.phoenix===1&&ST==='play'){S.phoenix=2;S.hp=Math.round(S.maxhp*.4);const n2=performance.now() // SECOND WIND: 한 판 1회 치명타 생존
-  S.invUntil=n2+2500;S.blinkUntil=S.invUntil;S.novaT=0;for(const o of foes)o.novaHit=0;FLASH.w=1;banner('✦ SECOND WIND','#ffcf4a','',true);AU.epic();buzz(80);renderLoadout();return}
+  S.invUntil=S.leakIf=n2+2500;S.blinkUntil=S.invUntil;S.novaT=0;for(const o of foes)o.novaHit=0;FLASH.w=1;banner('✦ SECOND WIND','#ffcf4a','',true);AU.epic();buzz(80);renderLoadout();return}
  S.hp=0;ST='over';resetInput();$('ui').classList.remove('playing');AU.death();cgEvt('gameplayStop') // CG 게임플레이 종료
  if(window.__beam)window.__beam.visible=false // 사망 시 빔 잔상 제거(레이저 장착 사망 시 게임오버 위에 빔이 남던 버그)
  if(window.__beam2)window.__beam2.visible=false
@@ -7141,7 +7183,7 @@ function openLB(){AU.unlock();if(PF){PF.openLeaderboard();return} // 앱인토�
 function closeLB(){$('lb').classList.add('off');$('over').classList.add('off');$('start').classList.remove('off');ST='start'}
 $('lbBtn').onclick=openLB;$('lbBtn2').onclick=openLB;$('lbBack').onclick=closeLB
 $('lbName').addEventListener('change',e=>{PNAME=(e.target.value.trim()||PNAME).slice(0,16);pSet('ns2_name',PNAME);e.target.value=PNAME})
-$('retryBtn').onclick=()=>cgMidgame(begin) // 재시작 시 미드게임 인터스티셜(있으면)
+$('retryBtn').onclick=()=>{if(ST==='over')requestAd('retryBtn',begin)} // 재시작 시 미드게임 인터스티셜(있으면)
 // ── 일시정지 ──
 function pauseGame(){if(ST!=='play')return;resetInput();holdEffects();ST='pause';$('pause').classList.remove('off');cgEvt('gameplayStop')}
 function resumeGame(){if(ST!=='pause')return;resumeEffects();$('pause').classList.add('off');ST='play';cgEvt('gameplayStart')}

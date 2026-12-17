@@ -4,7 +4,8 @@ import assert from 'node:assert/strict'
 
 const base='http://127.0.0.1:3030/slice/'
 const browser=await webkit.launch()
-const previous=process.argv[2]
+const rewards=process.argv.includes('--rewards')
+const previous=process.argv.slice(2).find(arg=>!arg.startsWith('--'))
 // 같은 위치의 드론을 놓쳤을 때 포착 시간과 실제 사인, 출격 유예를 대조한다.
 async function breach(width,height,ram=false,side=0){
   const page=await browser.newPage({viewport:{width,height},isMobile:true,hasTouch:true,reducedMotion:width===568?'reduce':'no-preference'})
@@ -52,6 +53,13 @@ async function breach(width,height,ram=false,side=0){
         return stroke.apply(this,args)
       }
     })
+    if(rewards)await page.addInitScript(()=>{
+      window.ads=[]
+      window.CrazyGames={SDK:{environment:'test',init:async()=>{},game:{},ad:{requestAd(kind,cb){
+        if(kind==='midgame'){cb.adFinished();return}
+        ads.push(cb);cb.adStarted()
+      }}}}
+    })
     await page.goto(base+'?dev')
     await page.waitForFunction(()=>!!window.__test&&!!window.tick)
     await page.evaluate(([ram,side])=>{
@@ -87,6 +95,70 @@ async function breach(width,height,ram=false,side=0){
     const active=rows.filter(f=>f.count)
     console.log(width,active[0],active.at(-1),rows.at(-1),info)
     if(shots&&!side)await page.screenshot({path:shots+'/'+width+'-result-'+ram+'.png'})
+    if(rewards){
+      assert.equal(info.ST,'over')
+      const result=await page.evaluate(()=>{
+        const click=id=>document.getElementById(id).click()
+        const state=()=>__slice.state
+        const balance=()=>state().metaSalv
+        const initial=balance()
+        click('salvAd');click('salvAd')
+        const requests=ads.length
+        ads[0].adError()
+        const cancelled=balance()
+        ads[0].adFinished()
+        const late=balance()
+        click('salvAd')
+        const payout=ads.at(-1)
+        payout.adFinished();payout.adFinished();payout.adStarted()
+        const paid=balance(),muted=__test.adMuted(),display=document.querySelector('.result-salvage strong').textContent
+        click('reviveAd');ads.at(-1).adError()
+        const failed=state().ST
+        click('reviveAd');ads.at(-1).adFinished()
+        const revive=ads.at(-1)
+        const before=state().leaks
+        const step=n=>{for(let i=0;i<n;i++)tick(time+=25)}
+        step(30)
+        __test.spawnAt('drone',5,12);step(10)
+        const protectedHp=state().hp,protectedLeaks=state().leaks-before
+        step(44)
+        __test.spawnAt('drone',-5,12);step(10)
+        const damage=protectedHp-state().hp
+        const total=paid+state().salvRun
+        __die()
+        const once=document.querySelector('#reviveAd').style.display
+        const settled=balance()
+        click('retryBtn');step(2)
+        __test.setHp(57)
+        revive.adFinished();payout.adFinished()
+        return {initial,requests,cancelled,late,paid,muted,display,failed,protectedHp,protectedLeaks,damage,total,settled,once,hp:state().hp,ST:state().ST,balance:balance()}
+      })
+      console.log(width,'보상과 부활',result)
+      if(!previous){
+        const r=result
+        assert(r.initial>0&&r.requests===1&&r.initial===r.cancelled&&r.initial===r.late)
+        assert(!r.muted&&r.paid===2*r.initial&&r.display==='◆ '+r.paid)
+        assert.equal(r.failed,'over')
+        assert(r.protectedHp===100&&!r.protectedLeaks&&r.damage>0)
+        assert(r.once==='none'&&r.settled===r.total&&r.hp===57&&r.ST==='play'&&r.balance===r.settled)
+      }
+      if(!previous){
+        await page.evaluate(()=>{
+          __test.setT(61);__test.grab();document.querySelector('#cards .card').click()
+        })
+        await page.tap('#rwAd',{timeout:3000})
+        await page.evaluate(()=>{ads.at(-1).adError();ads.at(-1).adFinished()})
+        assert.equal(await page.evaluate(()=>__slice.state.ST),'reward')
+        assert.match(await page.locator('#rwAd small').innerText(),/try again/i)
+        if(shots)await page.screenshot({path:shots+'/'+width+'-unavailable.png'})
+        await page.tap('#rwAd')
+        await page.evaluate(()=>{ads.at(-1).adFinished();ads.at(-1).adFinished()})
+        await page.locator('#cards .card').first().tap()
+        assert.equal(await page.evaluate(()=>__slice.state.ST),'play')
+      }
+      assert.deepEqual(errors,[])
+      return
+    }
     // 결과창에서 누른 키와 브라우저의 반복 입력이 다음 출격으로 넘어가면 안 된다.
     await page.keyboard.down('ArrowLeft')
     const paused=await page.locator('#pauseBtn').isVisible()
@@ -131,6 +203,6 @@ async function breach(width,height,ram=false,side=0){
 }
 try{
   for(const [w,h] of [[568,320],[844,390],[390,844]])await breach(w,h)
-  await breach(568,320,true)
-  for(const side of [-1,1])await breach(844,390,false,side)
+  if(!rewards)await breach(568,320,true)
+  if(!rewards)for(const side of [-1,1])await breach(844,390,false,side)
 }finally{await browser.close()}
