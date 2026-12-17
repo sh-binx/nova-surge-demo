@@ -1,9 +1,14 @@
-// WebKit에서 7웨이브를 건너뛰지 않고 진행한다. 화면·음향 품질과 사람 반응은 별도로 시험한다.
+// WebKit에서 처음부터 8웨이브 진입, --sector는 사망이나 첫 구역 완주까지 진행한다. 화면·음향 품질과 사람 반응은 별도로 시험한다.
 import { webkit } from 'playwright'
 import { fileURLToPath } from 'node:url'
 import assert from 'node:assert/strict'
 
 const base='http://127.0.0.1:3030/slice/'
+const sector=process.argv.includes('--sector')
+const chosen=process.argv.find(arg=>arg.startsWith('--seed='))
+const seeds=chosen?[Number(chosen.slice(7))]:Array.from({length:12},(_,i)=>2044+i)
+assert(seeds.every(seed=>Number.isInteger(seed)&&seed>0&&seed<2147483647))
+const compare=process.argv.slice(2).find(arg=>!arg.startsWith('--'))
 const browser=await webkit.launch()
 async function fly(seed,policy,html){
   const page=await browser.newPage({viewport:{width:844,height:390},hasTouch:true,isMobile:true})
@@ -32,15 +37,19 @@ async function fly(seed,policy,html){
     })
     await page.goto(base+'?dev')
     await page.waitForFunction(()=>!!window.__test&&!!window.tick)
-    const data=await page.evaluate(({seed,policy})=>{
+    const data=await page.evaluate(({seed,policy,sector})=>{
       window.__norender=1
       window.seedRun(seed)
       document.getElementById('playBtn').click()
       window.__ai(3)
-      const picks=[]
-      for(let n=0;n<6500;n++){
+      const picks=[],encounters=[]
+      for(let n=0;n<(sector?45000:6500);n++){
         const s=window.__slice.state
-        if(s.ST==='over'||s.wave>=8)break
+        if(s.ST==='over'||(sector?s.sectorCleared:s.wave>=8))break
+        if(sector&&s.elite!=null){
+          const f=window.__test.boss()
+          if(f&&encounters.at(-1)?.type!==f.type)encounters.push({type:f.type,w:s.wave,hp:s.hp,t:s.t,lvl:s.lvl})
+        }
         if(s.ST==='levelup'){
           const cards=[...document.querySelectorAll('#cards .card')]
           const primary=s.plvs.pulse>=6?['rapid','w_pulse']:['w_pulse','rapid']
@@ -53,30 +62,31 @@ async function fly(seed,policy,html){
         }else if(s.ST==='reward')document.getElementById('rwCont').click()
         else window.tick(window.time+=40)
       }
-      const {wave,ST,t,elitesKilled,kills,leaks,salvRun,plvs}=window.__slice.state
+      const {wave,ST,t,sectorCleared,elitesKilled,kills,leaks,salvRun,plvs}=window.__slice.state
       const {evos,hurts}=window.__metrics()
-      return {seed,policy,wave,ST,t,elitesKilled,kills,leaks,salvRun,pulse:plvs.pulse,
+      return {seed,policy,wave,ST,t,sectorCleared,encounters,elitesKilled,kills,leaks,salvRun,pulse:plvs.pulse,
         hits:hurts.length,evos:evos.map(e=>e.k),picks}
-    },{seed,policy})
+    },{seed,policy,sector})
     assert.deepEqual(errors,[])
-    assert(data.wave===8||data.ST==='over',JSON.stringify(data))
+    if(sector)console.log(JSON.stringify(data))
+    assert((sector?data.sectorCleared:data.wave===8)||data.ST==='over',JSON.stringify(data))
     return data
   }finally{await page.close()}
 }
 
 try{
-  for(const html of process.argv[2]?[process.argv[2],null]:[null]){
+  for(const html of compare?[compare,null]:[null]){
     for(const policy of ['evo','life']){
       const rows=[]
-      for(let seed=2044;seed<2056;seed++)rows.push(await fly(seed,policy,html))
+      for(const seed of seeds)rows.push(await fly(seed,policy,html))
       const median=k=>{
         const xs=rows.map(r=>r[k]).sort((a,b)=>a-b)
-        return (xs[5]+xs[6])/2
+        return (xs[Math.floor((xs.length-1)/2)]+xs[Math.floor(xs.length/2)])/2
       }
       console.log(JSON.stringify({version:html?'before':'current',policy,
-        wave8:rows.filter(r=>r.wave===8).length,boss:rows.filter(r=>r.elitesKilled).length,
+        cleared:rows.filter(r=>r.sectorCleared).length,wave8:rows.filter(r=>r.wave>=8).length,boss:rows.filter(r=>r.elitesKilled).length,
         pulse6:rows.filter(r=>r.pulse>=6).length,vulcan:rows.filter(r=>r.evos.includes('vulcan')).length,
-        median:Object.fromEntries(['t','kills','hits','leaks','salvRun'].map(k=>[k,median(k)]))}))
+        median:Object.fromEntries(['wave','elitesKilled','t','kills','hits','leaks','salvRun'].map(k=>[k,median(k)]))}))
     }
   }
 }finally{await browser.close()}

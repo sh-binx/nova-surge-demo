@@ -5272,6 +5272,39 @@ function bossSignals(f){
   }
  }
 }
+// 관성으로만 피하기 힘든 커브탄은 다음 0.85초만 표시한다. 방어선을 지난 탄에는 그리지 않는다.
+function curvePoint(b,t){
+ const p=b.m.position,k=S.diffEb||1
+ return {x:p.x+(b.vx+.5*b.ax*t)*t*k,z:p.z+b.vz*t*k}
+}
+function curveTime(b){
+ return !b.ax||b.vz<=0?0:Math.min(.85,(PZ-b.m.position.z)/(b.vz*(S.diffEb||1)))
+}
+function curveSignals(){
+ const c=fctx
+ for(const b of ebullets){
+  const span=curveTime(b)
+  if(span<=.12)continue
+  const p=b.m.position,from=toScr(p.x,0,p.z)
+  c.save();c.beginPath();c.moveTo(from.x,from.y)
+  let last=from,angle=0
+  for(let i=1;i<=8;i++){
+   const pos=curvePoint(b,span*i/8)
+   const q=toScr(pos.x,0,pos.z)
+   c.lineTo(q.x,q.y)
+   angle=Math.atan2(q.y-last.y,q.x-last.x)
+   last=q
+  }
+  c.globalAlpha=.85*Math.min(1,(span-.12)*4)
+  c.strokeStyle='#1d0c24';c.lineWidth=3.8;c.stroke()
+  c.setLineDash([4,3]);c.strokeStyle='#ffa579';c.lineWidth=1.5;c.stroke()
+  c.setLineDash([]);c.translate(last.x,last.y);c.rotate(angle)
+  c.beginPath();c.moveTo(-5,-3.5);c.lineTo(0,0);c.lineTo(-5,3.5)
+  c.strokeStyle='#250f21';c.lineWidth=4;c.stroke()
+  c.strokeStyle='#ffe1ab';c.lineWidth=2;c.stroke()
+  c.restore()
+ }
+}
 function battleFX(){
  if(ST!=='play')return
  if(S.relay)relayFX()
@@ -5280,6 +5313,7 @@ function battleFX(){
   if(x!=null)dangerLane(x-cargoRadius,x+cargoRadius,-13,'#ff765d',false)
   flightLabel(VW/2,VH*.42,T(x==null?'Cargo':'Dodge')+'  '+(3-rounds)+'/2   '+left.toFixed(1),x==null?'#ffc766':'#ff9a72')
  }
+ curveSignals()
  gateWalls()
  if(S.elite){const f=foes.find(o=>o.boss);if(f)bossSignals(f)}
  const c=fctx
@@ -7109,6 +7143,8 @@ if(DEV)window.__test={ // 하네스 전용 검증 레버 (DEV 게이트 — 공�
    for(let i=0;i<n;i++){v.setInt16(44+i*4,Math.max(-1,Math.min(1,L[i]))*32767,true);v.setInt16(46+i*4,Math.max(-1,Math.min(1,R[i]))*32767,true)}
    const u=new Uint8Array(b);let bin='';for(let i=0;i<u.length;i+=32768)bin+=String.fromCharCode.apply(null,u.subarray(i,i+32768));window.__wav=btoa(bin)}
   return {peakDb:db(pk),rmsDb:db(Math.sqrt(sq/n)),maxWinDb:db(mx),clip,len:Math.round(last/sr*100)/100,wavLen:spec.wav?window.__wav.length:0}}, cardIcons:()=>[...UPG,...EPICU].map(u=>u.ic), evoHint:(id,step)=>evoHint(ingredient(id),step),evoCheck:()=>checkEvo(), setPhoenix:()=>{S.phoenix=1}, setHp:n=>{S.hp=n}, uniq:k=>{const u=EPICU.find(x=>x.uniq===k);u&&u.ap()}, hurtNow:d=>{S.invUntil=0;hurt(d||10)}, // 3차-B 검증
+ curves:()=>ebullets.filter(b=>curveTime(b)>.12).map(b=>({
+  x:b.m.position.x,z:b.m.position.z,vx:b.vx,ax:b.ax,vz:b.vz,span:curveTime(b),tip:curvePoint(b,curveTime(b))})),
  gateWall:()=>ebullets.filter(b=>b.wall&&b.m.position.z<PZ+.6).map(b=>({gap:b.wall.gap,x:b.m.position.x,z:b.m.position.z})),
  boss:()=>{const f=foes.find(x=>x.boss);return f?{
   gap:f.type==='gatekeeper'?f.gap:f.destination?.gap,paths:f.destination?.rays.map(r=>r.end),exposed:f.exposed,spiral:f.spiralT,
