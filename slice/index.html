@@ -5329,17 +5329,42 @@ function curveSignals(){
 }
 // 드론은 기체를 향해 횡이동한다. 가로 위치를 고정해 예측하지 않고 실제 표적에 붙인다.
 // 보스에 조준 중이어도 기체와 부딪힐 드론·게를 먼저 식별한다. 요격 표식과 겹치지 않게 한 대만 표시한다.
+// 피격과 같은 원을 처음 통과하는 시각. 정면 거리만으로 정렬하면 바깥 날개를
+// 스칠 적이 더 늦게 도착하는데도 먼저 경고하게 된다.
+function circleEntry(x,z,vx,vz,r){
+ const gap=x*x+z*z-r*r
+ if(gap<=0)return 0
+ const closing=z*vz-x*vx
+ const disc=closing*closing-gap*(vx*vx+vz*vz)
+ return closing<=0||disc<0?Infinity:gap/(closing+Math.sqrt(disc))
+}
+function contactTime(f,limit){
+ const drone=f.type==='drone',m=f.m.position
+ let x=m.x-player.position.x,z=player.position.z-m.z
+ const v=f.spd*(drone?1:.55),r=f.r+.55
+ if(z<=0||z>v*limit+r)return Infinity
+ if(drone){
+  // 드론은 플레이어의 가로축까지 따라온 뒤 더 넘어가지 않는다.
+  const front=Math.max(0,(z-r)/v)
+  if(Math.abs(x)<=front*.55)return front
+  return circleEntry(x,z,-Math.sign(x)*.55,v,r)
+ }
+ if(!f.vx)return circleEntry(x,z,0,v,r)
+ // 이미 시작한 게의 돌진만 예측한다. 50ms씩 감속 궤도를 나누어 각 구간의 첫 교점을 찾는다.
+ let vx=f.vx
+ for(let t=0;t<limit&&z>0;t+=.05){
+  const dt=circleEntry(x,z,vx,v,r)
+  if(dt<=.05)return t+dt
+  x+=vx*.05;z-=v*.05;vx*=Math.pow(.25,.05)
+ }
+ return Infinity
+}
 function contactSignal(){
  let enemy=null,soon=.95
  for(const f of foes){
   if((f.type!=='drone'&&f.type!=='crab')||f.hp<=0)continue
-  const p=f.m.position,drone=f.type==='drone'
-  const dz=player.position.z-p.z,dx=p.x-player.position.x
-  const v=f.spd*(drone?1:.55),radius=f.r+.55
-  if(dz<=0||dz>v*soon+radius)continue
-  const dt=Math.max(0,(dz-radius)/v)
-  const lateral=drone?Math.max(0,Math.abs(dx)-.55*dt):Math.abs(dx+f.vx*(1-Math.pow(.25,dt))/Math.log(4))
-  if(lateral>=radius||dt>=soon)continue
+  const dt=contactTime(f,soon)
+  if(dt>=soon)continue
   enemy=f;soon=dt
  }
  if(!enemy)return
