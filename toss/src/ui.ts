@@ -37,16 +37,38 @@ export function showExitConfirm(onExit: () => void, onStay: () => void): Confirm
     <b id="aitExitT">게임을 종료할까요?</b><span>진행 중인 판은 저장되지 않아요. 보유 자원과 기체 강화는 유지돼요.</span>
     <div class="ait-row"><button type="button" class="ait-btn ghost" data-a="stay">계속하기</button><button type="button" class="ait-btn" data-a="exit">종료하기</button></div></div>`)
   m.id = 'aitExit'
-  const h: ConfirmHandle = {
-    open: true,
-    close() { if (!h.open) return; h.open = false; m.remove(); onStay() },
+  const ui = document.getElementById('ui')
+  const previous = document.activeElement
+  const wasInert = ui?.inert ?? false
+  const stay = m.querySelector<HTMLButtonElement>('[data-a="stay"]')!
+  const exit = m.querySelector<HTMLButtonElement>('[data-a="exit"]')!
+  const finish = (action: () => void) => {
+    if (!h.open) return
+    h.open = false
+    m.remove()
+    if (ui) ui.inert = wasInert
+    const resume = document.querySelector<HTMLElement>('#pause:not(.off) #resumeBtn')
+    const target = resume ?? previous
+    if (target instanceof HTMLElement) target.focus({preventScroll:true})
+    action()
   }
-  m.addEventListener('click', e => {
-    const a = (e.target as HTMLElement).closest('[data-a]')?.getAttribute('data-a')
-    if (a === 'stay') h.close()
-    else if (a === 'exit') { h.open = false; m.remove(); onExit() }
+  const h: ConfirmHandle = { open: true, close: () => finish(onStay) }
+  stay.onclick = h.close
+  exit.onclick = () => finish(onExit)
+  m.addEventListener('keydown', e => {
+    e.stopPropagation()
+    if (e.key === 'Escape') {
+      e.preventDefault()
+      if (!e.repeat) h.close()
+    } else if (e.key === 'Tab') {
+      e.preventDefault()
+      const next = document.activeElement === stay ? exit : stay
+      next.focus()
+    }
   })
+  if (ui) ui.inert = true
   document.body.appendChild(m)
+  stay.focus({preventScroll:true})
   return h
 }
 

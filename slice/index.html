@@ -219,10 +219,10 @@ THE SOFTWARE.
   .hbal{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:#ffcf4a;margin-top:12px}
   .hback{pointer-events:auto;cursor:pointer;font-family:ui-monospace,Menlo,monospace;font-size:12.5px;color:#8b97b9;margin-top:8px;padding:15px 26px;display:inline-block} /* 모바일 터치 히트영역 ≥44 */
 </style>
-<link rel="stylesheet" href="polish.css?v=flight-20261217b">
+<link rel="stylesheet" href="polish.css?v=flight-20261218a">
 </head>
 <body>
-<canvas id="c"></canvas>
+<canvas id="c" tabindex="-1" style="outline:none"></canvas>
 <canvas id="fx"></canvas>
 <div class="vig"></div>
 <div id="ui">
@@ -338,10 +338,19 @@ THE SOFTWARE.
       <div style="margin-top:20px;font-size:12px;letter-spacing:2px;color:#35e6ff">▸ <b style="color:#fff">ENDLESS PROTOCOL ENGAGED</b> — bosses return stronger</div>
     </div>
   </div>
-  <div class="center off" id="pause">
-    <h1 style="font-size:32px">PAUSED</h1>
-    <div class="play" id="resumeBtn">▶ Resume</div>
-    <div class="hbtn" id="quitBtn" style="margin-top:12px">← Quit to Menu</div>
+  <div class="center off" id="pause" role="dialog" aria-labelledby="pauseTitle">
+    <div class="flightHold">
+      <div class="holdReport">
+        <h1 id="pauseTitle">PAUSED</h1>
+        <div class="holdPhase"><b id="holdWave"></b><time id="holdClock"></time></div>
+        <div class="holdGauge" id="holdHP"><span>HP</span><b></b><i aria-hidden="true"></i></div>
+        <div class="holdGauge" id="holdCharge"><span>SURGE</span><b></b><i aria-hidden="true"></i></div>
+      </div>
+      <div class="holdActions">
+        <div class="play" id="resumeBtn">▶ Resume</div>
+        <div class="hbtn" id="quitBtn" aria-live="polite">← Quit to Menu</div>
+      </div>
+    </div>
   </div>
 </div>
 <script>/**
@@ -6031,15 +6040,27 @@ cv.addEventListener('pointerup',endSteering);cv.addEventListener('pointercancel'
 // 키보드 조작(데스크톱) — ←→ / A·D 좌우 이동 + Space 서지
 const keyMove={l:false,r:false}
 function resetInput(){keyMove.l=false;keyMove.r=false;steeringPointer=null}
-addEventListener('blur',()=>{resetInput();if(ST==='play')pauseGame()})
-document.addEventListener('visibilitychange',()=>{if(document.hidden){resetInput();if(ST==='play')pauseGame()}})
+function suspendPlay(){
+ resetInput()
+ if(ST==='play')pauseGame()
+ else if(ST==='pause')quitDisarm()
+}
+addEventListener('blur',suspendPlay)
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden)suspendPlay()
+ else if(ST==='pause')$('resumeBtn').focus({preventScroll:true})
+})
 addEventListener('keydown',e=>{const k=e.code;if(e.target.matches('input,textarea,select'))return;AU.unlock()
  if((k==='ArrowLeft'||k==='KeyA'||k==='ArrowRight'||k==='KeyD')&&(ST!=='play'||e.repeat))return
  if(k==='ArrowLeft'||k==='KeyA'){keyMove.l=true;e.preventDefault()}
  else if(k==='ArrowRight'||k==='KeyD'){keyMove.r=true;e.preventDefault()}
  else if(k==='Space'&&ST==='play'){fireSurge();e.preventDefault()}
  else if(/^Digit[1-4]$/.test(k)){if(ST==='play')setPrimary(['pulse','spread','laser','rail'][+k.slice(-1)-1]);e.preventDefault()} // 1~4 = 무기 전환
- else if(k==='Escape'){if(ST==='play')pauseGame();else if(ST==='pause')resumeGame()}}) // ESC = 일시정지 토글
+ else if(k==='Escape'&&(ST==='play'||ST==='pause')){
+  e.preventDefault()
+  if(e.repeat||document.hidden||$('ui').inert)return
+  if(ST==='play')pauseGame();else resumeGame()
+ }}) // ESC = 일시정지 토글
 addEventListener('keyup',e=>{const k=e.code
  if(k==='ArrowLeft'||k==='KeyA')keyMove.l=false
  else if(k==='ArrowRight'||k==='KeyD')keyMove.r=false})
@@ -7384,17 +7405,52 @@ $('lbBtn').onclick=openLB;$('lbBtn2').onclick=openLB;$('lbBack').onclick=closeLB
 $('lbName').addEventListener('change',e=>{PNAME=(e.target.value.trim()||PNAME).slice(0,16);pSet('ns2_name',PNAME);e.target.value=PNAME})
 $('retryBtn').onclick=()=>{if(ST==='over')requestAd('retryBtn',begin)} // 재시작 시 미드게임 인터스티셜(있으면)
 // ── 일시정지 ──
-function pauseGame(){if(ST!=='play')return;resetInput();holdEffects();ST='pause';$('pause').classList.remove('off');cgEvt('gameplayStop')}
-function resumeGame(){if(GLG.lost||ST!=='pause')return;resumeEffects();$('pause').classList.add('off');ST='play';cgEvt('gameplayStart')}
+function showFlightHold(){
+ const seconds=Math.floor(S.t),hp=Math.max(0,Math.ceil(S.hp)),charge=Math.floor(clamp(S.surge,0,100))
+ $('holdWave').textContent='WAVE '+S.wave
+ $('holdClock').textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')
+ function gauge(el,label,percent){
+  el.querySelector('b').textContent=label
+  el.style.setProperty('--amount',clamp(percent,0,100)+'%')
+ }
+ gauge($('holdHP'),hp+' / '+Math.ceil(S.maxhp),100*S.hp/S.maxhp)
+ $('holdHP').classList.toggle('low',S.hp<=S.maxhp*.3)
+ gauge($('holdCharge'),charge+'%',charge)
+}
+function pauseGame(){
+ if(ST!=='play')return
+ resetInput();holdEffects();ST='pause';showFlightHold();$('pause').classList.remove('off')
+ if(!document.hidden)$('resumeBtn').focus({preventScroll:true})
+ cgEvt('gameplayStop')
+}
+function resumeGame(){
+ if(GLG.lost||ST!=='pause'||document.hidden||$('ui').inert)return
+ quitDisarm();resumeEffects();$('pause').classList.add('off');ST='play'
+ cv.focus({preventScroll:true});cgEvt('gameplayStart')
+}
+// 토스판은 소리 설정이 대화상자와 같은 층에 있다. 앱 종료창의 키 입력은 가로채지 않는다.
+document.addEventListener('keydown',e=>{
+ if(ST!=='pause'||e.key!=='Tab'||e.altKey||e.ctrlKey||e.metaKey||$('ui').inert)return
+ const controls=[...document.querySelectorAll('#pause [role="button"],#aitSnd button:enabled')].filter(el=>el.getClientRects().length)
+ if(!controls.length)return
+ e.preventDefault()
+ const i=controls.indexOf(document.activeElement)
+ controls[i<0?0:(i+(e.shiftKey?-1:1)+controls.length)%controls.length].focus({preventScroll:true})
+})
+document.addEventListener('focusin',e=>{
+ if(ST==='pause'&&quitArm&&e.target!==$('quitBtn'))quitDisarm()
+})
 function quitToMenu(){
+ quitDisarm()
  const score=settleScore()
  if(score>PBEST){PBEST=score;pSet('ns2_best',''+PBEST)}
  submitScore(score,S.wave,META.diff,Math.round(S.t));cgEvt('gameplayStop')
- reset();$('pause').classList.add('off');$('victory').classList.add('off');$('start').classList.remove('off');ST='start'}
+ reset();$('pause').classList.add('off');$('victory').classList.add('off');$('start').classList.remove('off');ST='start';$('playBtn').focus({preventScroll:true})}
 let quitArm=null
-function quitDisarm(){clearTimeout(quitArm);quitArm=null;$('quitBtn').textContent='← Quit to Menu';$('quitBtn').classList.remove('arm')}
-$('pauseBtn').onclick=pauseGame;$('resumeBtn').onclick=()=>{quitDisarm();resumeGame()}
-$('quitBtn').onclick=()=>{if(quitArm){quitDisarm();quitToMenu();return} // 실수로 판을 버리지 않게 한 번 더 확인
+function quitDisarm(){if(!quitArm)return;clearTimeout(quitArm);quitArm=null;$('quitBtn').textContent='← Quit to Menu';$('quitBtn').classList.remove('arm')}
+$('pauseBtn').onclick=pauseGame;$('resumeBtn').onclick=resumeGame
+$('quitBtn').onclick=()=>{if(ST!=='pause'||$('ui').inert||document.hidden)return
+ if(quitArm){quitToMenu();return} // 실수로 판을 버리지 않게 한 번 더 확인
  $('quitBtn').textContent='Tap again to end this run';$('quitBtn').classList.add('arm');quitArm=setTimeout(quitDisarm,3000)}
 /* ============ 행어(함대) ============ */
 const HG={yaw:0,pending:new Set(),cur:'A',ready:false,cache:{},r:null,sc:null,cam:null,grp:null}
