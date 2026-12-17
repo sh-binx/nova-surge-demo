@@ -39,6 +39,12 @@ async function breach(width,height,ram=false,side=0){
         window.panners.push(node)
         return node
       }
+      const text=CanvasRenderingContext2D.prototype.fillText
+      window.labels=[]
+      CanvasRenderingContext2D.prototype.fillText=function(label,...args){
+        if(String(label).includes('marked drones'))window.labels.push(label)
+        return text.call(this,label,...args)
+      }
       const stroke=CanvasRenderingContext2D.prototype.stroke
       window.paths=0
       CanvasRenderingContext2D.prototype.stroke=function(...args){
@@ -77,15 +83,40 @@ async function breach(width,height,ram=false,side=0){
       await page.screenshot({path:shots+'/'+width+'-drone.png'})
     }
     rows.push(...await page.evaluate(()=>window.advance(175)))
-    const info=await page.evaluate(()=>({cause:window.__slice.state.lastDmg,text:document.querySelector('.result-cause')?.textContent,ST:window.__slice.state.ST}))
+    const info=await page.evaluate(()=>({x:__metrics().leaks.at(-1)?.x,cause:window.__slice.state.lastDmg,text:document.querySelector('.result-cause')?.textContent,ST:window.__slice.state.ST}))
     const active=rows.filter(f=>f.count)
     console.log(width,active[0],active.at(-1),rows.at(-1),info)
     if(shots&&!side)await page.screenshot({path:shots+'/'+width+'-result-'+ram+'.png'})
+    // 결과창에서 누른 키와 브라우저의 반복 입력이 다음 출격으로 넘어가면 안 된다.
+    await page.keyboard.down('ArrowLeft')
+    const paused=await page.locator('#pauseBtn').isVisible()
+    const balance=await page.evaluate(()=>__slice.state.metaSalv)
+    await page.tap('#retryBtn')
+    await page.keyboard.down('ArrowLeft')
+    const fresh=await page.evaluate(()=>{
+      for(let i=0;i<10;i++)window.tick(window.time+=25)
+      const {ST,hp,leaks,lastDmg,metaSalv,wave,kills}=__slice.state
+      return {ST,hp,leaks,lastDmg,metaSalv,wave,kills,x:__snap().px,hit:document.querySelector('#hpRow').classList.contains('hit'),opacity:__test.lineOp()}
+    })
+    await page.keyboard.up('ArrowLeft')
+    console.log('재출격',width,paused,balance,JSON.stringify(fresh))
+    if(!previous){
+      assert.equal(paused,false)
+      assert.deepEqual(fresh,{ST:'play',hp:100,leaks:0,lastDmg:null,metaSalv:balance,wave:1,kills:0,x:0,hit:false,opacity:.2})
+      assert.equal(await page.evaluate(()=>labels.includes('Line up with marked drones to shoot')),!ram)
+      if(shots&&!side){
+        await page.evaluate(()=>{__norender=0;window.tick(window.time+=25);__norender=1})
+        await page.screenshot({path:shots+'/'+width+'-retry-'+ram+'.png'})
+      }
+      await page.keyboard.down('ArrowRight')
+      assert(await page.evaluate(()=>{window.tick(window.time+=25);return __snap().px>0}))
+      await page.keyboard.up('ArrowRight')
+    }
     assert.deepEqual(errors,[])
     assert.equal(info.ST,'over')
     if(!previous){
       if(!ram){
-        const x=await page.evaluate(()=>__metrics().leaks.at(-1).x)
+        const x=info.x
         const expected=Math.max(-.68,Math.min(.68,x/8.5*.6*1.38))
         console.log('돌파 위치',x,rows.at(-1).pan)
         if(side)assert(x*side>4)

@@ -5812,6 +5812,7 @@ function resetInput(){keyMove.l=false;keyMove.r=false;steeringPointer=null}
 addEventListener('blur',()=>{resetInput();if(ST==='play')pauseGame()})
 document.addEventListener('visibilitychange',()=>{if(document.hidden){resetInput();if(ST==='play')pauseGame()}})
 addEventListener('keydown',e=>{const k=e.code;if(e.target.matches('input,textarea,select'))return;AU.unlock()
+ if((k==='ArrowLeft'||k==='KeyA'||k==='ArrowRight'||k==='KeyD')&&(ST!=='play'||e.repeat))return
  if(k==='ArrowLeft'||k==='KeyA'){keyMove.l=true;e.preventDefault()}
  else if(k==='ArrowRight'||k==='KeyD'){keyMove.r=true;e.preventDefault()}
  else if(k==='Space'&&ST==='play'){fireSurge();e.preventDefault()}
@@ -6239,7 +6240,7 @@ function hitFX(f,dmg,now){flashImpact(f,now+70);AU.hit(f.m.position.x,f.boss)
  }}
 function die(){if(S.phoenix===1&&ST==='play'){S.phoenix=2;S.hp=Math.round(S.maxhp*.4);const n2=performance.now() // SECOND WIND: 한 판 1회 치명타 생존
   S.invUntil=n2+2500;S.blinkUntil=S.invUntil;S.novaT=0;for(const o of foes)o.novaHit=0;FLASH.w=1;banner('✦ SECOND WIND','#ffcf4a','',true);AU.epic();buzz(80);renderLoadout();return}
- S.hp=0;ST='over';AU.death();cgEvt('gameplayStop') // CG 게임플레이 종료
+ S.hp=0;ST='over';resetInput();$('ui').classList.remove('playing');AU.death();cgEvt('gameplayStop') // CG 게임플레이 종료
  if(window.__beam)window.__beam.visible=false // 사망 시 빔 잔상 제거(레이저 장착 사망 시 게임오버 위에 빔이 남던 버그)
  if(window.__beam2)window.__beam2.visible=false
  if(window.__wbeam)window.__wbeam.visible=false
@@ -7059,6 +7060,9 @@ resize();requestAnimationFrame(frame)
 
 /* ============ 시작/리셋 ============ */
 function reset(){
+ resetInput();S.lastDmg=null;S.lastEarned=0
+ clearTimeout(hpPulseT);$('hpRow').classList.remove('hit')
+ FLASH.r=FLASH.c=FLASH.w=0;defLine.material.opacity=.2
  heldAt=null;window.__firstGraze=null;player.rotation.set(0,0,0)
  clearTimeout(toastT);$('toast').style.opacity=0
  for(const f of [...foes])releaseFoe(f)
@@ -7109,12 +7113,14 @@ function applyShip(){const sel=META.ships.sel||'A'
  S.salvMult=sh.mods.salv
  S.dmgMult=sh.mods.dmg;S.shipK=sel
  const dd=DIFF[META.diff]||DIFF[1];S.diffSpawn=dd.sp;S.diffLeak=dd.lk;S.diffRk=dd.rk;S.diffEb=dd.eb;S.diffDmg=dd.ed} // 난이도 배율(스폰·누수·랭킹가중)
-function begin(){AU.unlock();AU.flush();reset();applyShip()
+function begin(){
+ const droneRetry=ST==='over'&&S.lastDmg==='leak-drone'&&!S.sectorCleared
+ AU.unlock();AU.flush();reset();applyShip()
  if(window.__hangarClose)window.__hangarClose()
  window.__setZone&&window.__setZone(0,true) // ⑥ 새 런 = 존1(딥 스페이스)로 즉시 리셋
  $('start').classList.add('off');$('over').classList.add('off');$('victory').classList.add('off');ST='play';renderLoadout();renderWeaponSel()
  $('wtag').textContent='WAVE 1' // 재시작 시 스테일 라벨(이전 런 WAVE n·LOOP) 제거
- banner('◆ WAVE 1','#35e6ff','Escort the convoy through eight gates');S.lullUntil=S.t+1.8;cgEvt('gameplayStart')} // ③ WAVE1 먼저 → 적 소강 후 · CG 게임플레이 시작
+ banner('◆ WAVE 1','#35e6ff',droneRetry?'Line up with marked drones to shoot':'Escort the convoy through eight gates');S.lullUntil=S.t+1.8;cgEvt('gameplayStart')} // ③ WAVE1 먼저 → 적 소강 후 · CG 게임플레이 시작
 $('playBtn').onclick=begin
 function renderDiffSel(){const el=$('diffSel');if(!el)return;el.innerHTML=DIFF.map((d,i)=>'<button type="button" class="dchip '+'enh'[i]+(i===META.diff?' on':'')+'" aria-pressed="'+(i===META.diff)+'" data-d="'+i+'">'+d.nm+'</button>').join('')}
 $('diffSel').addEventListener('click',e=>{const c=e.target.closest('.dchip');if(!c)return;META.diff=+c.dataset.d;saveMeta()
