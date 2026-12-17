@@ -102,7 +102,25 @@ async function breach(width,height,ram=false,side=0){
         document.dispatchEvent(new Event('visibilitychange'))
       },v)
       const state=()=>page.evaluate(()=>__slice.state.ST)
+      const loss=process.argv.includes('--gpu')
+      const lose=async()=>{
+        await page.evaluate(()=>{
+          const gl=document.querySelector('#c').getContext('webgl2')
+          window.glLoss=gl.getExtension('WEBGL_lose_context')
+          glLoss.loseContext()
+        })
+        await page.waitForFunction(()=>window.__nsGl.lost===1)
+      }
+      const restore=async()=>{
+        await page.evaluate(()=>glLoss.restoreContext())
+        await page.waitForFunction(()=>window.__nsGl.lost===0)
+      }
       await page.tap('#reviveAd')
+      if(loss){
+        await lose()
+        await restore()
+        assert.equal(await page.evaluate(()=>document.querySelector('#reward').inert),false)
+      }
       await hidden(true)
       const record=await page.evaluate(()=>{
         ads.at(-1).adFinished()
@@ -126,20 +144,39 @@ async function breach(width,height,ram=false,side=0){
         assert.equal(await focus(),'rwAd')
         await page.keyboard.press('Enter')
         await hidden(true)
+        if(loss){await lose();await restore()}
         await page.evaluate(()=>ads.at(-1).adError())
         await hidden(false)
         assert.equal(await focus(),'rwAd')
         await page.keyboard.press('Space')
+        if(loss)await lose()
         await hidden(true)
         await page.evaluate(()=>{ads.at(-1).adFinished();ads.at(-1).adFinished()})
         assert.equal(await state(),'levelup')
         await hidden(false)
         const names=await page.locator('#cards .card').evaluateAll(cards=>cards.map(c=>c.dataset.upgrade))
+        if(loss){
+          const before=await page.evaluate(()=>ads.length)
+          await page.keyboard.press('Enter')
+          console.log(width,'그래픽 복구 전 보너스 선택',await state())
+          assert.equal(await state(),'levelup')
+          assert.equal(await page.evaluate(()=>ads.length),before)
+          await restore()
+        }
         assert.equal(await focus(),names[0])
         await page.keyboard.press('ArrowRight')
         assert.equal(await focus(),names[1])
         await hidden(true);await hidden(false)
         assert.equal(await focus(),names[1])
+        if(loss){
+          await lose()
+          await page.keyboard.press('Enter')
+          await page.evaluate(()=>document.querySelectorAll('#cards .card')[1].click())
+          assert.equal(await state(),'levelup')
+          await restore()
+          assert.equal(await focus(),names[1])
+          assert.deepEqual(await page.locator('#cards .card').evaluateAll(cards=>cards.map(c=>c.dataset.upgrade)),names)
+        }
         if(shots)await page.screenshot({path:shots+'/'+width+'-bonus.png'})
         await page.keyboard.down('Enter');await page.keyboard.down('Enter');await page.keyboard.up('Enter')
         assert.equal(await state(),'play')
