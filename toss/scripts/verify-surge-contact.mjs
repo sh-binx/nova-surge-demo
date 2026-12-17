@@ -18,7 +18,34 @@ if(DEV)window.contactRun=order=>{
   __test.setWeapon('rapid',3);__test.evoCheck()
  }
  const surge=()=>{S.surge=100;fireSurge()}
- advance(25);S.barrier=1;S.lullUntil=10
+ advance(25);S.lullUntil=10
+ if(order.startsWith('queue')){
+  const shield=order==='queue-block'
+  if(shield){S.barrier=1;hurt(10)}else surge()
+  advance(200)
+  const remaining=()=>[Math.max(0,S.surgeUntil-(heldAt??time)),S.invUntil-(heldAt??time)]
+  const world=S.t,clock=[remaining()],screens=[]
+  S.nextOfferAt=0
+  gainXP(S.xpNext+Math.round(S.xpNext*1.3+3))
+  grabCrate()
+  for(const wait of [5200,900,3200]){
+   screens.push($('modal').querySelector('h2').textContent)
+   tick(time+=wait);clock.push(remaining())
+   const cards=Array.from(document.querySelectorAll('#modal .card'))
+   cards.find(c=>c.dataset.upgrade!=='barrier').click()
+  }
+  screens.push(ST)
+  tick(time+=6550)
+  $('rwCont').click()
+  clock.push(remaining())
+  const resumed=ST==='play'&&heldAt===null&&S.t===world
+  const health=S.hp
+  advance(remaining()[1]-25);hurt(10)
+  const safe=health-S.hp
+  advance(25);hurt(10)
+  return {order,clock,screens,resumed,safe,damage:health-S.hp}
+ }
+ S.barrier=1
  if(order==='evo'){evolveBoth();advance(25);surge()}
  else{surge();advance(2400);evolveBoth()}
  const resume=S.freezeUntil-time,world=S.t
@@ -38,7 +65,7 @@ if(DEV)window.__test={`)
 const browser=await webkit.launch()
 try{
  const results=[],errors=[]
- for(const order of ['evo','surge']){
+ for(const order of ['evo','surge','queue-block','queue-surge']){
   const page=await browser.newPage({viewport:{width:844,height:390},isMobile:true,hasTouch:true})
   page.on('pageerror',e=>errors.push(e.message))
   await page.route('**/*',r=>{
@@ -62,6 +89,14 @@ try{
  console.log(JSON.stringify(results))
  assert.deepEqual(errors,[])
  for(const result of results){
+  if(result.order.startsWith('queue')){
+   assert.deepEqual(result.screens,['LEVEL UP','LEVEL UP','SUPPLY DROP','reward'])
+   assert.deepEqual(result.clock,Array(5).fill(result.order==='queue-block'?[0,500]:[2200,2400]))
+   assert.equal(result.resumed,true)
+   assert.equal(result.safe,0)
+   assert.equal(result.damage,7)
+   continue
+  }
   assert.equal(result.resume,result.order==='evo'?175:200)
   assert.equal(result.moved,false)
   assert.deepEqual(result.guard,[0,0,1,0])
