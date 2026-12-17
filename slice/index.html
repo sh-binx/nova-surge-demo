@@ -4092,10 +4092,14 @@ const AU={ac:null,muted:false,sysMuted:false,musOff:false,sfxOff:false, // musOf
   this.tone(150+Math.min(c,16)*14,.16,'sawtooth',.05,48,0,p,2600);this.noise(.17,.085,0,1900,'lowpass',.7,280,p);this.tone(92,.14,'sine',.075,40,0,p)},
  pop(c,x){if(!this._on()||!this._g('pop',.03))return;const p=this._px(x);if(this._s('pop',1,(1+Math.min(c,16)*.015)*this._r(.05),p))return;this.tone(520+Math.min(c,16)*28,.07,'triangle',.04,180,0,p);this.noise(.04,.028,0,5200,'highpass',0,0,p)},
  xp(i){if(!this._on()||!this._g('xp',.025))return;const P=[392,440,523,587,659,784,880,988,1175,1319];const f=P[Math.min(i,9)];if(!this._s('xp',1,f/880))this.tone(f,.07,'sine',.085)},
- graze(x,side=0){if(!this._on()||!this._g('graze',.065))return
-  const pan=clamp(this._px(x)*.4+Math.sign(side)*.45,-.7,.7)
+ graze(x,side=0){
+  if(!this._on())return
+  // 첫 스침은 연사 위로 드러내고 연속으로 스치는 탄막은 원래의 세기로 둔다.
+  const lead=this.ac.currentTime>=(this._t.graze??-1)+.19
+  if(!this._g('graze',.065))return
+  const pan=clamp(this._px(x)*.32+Math.sign(side)*.54,-.7,.7)
   this._passing=((this._passing??-1)+1)%3
-  if(!this._s('graze'+this._passing,1,1,pan))this.tone(1350*this._r(.03),.04,'sine',.078,1750,0,pan)},
+  if(!this._s('graze'+this._passing,lead?2.08:1,1,pan))this.tone(1350*this._r(.03),.04,'sine',.078,1750,0,pan)},
  eshot(x){if(!this._on()||!this._g('eshot',.11))return;if(this._s('eshot',1,this._r(.05),this._px(x)))return;this.tone(430*this._r(.05),.09,'square',.034,230,0,this._px(x),1500)},
  _streak(tier,x){
   if(!this._on()||!this._g('chain',.18))return

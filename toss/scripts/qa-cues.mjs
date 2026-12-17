@@ -38,6 +38,27 @@ try{
     assert(r.peakDb > -30 && r.peakDb < -1)
     if(stage)await fs.writeFile(stage+'-'+name+'.wav',Buffer.from(bytes,'base64'))
  }
+ if(process.argv.includes('--passes')){
+   // 같은 위치와 시각에서 좌우가 바뀌는 스침. 연사 속도와 명중음 높이를 같은 난수열로 고정한다.
+   const events=Array.from({length:18},(_,i)=>['graze',.7+i*.67,[-6,0,6][Math.floor(i/2)%3],i%2?1:-1])
+   const spray=[]
+   for(let i=0;i<160;i++)spray.push(['shot',.22+i*.08,0],['hit',.247+i*.08,0,true])
+   const dense=Array.from({length:130},(_,i)=>['graze',.4+i*.096,0,i%2?1:-1])
+   for(const [name,extra] of [['control',[]],['pass',events],['dense',dense]]){
+     const result=await page.evaluate(async spec=>{
+       const random=Math.random
+       let seed=2057
+       try{
+         Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+         const r=await __test.auRender(spec)
+         return {clip:r.clip,rms:r.rmsDb,peak:r.peakDb}
+       }finally{Math.random=random}
+     },{secs:14,bgm:{k:'boss'},sfx:[...spray,...extra],wav:true})
+     console.log(name,result)
+     assert.equal(result.clip,0)
+     if(stage)await fs.writeFile(stage+'-'+name+'.wav',Buffer.from(await page.evaluate(()=>window.__wav),'base64'))
+   }
+ }
  for(const x of [-6,0,6]){
    const levels=await page.evaluate(async x=>{
      const rendered=await __test.auRender({secs:2,sfx:[['warn',.1,x],['tele',1.1,x]],wav:true})
