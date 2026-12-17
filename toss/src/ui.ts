@@ -83,3 +83,36 @@ export function mountSoundToggle(get: (k: SoundKind) => boolean, set: (k: SoundK
   document.getElementById('ui')?.appendChild(wrap)
   return () => paints.forEach(p => p())
 }
+
+// 두 곳에서 플레이한 함대를 합치면 이미 사용한 자원이 되살아날 수 있다.
+export function chooseFleet(device: string, account: string): Promise<'device' | 'account'> {
+  function describe(raw: string): string {
+    try {
+      const record = JSON.parse(raw)
+      const count = record.ships.owned.length
+      const levels = Object.values<Record<string, number>>(record.ships.up ?? {})
+        .flatMap(stats => Object.values(stats)).reduce((n, level) => n + Number(level), 0)
+      return '자원 ' + Number(record.salv).toLocaleString('ko-KR') + ' · 기체 ' + count + '대 · 강화 ' + levels + '회'
+    } catch { return '기록을 읽을 수 없습니다' }
+  }
+  return new Promise(resolve => {
+    const modal = el('div', 'ait-modal')
+    modal.id = 'aitFleetChoice'
+    const card = el('div', 'ait-card', '<b id="aitFleetTitle">어떤 함대로 이어갈까요?</b><span>두 곳에서 기록이 바뀌었습니다. 선택한 기록으로 두 곳에 저장합니다.</span>')
+    card.setAttribute('role', 'dialog')
+    card.setAttribute('aria-labelledby', 'aitFleetTitle')
+    card.setAttribute('aria-modal', 'true')
+    for (const which of ['device', 'account'] as const) {
+      const button = el('button', 'ait-btn ghost')
+      button.type = 'button'
+      button.dataset.fleet = which
+      button.textContent = (which === 'device' ? '이 기기' : '계정') + '　' + describe(which === 'device' ? device : account)
+      button.onclick = () => { modal.remove(); resolve(which) }
+      card.appendChild(button)
+    }
+    modal.appendChild(card)
+    document.body.appendChild(modal)
+    card.tabIndex = -1
+    card.focus()
+  })
+}

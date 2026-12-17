@@ -2,7 +2,7 @@ import type * as Ait from '@apps-in-toss/web-framework'
 import {
   tossAdGroupIds, INTERSTITIAL_COOLDOWN_MS, AD_NOTICE_MS, NAV_RESERVE_PX, BOOT_STEP_TIMEOUT_MS,
 } from './config'
-import { showToast, showAdNotice, showExitConfirm, mountSoundToggle, type ConfirmHandle } from './ui'
+import { chooseFleet, showToast, showAdNotice, showExitConfirm, mountSoundToggle, type ConfirmHandle } from './ui'
 
 /**
  * 플랫폼이 쓰는 SDK 표면 — `@apps-in-toss/web-framework` 3.5.0 의 실제 export 타입에서 뽑는다.
@@ -28,6 +28,7 @@ type Insets = { top: number; bottom: number; left: number; right: number }
 
 /** 영구 저장 키 — 게임 메타(샐비지·기체·강화·난이도) · 최고 점수 · 이름 · 사운드 설정. */
 export const PERSIST_KEYS = ['ns2_meta', 'ns2_best', 'ns2_name', 'ns2_snd', 'ns2_mus', 'ns2_sfx'] as const
+type Pending = { base: string | null; value: string | null; writing?: string | null }
 const OWNER_KEY = 'ns2_toss_owner' // localStorage 미러의 주인(유저 식별키) — 같은 기기에서 토스 계정이 바뀌면 미러를 비운다
 
 function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
@@ -164,6 +165,30 @@ export class TossPlatform {
     try { localStorage.setItem(k, v) } catch { /* 계정별 사본은 유지한다 */ }
   }
 
+  // 확인 전까지는 마지막으로 읽은 값과 최종 변경값을 계정별로 남긴다.
+  // 구입 직후 강화처럼 쓰기가 겹치면 먼저 보낸 값도 재접속 때 구별한다.
+  private readonly pending = new Map<string, Pending>()
+  private journalKey(k: string) { return 'ns2_pending_' + this.scoped(k) }
+
+  private readPending(k: string): Pending | undefined {
+    if (!this.mirrorReady) return
+    try {
+      const record = JSON.parse(localStorage.getItem(this.journalKey(k)) ?? 'null')
+      const valid = (v: unknown) => v === null || typeof v === 'string'
+      if (record && valid(record.base) && valid(record.value)) return record
+    } catch { /* 손상된 기록은 전송하지 않는다 */ }
+  }
+
+  private journal(k: string, entry?: Pending) {
+    if (entry) this.pending.set(k, entry)
+    else this.pending.delete(k)
+    if (!this.mirrorReady) return
+    try {
+      if (entry) localStorage.setItem(this.journalKey(k), JSON.stringify(entry))
+      else localStorage.removeItem(this.journalKey(k))
+    } catch { /* 기기 기록이 차단된 경우에도 SDK 쓰기는 시도한다 */ }
+  }
+
   private async hydrate(): Promise<void> {
     let values: (string | null)[] | undefined
     try {
@@ -180,32 +205,50 @@ export class TossPlatform {
       localStorage.setItem(OWNER_KEY, this.userKey)
       this.mirrorReady = true
     } catch { console.warn('[toss] 기기 저장소 사용 불가') }
-    // localStorage 거부나 용량 초과가 나도 이미 읽은 SDK 기록을 잃지 않는다.
-    if (values) PERSIST_KEYS.forEach((k, i) => {
-      const value = values[i]
-      if (value != null) {
-        this.persisted.set(k, value)
-        this.writeMirror(k, value)
-      } else {
-        const local = this.readSaved(k)
-        this.persisted.set(k, null)
-        if (local !== null) this.persist(k, local)
+    for (const [i, k] of PERSIST_KEYS.entries()) {
+      const change = this.readPending(k)
+      const local = change ? change.value : this.readSaved(k)
+      if (!values) {
+        this.persisted.set(k, local)
+        if (change) this.pending.set(k, change)
+        continue
       }
-    })
+      const remote = values[i] ?? null
+      let chosen = remote
+      if (remote === null || change) chosen = local
+      if (change && remote !== null && local !== null && remote !== local) {
+        if (k === 'ns2_best' && Number(remote) > Number(local)) chosen = remote
+        if (k === 'ns2_meta' && remote !== change.base && remote !== change.writing) {
+          if (await chooseFleet(local, remote) === 'account') chosen = remote
+        }
+      }
+      this.persisted.set(k, remote)
+      if (chosen !== null) this.writeMirror(k, chosen)
+      if (chosen !== remote) this.persist(k, chosen)
+      else if (change) this.journal(k)
+    }
     this.readSoundPref()
   }
 
-  /** 게임 pSet() 이 기기 저장을 시도한 뒤 부른다 — 토스 Storage 로 비동기 write-through(키별 직렬, 마지막 쓰기 승리). */
   persist(k: string, v: string | null): void {
-    if (!this.storageOk || !(PERSIST_KEYS as readonly string[]).includes(k)) return
-    if (this.persisted.get(k) === v) return
+    if (this.userKey === 'anon' || this.temporarySession || !(PERSIST_KEYS as readonly string[]).includes(k)) return
+    const previous = this.persisted.get(k) ?? null
+    const pending = this.pending.get(k)
+    if (previous === v && !pending) return
     this.persisted.set(k, v)
+    this.journal(k, pending ? { ...pending, value: v } : { base: previous, value: v })
+    if (!this.storageOk) return
     const key = this.scoped(k)
     const next = (this.chains.get(k) ?? Promise.resolve()).then(async () => {
+      const current = this.pending.get(k)
+      if (!current || current.value !== v) return
+      this.journal(k, { ...current, writing: v })
       try {
         if (v === null) await this.sdk.Storage.removeItem(key)
         else await this.sdk.Storage.setItem(key, v)
-      } catch (e) { console.warn('[toss] Storage 쓰기 실패', k, e); this.persisted.delete(k) }
+        const latest = this.pending.get(k)
+        this.journal(k, latest && latest.value !== v ? { base: v, value: latest.value } : undefined)
+      } catch { console.warn('[toss] Storage 쓰기 실패, 다음 접속에 복구', k) }
     })
     this.chains.set(k, next)
   }

@@ -41,12 +41,15 @@
   }))
   sdk.Storage = {}
   const St = () => sdk.Storage
-  sdk.Storage.getItem = strict(St, 'Storage.getItem', async k => { const o = readStore(); return k in o ? o[k] : null })
+  sdk.Storage.getItem = strict(St, 'Storage.getItem', async k => {
+    if (sessionStorage.getItem('offline')) throw new Error('조회 중단')
+    const o = readStore(); return k in o ? o[k] : null
+  })
   sdk.Storage.setItem = strict(St, 'Storage.setItem', async (k, v) => { const o = readStore(); o[k] = String(v); writeStore(o) })
   sdk.Storage.removeItem = strict(St, 'Storage.removeItem', async k => { const o = readStore(); delete o[k]; writeStore(o) })
   sdk.Storage.clearItems = strict(St, 'Storage.clearItems', async () => writeStore({}))
   sdk.User = {}
-  sdk.User.getAnonymousKey = supported(() => sdk.User.getAnonymousKey, strict(() => sdk.User, 'User.getAnonymousKey', async () => ({ type: 'HASH', hash: 'mockUserHash01' })))
+  sdk.User.getAnonymousKey = supported(() => sdk.User.getAnonymousKey, strict(() => sdk.User, 'User.getAnonymousKey', async () => ({ type: 'HASH', hash: sessionStorage.getItem('pilot2') ? 'secondPilot' : 'mockUserHash01' })))
   sdk.SafeArea = {}
   sdk.SafeArea.get = strict(() => sdk.SafeArea, 'SafeArea.get', () => ({ ...cfg.insets }))
   sdk.SafeArea.subscribe = strict(() => sdk.SafeArea, 'SafeArea.subscribe', () => () => {})

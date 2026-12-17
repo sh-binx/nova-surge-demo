@@ -172,3 +172,8 @@ body:has(#modal.on) #fx,body:has(#reward.on) #fx{visibility:hidden}
   :lang(ko) #ui #start #lbBtn{grid-area:5/2;min-height:44px;margin-top:0!important}
   :lang(ko) #ui #start .tag{align-self:start}
 }
+
+#aitFleetChoice{z-index:10000}
+#aitFleetChoice .ait-card{outline:none}
+#aitFleetChoice .ait-btn{flex:none;min-height:46px;font-size:14px;font-variant-numeric:tabular-nums}
+#aitFleetChoice .ait-btn:focus-visible{outline:2px solid #35e6ff}

@@ -733,3 +733,109 @@ test('41웨이브부터 회차와 남은 시간, 진행 막대가 오른쪽 안�
   }
   expect(errs).toEqual([])
 })
+
+for (const outage of ['read', 'write']) {
+  test('저장 복구 ' + outage + ' 실패 중 기체 구입·강화 후 재접속', async ({ page }) => {
+    const { errs } = await open(page)
+    const reload = async () => {
+      await page.reload()
+      await page.waitForFunction(() => (window as any).__bootT != null)
+    }
+    const state = () => page.evaluate(() => (window as any).__hangar.state())
+    const synced = () => page.evaluate(() => JSON.parse((window as any).__mock.store()['u:mockUserHash01:ns2_meta'] || '{}').salv)
+    await page.evaluate(() => (window as any).__test.setSalv(6400))
+    await expect.poll(synced).toBe(6400)
+    if (outage === 'read') {
+      await page.evaluate(() => sessionStorage.setItem('offline', '1'))
+      await reload()
+    } else {
+      await page.evaluate(() => {
+        ;(window as any).__TOSS_SDK__.Storage.setItem = async () => { throw new Error('기록 중단') }
+      })
+    }
+    await page.click('#hangarBtn')
+    await page.waitForFunction(() => (window as any).__hangar.state().ready)
+    await page.click('#hNext')
+    await page.waitForFunction(() => (window as any).__hangar.state().ready)
+    await page.click('#hBuy')
+    await page.click('[data-up=hull]')
+    await page.click('#hSel')
+    const after = { sel: 'B', salv: 0, up: { B: { hull: 1 } } }
+    expect(await state()).toMatchObject(after)
+    expect(await synced()).toBe(6400)
+    await page.evaluate(() => sessionStorage.removeItem('offline'))
+    await reload()
+    expect(await state()).toMatchObject(after)
+    await expect.poll(synced).toBe(0)
+    await reload()
+    expect(await state()).toMatchObject(after)
+    expect(errs).toEqual([])
+  })
+}
+
+for (const branch of ['device', 'account']) {
+  test('계정과 기기의 별도 진행을 섞지 않고 선택해 복구 ' + branch, async ({ page }) => {
+    const { errs } = await open(page)
+    await page.evaluate(async () => {
+      const w = window as any
+      const pf = w.__NS_PF
+      w.__test.setSalv(1100)
+      await pf.flushAll()
+      const store = w.__TOSS_SDK__.Storage
+      const set = store.setItem.bind(store)
+      store.setItem = async () => { throw Error('오프라인') }
+      w.__test.setSalv(2200)
+      await pf.flushAll()
+      const key = 'u:mockUserHash01:ns2_meta'
+      const fleet = JSON.parse(await store.getItem(key))
+      await set(key, JSON.stringify({...fleet, salv: 3300}))
+      sessionStorage.setItem('pilot2', '1')
+    })
+    await page.reload()
+    await expect(page.locator('#startBalV')).toHaveText('◆ 0', {timeout:4000})
+    await page.evaluate(() => sessionStorage.removeItem('pilot2'))
+    await page.setViewportSize({width:568,height:320})
+    await page.reload()
+    const ui = page.locator('#aitFleetChoice')
+    await expect(ui.locator('[data-fleet=device]')).toContainText('2,200')
+    await expect(ui.locator('[data-fleet=account]')).toContainText('3,300')
+    await expect(ui.locator('.ait-card')).toBeInViewport({ratio:1})
+    if (process.env.NOVA_SHOTS) await page.screenshot({path:process.env.NOVA_SHOTS+'/choose-'+branch+'.png'})
+    await ui.locator('[data-fleet='+branch+']').click()
+    const salv = branch==='device'?2200:3300
+    await expect.poll(() => page.evaluate(() => JSON.parse((window as any).__mock.store()['u:mockUserHash01:ns2_meta']).salv)).toBe(salv)
+    await page.reload()
+    await page.waitForFunction(() => (window as any).__bootT != null)
+    expect(await page.evaluate(() => (window as any).__hangar.state().salv)).toBe(salv)
+    expect(errs).toEqual([])
+  })
+}
+
+test('먼저 보낸 저장의 응답이 늦어도 마지막 잔액 복구, 최고점은 큰 쪽 유지', async ({ page }) => {
+  const { errs } = await open(page)
+  await page.evaluate(async () => {
+    const w = window as any, pf = w.__NS_PF, storage = w.__TOSS_SDK__.Storage
+    w.__test.setSalv(500)
+    pf.persist('ns2_best', '3400')
+    await pf.flushAll()
+    const write = storage.setItem.bind(storage)
+    let finish!: () => void
+    const wait = new Promise<void>(resolve => { finish = resolve })
+    storage.setItem = async (k: string, v: string) => {
+      if (JSON.parse(v).salv !== 700) throw new Error('연결 중단')
+      await wait
+      return write(k, v)
+    }
+    w.__test.setSalv(700)
+    await Promise.resolve()
+    w.__test.setSalv(800)
+    pf.persist('ns2_best', '3500')
+    finish()
+    await pf.flushAll()
+    await write('u:mockUserHash01:ns2_best', '3600')
+  })
+  await page.reload()
+  await page.waitForFunction(() => (window as any).__bootT != null, null, {timeout:4000})
+  expect(await page.evaluate(() => [(window as any).__hangar.state().salv, localStorage.getItem('ns2_best')])).toEqual([800, '3600'])
+  expect(errs).toEqual([])
+})
