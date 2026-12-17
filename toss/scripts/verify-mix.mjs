@@ -73,6 +73,27 @@ try{
      assert(db>(cue==='graze'?1:2),key+' '+cue+' 방향 차이 '+db)
    }
  }
+ // 기체가 양 끝에 있어도 동체 중앙의 피격은 정중앙, 살짝 빗맞은 탄은 맞은 쪽에서 들려야 한다.
+ const strikes=[]
+ for(const x of [-6,0,6])for(const side of [-.55,-.08,0,.08,.55])
+   strikes.push(['hurt',.4+.76*strikes.length,x,side])
+ const failures=[]
+ for(const track of [null,'boss']){
+   const mix=await render('contacts-'+(track||'dry'),track,track?[...bed,...strikes]:strikes)
+   for(const [,time,x,side] of strikes){
+     const start=44+4*Math.round(44100*time)
+     let left=0,right=0
+     for(let n=start;n<start+4*5512;n+=4){
+       left+=mix.readInt16LE(n)**2
+       right+=mix.readInt16LE(n+2)**2
+     }
+     const diff=10*Math.log10(right/left)
+     if(side===0){
+       if(!track&&Math.abs(diff)>.1)failures.push([track,x,side,diff])
+     }else if(diff*Math.sign(side)<(track ? .4 : 1))failures.push([track,x,side,diff])
+   }
+ }
+ assert.deepEqual(failures,[])
  await render('detail',null,[...pickups,...cues])
  assert.deepEqual(errors,[])
 }finally{await browser.close()}

@@ -4176,8 +4176,8 @@ const AU={ac:null,muted:false,sysMuted:false,musOff:false,sfxOff:false, // musOf
  hurt(x,side=0){
   if(!this._on())return
   this.duck(.35,.4)
-  // 기체 기준의 접촉 위치. 정면은 중앙에, 날개 쪽은 화면 내 위치보다 접촉 방향에 큰 비중을 둔다.
-  const pan=clamp(side,-.6,.6)*.9+this._px(x)*.18
+  // 피격은 조종석 기준이다. 화면 끝에서도 정면은 중앙에 두고 작은 좌우 차이를 살린다.
+  const pan=Math.sign(side)*.54*Math.sqrt(Math.min(1,Math.abs(side)/.6))
   this.tone(188,.32,'sine',.145,46,0,pan)
   this.noise(.21,.09,.045,1260,'bandpass',.85,370,pan)
   this.noise(.16,.095,.056,3400,'bandpass',1.1,560,pan)
