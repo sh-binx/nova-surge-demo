@@ -578,6 +578,23 @@ body:has(#over:not(.off),#modal.on,#reward.on,#pause:not(.off)) #fx{visibility:h
  #ui #ebar span{letter-spacing:.02em}
  #ui.playing #sbtn #surgeCharge{font-size:16px}
 }
+@media(orientation:landscape) and (max-height:540px){
+ #ui.playing #loLabel{display:none}
+ #ui.playing #loadout.cmp:has(>:nth-child(5)){grid-template-columns:repeat(3,24px);column-gap:3px}
+ #ui.playing #loadout.cmp .loi{gap:1px}
+ #ui.playing #loadout.cmp .loic{flex-shrink:0}
+ #ui.playing #loadout.cmp{grid-template-columns:repeat(2,max-content);gap:2px 6px;align-content:start}
+ #ui.playing #loadout.cmp .loic{width:16px;height:16px}
+ #ui.playing #loadout.cmp .lolv{min-width:8px}
+}
+@media(orientation:landscape) and (max-height:360px){
+ #ui.playing #sideL{gap:5px;padding-bottom:8px}
+}
+/* 짧은 가로 화면에서 오른쪽 한계까지 회피해도 엄지와 날개가 포개지지 않게 한다. */
+@media(orientation:landscape) and (max-aspect-ratio:2/1) and (max-height:540px){
+ #ui.playing #sbtn{align-self:flex-end;margin-right:max(0px,calc(env(safe-area-inset-right) - 12px));width:66px;height:66px;flex-shrink:0}
+ #ui.playing #sbtn #surgeCue{left:auto;right:0;transform:none;font-size:12px}
+}
 @media(orientation:portrait){#ui #ebar{left:12%;right:12%;top:91px}}
 /* 선택 직후의 두 재료를 분리해 표시한다. */
 body:has(#modal.on,#reward.on) #toast{visibility:hidden}

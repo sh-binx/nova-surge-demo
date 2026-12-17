@@ -4287,6 +4287,7 @@ cam.position.set(CAMP.x,CAMP.y,CAMP.z);cam.lookAt(0,0,-6)
 const fx=document.getElementById('fx'),fctx=fx.getContext('2d')
 let VW=1,VH=1,OX=0,OY=0 // OX/OY=레터박스 프레임 오프셋(입력 좌표 보정용)
 let renderDpr=0
+let fieldFov=0
 function resize(){
  // WKWebView 회전 알림이 누락/지연되어도 CSS가 채운 실제 크기를 기준으로 복구한다.
  // setSize의 인라인 px 스타일은 세로 크기를 고정하므로 생성하지 않는다.
@@ -4295,6 +4296,11 @@ function resize(){
  VW=w;VH=h;renderDpr=d
  renderer.setPixelRatio(d);renderer.setSize(VW,VH,false)
  cam.aspect=VW/VH;cam.updateProjectionMatrix()
+ const depth=(CAMP.y**2+(CAMP.z+6)*(CAMP.z-PZ))/Math.hypot(CAMP.y,CAMP.z+6)
+ const gutter=(VH<=540?80:130)+VH*.1
+ const half=Math.max(VW*.24,VW*.5-gutter)
+ fieldFov=2*Math.atan(FW*VH/(2*depth*half))*180/Math.PI
+ if(ST==='play')renderLoadout()
  fx.width=Math.floor(VW*d);fx.height=Math.floor(VH*d);fctx.setTransform(d,0,0,d,0,0)
 }
 addEventListener('resize',resize)
@@ -5242,7 +5248,8 @@ function bossSignals(f){
    const outside=dir*(player.position.x-end)<=-beamRadius
    const label=outside?T('Outside beam'):dir>0?'← '+T('Dodge'):T('Dodge')+' →'
    const left=(Math.max(1,Math.ceil((1.25-f.pt)*10))/10).toFixed(1)
-   const x=clamp((source.x+border.x)/2,88,VW-88)
+   const edge=VW>VH?Math.min(VW*.5,VH<=540?214:254):88
+   const x=clamp((source.x+border.x)/2,edge,VW-edge)
    flightLabel(x,border.y-Math.max(68,VH*.19),label+'  '+left,outside?'#95f3dc':color)
   }
  }else if(f.type==='elite'){
@@ -5838,7 +5845,7 @@ function renderLoadout(){const el=document.getElementById('loadout');if(!el)retu
  const out=[]
  for(const u of UPG){if(u.wpn)continue;const lv=u.supp?W[u.id]:(ULV[u.id]||0);if(lv>0)out.push({ic:u.ic,nm:u.nm,lv})} // 무기는 셀렉터에 LV 표시
  for(const u of EPICU)if(S[u.uniq])out.push({ic:u.ic,nm:u.nm,lv:0})
- const cmp=out.length>3;el.classList.toggle('cmp',cmp);const more=out.length>9?out.length-8:0;if(more)out.length=8 // 4개부터는 아이콘+레벨 격자(패널 넘침 방지)
+ const cmp=out.length>3||(VW>VH&&VH<=540&&out.length>0);el.classList.toggle('cmp',cmp);const more=out.length>9?out.length-8:0;if(more)out.length=8 // 4개부터는 아이콘+레벨 격자(패널 넘침 방지)
  el.innerHTML=out.length?out.map(it=>'<div class="loi" title="'+it.nm+'"><span class="loic">'+it.ic+'</span>'+(cmp?'':'<span class="lonm">'+it.nm+'</span>')+'<span class="lolv">'+(it.lv?(cmp?it.lv:'LV '+it.lv):'★')+'</span></div>').join('')+(more?'<div class="loi"><span class="lolv">+'+more+'</span></div>':''):''
  $('sideL').classList.toggle('noload',!out.length)}
 // 무기 목표를 달성하면 짝의 현재 레벨에서 한 번만 제안한다.
@@ -6956,9 +6963,12 @@ function frame(now){if(!window.__manual)requestAnimationFrame(frame)
  }else{
   cam.position.set(CAMP.x+sx,CAMP.y+sy,CAMP.z);cam.lookAt(sx,0,-6)
  }
- const tf=upright?2*Math.atan(.5/Math.min(.94*cam.aspect,.397))*180/Math.PI:slow&&!reduceFX.matches?43:48
+ // 조작 한계 FW를 실제 비행면 깊이로 투영한다. 좁은 가로 창은 서지 버튼과 날개 폭을
+ // 확보하고, 슬로 모션에서도 이 한계 안으로 당겨 오지 않는다.
+ const tf=upright?2*Math.atan(.5/Math.min(.94*cam.aspect,.397))*180/Math.PI:
+   Math.max(fieldFov,slow&&!reduceFX.matches?43:48)
  if(Math.abs(cam.fov-tf)>.05){
-  cam.fov=upright||cam.fov>49?tf:cam.fov+(tf-cam.fov)*Math.min(1,rdt*7)
+  cam.fov=upright||cam.fov>49||cam.fov<fieldFov?tf:cam.fov+(tf-cam.fov)*Math.min(1,rdt*7)
   cam.updateProjectionMatrix()
  }
  cam.updateMatrixWorld()
