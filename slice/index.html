@@ -237,7 +237,7 @@ THE SOFTWARE.
   </div>
   <div class="side right" id="sideR">
     <div class="pcard gcard"><span class="plabel">SALVAGE</span><span class="gold" id="salv">◆0</span></div>
-    <div class="barwrap wv"><span class="lvl wtag" id="wtag">WAVE 1</span><div class="bar wave"><i id="wpb" style="width:0%"></i></div><span class="wrem" id="wrem">20s</span></div>
+    <div class="barwrap wv"><span id="wlap"></span><span class="lvl wtag" id="wtag">WAVE 1</span><div class="bar wave"><i id="wpb" style="width:0%"></i></div><span class="wrem" id="wrem">20s</span></div>
     <div id="defensePay" hidden></div>
     <div id="sbtn" aria-describedby="surgeCharge surgeCue"><output id="surgeCue" aria-live="off"></output><div class="in"><span>SURGE</span><b id="surgeCharge">0%</b></div></div>
   </div>
@@ -4999,7 +4999,9 @@ function orbitalPass(){
     vec2 q=vec2(uv.x,uv.y*.84+uv.x*.29)+vec2(.003*clock,0.);
     float haze=cloud(q*5.+cloud(q*2.));
     vec3 col=vec3(.014,.033,.086)+sun*.13*haze;
-    col+=vec3(.21,.058,.29)*pow(max(0.,haze-.28),1.5);
+    // 낮은 구름 밀도에서도 양수만 제곱근에 전달한다. 차이는 8비트 색 한 단계 미만이다.
+    float glow=max(.00001,haze-.28);
+    col+=vec3(.21,.058,.29)*(glow*sqrt(glow));
     if(d>0.){
      vec2 a=vec2(atan(p.x,-p.y)*3.,sqrt(d)*2.);
      a.x+=clock*.003;
@@ -5871,7 +5873,8 @@ function setUI(){$('hpb').style.width=Math.max(0,S.hp/S.maxhp*100)+'%'
  $('kills').lastChild.textContent=' '+S.kills
  const WD=20,wt=(S.waveTime||0)%WD // 웨이브 진행바(20s/웨이브)
  $('wpb').style.width=(wt/WD*100)+'%'
- $('wtag').textContent='WAVE '+S.wave+(S.wave>40?' · LOOP '+(Math.floor((S.wave-1)/40)+1):'') // 웨41+ = 엔들리스 주회 표기
+ $('wtag').textContent='WAVE '+S.wave
+ $('wlap').textContent=S.wave>40?'LOOP '+Math.ceil(S.wave/40):''
  $('wrem').textContent=S.elite?'BOSS':Math.max(0,Math.ceil(WD-wt))+'s'
  const s=S.t|0;$('time').textContent=(s/60|0)+':'+('0'+(s%60)).slice(-2)
  $('salv').textContent='◆'+S.salvRun
@@ -7250,6 +7253,7 @@ function begin(){
  if(window.__hangarClose)window.__hangarClose()
  window.__setZone&&window.__setZone(0,true) // ⑥ 새 런 = 존1(딥 스페이스)로 즉시 리셋
  $('start').classList.add('off');$('over').classList.add('off');$('victory').classList.add('off');ST='play';renderLoadout();renderWeaponSel()
+ $('wlap').textContent=''
  $('wtag').textContent='WAVE 1' // 재시작 시 스테일 라벨(이전 런 WAVE n·LOOP) 제거
  banner('◆ WAVE 1','#35e6ff',droneRetry?'Line up with marked drones to shoot':'Escort the convoy through eight gates');S.lullUntil=S.t+1.8;cgEvt('gameplayStart')} // ③ WAVE1 먼저 → 적 소강 후 · CG 게임플레이 시작
 $('playBtn').onclick=begin

@@ -708,3 +708,28 @@ test('보급과 보너스 광고가 이어져도 서지 시간을 보존한다',
   expect(await left()).toBeGreaterThan(0)
   expect(errs).toEqual([])
 })
+
+test('41웨이브부터 회차와 남은 시간, 진행 막대가 오른쪽 안전 영역 안에 함께 보인다', async ({page}) => {
+  const {errs} = await open(page)
+  for (const wave of [41,121,45]) {
+    if (wave!==41) await page.reload()
+    await page.click('#playBtn')
+    await page.waitForFunction(()=>(window as any).__slice.state.ST==='play')
+    await page.evaluate(w => (window as any).__test.setT((w-1)*20+.1),wave)
+    await expect(page.locator('#wtag')).toHaveText('웨이브 '+wave)
+    await expect(page.locator('#wlap')).toHaveText(Math.ceil(wave/40)+'회차')
+    for (const [width,height] of [[667,375],[880,411],[932,430]]) {
+      await page.setViewportSize({width,height})
+      const tag=await page.locator('#wtag').boundingBox()
+      const lap=await page.locator('#wlap').boundingBox()
+      const timer=await page.locator('#wrem').boundingBox()
+      const bar=await page.locator('#sideR .wave').boundingBox()
+      expect(tag!.x+tag!.width).toBeLessThanOrEqual(width-INSETS.right)
+      expect(lap!.x+lap!.width).toBeLessThanOrEqual(tag!.x)
+      expect(bar!.width).toBeGreaterThan(30)
+      expect(bar!.x+bar!.width).toBeLessThanOrEqual(timer!.x)
+      expect(timer!.x+timer!.width).toBeLessThanOrEqual(width-INSETS.right)
+    }
+  }
+  expect(errs).toEqual([])
+})
