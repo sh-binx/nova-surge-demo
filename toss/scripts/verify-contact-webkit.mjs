@@ -11,6 +11,8 @@ const html=readFileSync(new URL('index.html',root),'utf8')
  .replace("if(Math.hypot(pdx,pdz)<f.r+.55){hurt", "if(Math.hypot(pdx,pdz)<f.r+.55){if(f.tag)window.strikes.push(f.tag);hurt")
  .replace("if(DEV)window.__test={", `if(DEV)window.formation=(mirror,early)=>{
   window.strikes=[]
+  window.grip=amount=>amount*Math.min(VW,560)/(2*FW*1.18)
+  window.downTarget=()=>kill(foes.find(f=>f.tag===window.target),false)
   const put=(type,x,eta,tag)=>{
    const f=spawnFoe(type,mirror*x,0)
    f.tag=tag
@@ -45,18 +47,28 @@ try{
    window.time=1000
    Object.defineProperty(performance,'now',{value:()=>window.time})
   })
-  for(const early of [false,true,'dash'])for(const mirror of [1,-1]){
+  for(const early of [false,true,'dash','left','right','down'])for(const mirror of [1,-1]){
    await page.goto(base+'?dev')
    await page.waitForFunction(()=>!!window.tick&&!!window.__test)
    const state=await page.evaluate(([mirror,early])=>{
     document.querySelector('#playBtn').click()
     __test.setT(680)
     tick(window.time+=25)
-    window.formation(mirror,early)
+    window.formation(mirror,early==='left'?false:early)
     tick(window.time+=25)
     return {wave:__slice.state.wave,boss:__test.boss()?.type,first:window.target}
    },[mirror,early])
    assert(state.wave===35&&state.boss==='aegis',JSON.stringify(state))
+   if(early==='left'||early==='right'){
+    const x=width*.5,y=height*.64
+    const offset=await page.evaluate(dx=>{
+     for(const event of ['pointerdown','pointermove','pointerup'])
+      window.addEventListener(event,e=>{if(e.pointerType==='mouse')Object.defineProperty(e,'pointerType',{value:'touch'})},true)
+     return grip(dx)
+    },mirror*(early==='left'?-1.65:1.8))
+    await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+offset,y);await page.mouse.up()
+    await page.evaluate(()=>tick(window.time+=25))
+   }else if(early==='down')await page.evaluate(()=>{downTarget();tick(window.time+=25)})
    if(process.env.NOVA_SHOTS&&mirror===1)await page.screenshot({path:process.env.NOVA_SHOTS+'/'+width+'-'+early+'.png'})
    const result=await page.evaluate(()=>{
     const trace=[]
@@ -71,6 +83,6 @@ try{
   assert.deepEqual(errors,[])
   await page.close()
  }
- for(const r of results)console.log(r.width,r.mirror,r.early,r.first,r.hit,r.trace.length,new Set(r.trace).size)
- assert(results.every(r=>r.hit===(r.early?'port':'starboard')&&r.trace.every(t=>t===r.hit)))
+ for(const r of results)console.log(r.width,r.mirror,r.early,r.first,r.hit,r.trace.length,r.trace.filter(t=>t!==r.hit).length)
+ assert(results.every(r=>r.first===(!r.early||r.early==='left'?'starboard':'port')&&r.hit===([false,'right','down'].includes(r.early)?'starboard':'port')&&r.trace.every(t=>t===r.hit)))
 }finally{await browser.close()}
