@@ -22,6 +22,17 @@ try{
     ...name.endsWith('.html')?{contentType:'text/html'}:{}})
  })
  await page.addInitScript(()=>{
+  // 엔진의 트랙 이름과 별도로 실제로 시작하고 종료된 장시간 반복 음원을 센다.
+  const start=AudioBufferSourceNode.prototype.start
+  const tracks=window.tracks=new Set()
+  AudioBufferSourceNode.prototype.start=function(...args){
+   const ret=start.apply(this,args)
+   if(this.loop&&this.buffer?.duration>20){
+    tracks.add(this)
+    this.addEventListener('ended',()=>tracks.delete(this),{once:true})
+   }
+   return ret
+  }
   const connect=AudioNode.prototype.connect
   AudioNode.prototype.connect=function(dst,...args){
    if(dst!==this.context.destination)return connect.call(this,dst,...args)
@@ -51,6 +62,7 @@ try{
   const track=()=>__test.auState().track
   __test.spawn('warden',0);step()
   const boss=track(),live=await level()
+  const original=[...tracks][0]?.buffer
   settings({muteAudio:true})
   const paused=await level()
   settings({muteAudio:false});step()
@@ -66,12 +78,16 @@ try{
   const revived=track(),muted=await level()
   settings({muteAudio:false});step()
   const resumed=await level()
-  return {boss,live,paused,over,menu,adLevel,cancelled,afterCancel,revived,muted,resumed,hp:__test.hp()}
+  // 이전 트랙을 1.2초간 감쇠한 뒤에는 부활한 보스의 반복 음원만 남아야 한다.
+  await new Promise(resolve=>setTimeout(resolve,900))
+  const restored=tracks.size===1&&[...tracks][0].buffer===original
+  return {restored,boss,live,paused,over,menu,adLevel,cancelled,afterCancel,revived,muted,resumed,hp:__test.hp()}
  })
  console.log(result)
  assert.deepEqual(errors,[])
  assert.deepEqual([result.boss,result.over,result.cancelled,result.revived],['boss','menu','menu','boss'])
  assert.ok(result.hp>0)
+ assert.ok(result.restored)
  for(const k of ['live','menu','afterCancel','resumed'])assert.ok(result[k]>.001,k)
  for(const k of ['paused','adLevel','muted'])assert.ok(result[k]<.0001,k)
 }finally{await browser.close()}
