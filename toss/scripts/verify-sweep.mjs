@@ -1,10 +1,12 @@
+import { writeFile } from 'node:fs/promises'
 import { webkit } from 'playwright'
 import { fileURLToPath } from 'node:url'
 import assert from 'node:assert/strict'
 
 const base='http://127.0.0.1:3030/slice/'
 const browser=await webkit.launch()
-const previous=process.argv[2]
+const surge=process.argv.includes('--surge')
+const previous=process.argv.slice(2).find(v=>!v.startsWith('--'))
 // 실제 빔에 가만히 맞는 경우와 충전 안내를 따라 움직이는 경우를 비교한다.
 async function check(width,height,seed,overload,move,contact){
   const page=await browser.newPage({viewport:{width,height},isMobile:true,hasTouch:true,reducedMotion:width===568?'reduce':'no-preference'})
@@ -32,6 +34,13 @@ async function check(width,height,seed,overload,move,contact){
       Math.random=()=>((state=state*16807%2147483647)/2147483647)
     })
     await page.addInitScript(()=>{
+      // 가상 시각의 월드 좌표와 실제 Web Audio 자동화 요청을 한 프레임씩 대조한다.
+      window.beamPans=[]
+      const target=AudioParam.prototype.setTargetAtTime
+      AudioParam.prototype.setTargetAtTime=function(value,at,tau){
+        if(tau===.035&&this.minValue===-1&&this.maxValue===1)window.beamPans.push(value)
+        return target.apply(this,arguments)
+      }
       const stroke=CanvasRenderingContext2D.prototype.stroke
       window.brackets=0
       CanvasRenderingContext2D.prototype.stroke=function(...args){
@@ -82,6 +91,70 @@ async function check(width,height,seed,overload,move,contact){
     },[seed,overload])
     assert.equal(cue.phase,'charge')
     assert.equal(!!cue.p2,overload)
+    if(surge){
+      await page.evaluate(()=>__test.setSurge(100))
+      await page.keyboard.press('Space')
+      const probe=await page.evaluate(()=>{
+        const start=window.time
+        window.tick(window.time+=25)
+        const label=window.labels.at(-1)
+        const ms=__test.surgeState().ms
+        while(__test.boss()?.phase==='charge'&&window.time-start<5000)window.tick(window.time+=25)
+        const actual=(window.time-start-25)/1000
+        return {label,ms,actual,phase:__test.boss()?.phase,error:Math.abs(actual-Number(label.split(' ').at(-1)))}
+      })
+      const sweep=await page.evaluate(()=>{
+        window.beamPans=[]
+        let worst=0,compared=0
+        const positions=[]
+        for(let k=0;k<100&&__test.boss()?.phase==='beam';k++){
+          const count=window.beamPans.length
+          window.tick(window.time+=25)
+          if(window.beamPans.length===count||!window.__wbeam?.visible)continue
+          compared++
+          positions.push(window.__wbeam.position.x)
+          const expected=Math.min(.6,Math.max(-.6,window.__wbeam.position.x/8.5*.6))
+          worst=Math.max(worst,Math.abs(expected-window.beamPans.at(-1)))
+        }
+        return {first:window.beamPans[0],last:window.beamPans.at(-1),samples:window.beamPans.length,compared,worst,positions}
+      })
+      console.log('감속',width,seed,JSON.stringify(probe),JSON.stringify({...sweep,positions:undefined}))
+      assert(probe.ms>0&&probe.phase==='beam')
+      const audio=await page.evaluate(async dir=>{
+        const stats=await __test.auRender({secs:1.4,beam:true,wav:true,sfx:[['beam',.05,dir*8],['beam',.7,0]]})
+        const pcm=new DataView(Uint8Array.from(atob(window.__wav),c=>c.charCodeAt(0)).buffer)
+        function pan(start){
+          const power=[0,0]
+          for(let i=start;i<start+11025;i++)for(let c=0;c<2;c++)power[c]+=pcm.getInt16(44+4*i+2*c,true)**2
+          return 10*Math.log10(power[1]/power[0])
+        }
+        return {clip:stats.clip,peak:stats.peakDb,entry:pan(11025),center:pan(39690)}
+      },cue.label.includes('←')?1:-1)
+      if(width===844){
+        const volley=await page.evaluate(async positions=>{
+          const secs=positions.length/40+.25
+          const sfx=positions.map((x,i)=>['beam',.05+i/40,x])
+          for(let i=0;i<positions.length;i+=5)sfx.push(['shot',.05+i/40,0])
+          sfx.push(['dash',.4],['graze',.75,3,1],['hurt',1.2,-2,-1])
+          return __test.auRender({secs,beam:true,sfx})
+        },sweep.positions)
+        console.log('빔과 사격·회피·피격',seed,volley.peakDb,volley.clip)
+        assert(volley.clip===0&&volley.peakDb>-40)
+      }
+      if(process.env.NOVA_SHOTS&&width===844){
+        const wav=await page.evaluate(async positions=>{
+          const secs=positions.length/40+.25
+          const sfx=positions.map((x,i)=>['beam',.05+i/40,x])
+          const stats=await __test.auRender({secs,beam:true,wav:true,sfx})
+          if(stats.clip)throw Error('빔 출력 클리핑')
+          return window.__wav
+        },sweep.positions)
+        await writeFile(process.env.NOVA_SHOTS+'/beam-'+seed+'.wav',Buffer.from(wav,'base64'))
+      }
+      console.log('빔',width,seed,audio)
+      assert.deepEqual(errors,[])
+      return {probe,sweep,audio,dir:cue.label.includes('←')?1:-1}
+    }
     if(process.env.NOVA_SHOTS&&!move)await page.screenshot({path:process.env.NOVA_SHOTS+'/'+width+'-'+seed+'.png'})
     if(move)await page.keyboard.down(cue.label.includes('←')?'ArrowLeft':'ArrowRight')
     const feedback=await page.evaluate(()=>{
@@ -105,12 +178,22 @@ async function check(width,height,seed,overload,move,contact){
   }finally{await page.close()}
 }
 try{
+ const samples=[]
  for(const dims of [[568,320],[844,390],[390,844]]){
+  if(surge){
+   for(const seed of [2044,2045])samples.push(await check(...dims,seed,seed===2045,false))
+   continue
+  }
   for(const enemy of ['drone','crab'])for(const aligned of [true,false])
     await check(...dims,0,false,false,[enemy,aligned])
   for(const seed of [2044,2045]){
    await check(...dims,seed,seed===2045,false)
    if(!previous)await check(...dims,seed,seed===2045,true)
   }
+ }
+ if(surge)for(const {probe,sweep,audio,dir} of samples){
+  assert(probe.error<=.11)
+  assert(sweep.compared>=60&&sweep.worst<1e-5&&sweep.first*dir>.35&&sweep.last*dir<.06)
+  assert(audio.clip===0&&audio.peak>-48&&dir*audio.entry>4&&Math.abs(audio.center)<1)
  }
 }finally{await browser.close()}

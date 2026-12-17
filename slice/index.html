@@ -4041,9 +4041,22 @@ const AU={ac:null,muted:false,sysMuted:false,musOff:false,sfxOff:false, // musOf
   const lg=this.lzG=ac.createGain();lg.gain.value=0;const lf=ac.createBiquadFilter();lf.type='lowpass';lf.frequency.value=1100;lf.Q.value=3
   for(const [f,ty] of [[110,'sawtooth'],[164.8,'sawtooth'],[880,'sine']]){const o=ac.createOscillator();o.type=ty;o.frequency.value=f;o.connect(lf);o.start()} // 음악 조성(A단조)에 맞춘 A·E
   lf.connect(lg);lg.connect(m)
-  const bg=this.bmG=ac.createGain();bg.gain.value=0;const bf=ac.createBiquadFilter();bf.type='lowpass';bf.frequency.value=760;bf.Q.value=2 // 보스 빔 지속음
-  for(const f of [55,110,165.4]){const o=ac.createOscillator();o.type='sawtooth';o.frequency.value=f;o.connect(bf);o.start()}
-  bf.connect(bg);bg.connect(m)
+  // 광선의 심음과 표면 방전. 중심에 가까워지면 중고역이 열리고 지나가면 다시 멀어진다.
+  const bg=this.bmG=ac.createGain();bg.gain.value=0
+  const core=ac.createGain();core.gain.value=.32;core.connect(bg)
+  for(const f of [110,165.4]){
+   const o=ac.createOscillator();o.type='triangle';o.frequency.value=f;o.connect(core);o.start()
+  }
+  const spark=ac.createBufferSource();spark.buffer=b;spark.loop=true
+  const arc=this.bmArc=ac.createBiquadFilter();arc.type='bandpass';arc.frequency.value=580;arc.Q.value=1.6
+  const surface=ac.createGain();surface.gain.value=1.64
+  const pulse=ac.createOscillator(),depth=ac.createGain()
+  pulse.frequency.value=16;depth.gain.value=.62
+  pulse.connect(depth);depth.connect(surface.gain);pulse.start()
+  spark.connect(arc);arc.connect(surface);surface.connect(bg);spark.start()
+  this.bmPan=ac.createStereoPanner?.()
+  if(this.bmPan){bg.connect(this.bmPan);this.bmPan.connect(m)}
+  else bg.connect(m)
   this.M={step:0,next:0,mode:'off',int:0};this._k='';this._t={}},
  unlock(){if(!this.ac){try{this._init(new (window.AudioContext||window.webkitAudioContext)())
     setInterval(()=>this._sched(),50)
@@ -4085,7 +4098,15 @@ const AU={ac:null,muted:false,sysMuted:false,musOff:false,sfxOff:false, // musOf
  shot(x){if(!this._on()||!this._g('shot',.05))return;if(this._s((this._sh=!this._sh)?'shot':'shot2',1,this._r(.04),this._px(x)))return;this.tone(820*this._r(.04),.05,'triangle',.03,300,0,this._px(x))},
  rail(x){const p=this._px(x);if(!this._on())return;if(this._s('rail',1,this._r(.03),p))return;this.tone(240,.2,'sawtooth',.055,70,0,p,2400);this.noise(.14,.05,0,3200,'bandpass',1,700,p);this.tone(1500,.09,'sine',.03,420,0,p)},
  laser(){this._lz=this.ac?this.ac.currentTime+.22:0},
- beam(){this._bm=this.ac?this.ac.currentTime+.15:0},
+ beam(x){
+  if(!this.ac)return
+  const now=this.ac.currentTime
+  this._bm=now+.15
+  // 충전음이 예고한 쪽에서 출발해 빔이 지나가는 위치까지 따라간다.
+  const pan=clamp(this._px(x),-.6,.6)
+  if(this.bmPan)this.bmPan.pan.setTargetAtTime(pan,now,.035)
+  this.bmArc.frequency.setTargetAtTime(580+1220*(1-Math.abs(pan)/.6),now,.065)
+ },
  hit(x,boss){if(!this._on()||!this._g('hit',.045))return;if(this._s('hit',boss?1.25:1,(boss?.8:1)*this._r(.08),this._px(x)))return;this.tone((boss?310:560)*this._r(.08),.04,'triangle',.04,boss?170:360,0,this._px(x))},
  crit(){if(!this._on()||!this._g('crit',.09))return;this.tone(2100,.06,'sine',.07,3200);this.tone(1400,.05,'triangle',.047)},
  kill(c,x){if(!this._on()||!this._g('kill',.035))return;const p=this._px(x);if(this._s('kill',1,(1+Math.min(c,16)*.012)*this._r(.05),p))return
@@ -5247,7 +5268,11 @@ function bossSignals(f){
    // 과부하로 끝점이 달라져도 실제 피격 반경을 벗어나야 안내를 바꾼다.
    const outside=dir*(player.position.x-end)<=-beamRadius
    const label=outside?T('Outside beam'):dir>0?'← '+T('Dodge'):T('Dodge')+' →'
-   const left=(Math.max(1,Math.ceil((1.25-f.pt)*10))/10).toFixed(1)
+   // 빔 충전은 월드 시간으로 진행한다. 서지가 먼저 풀리면 나머지는 정상 속도다.
+   const now=performance.now(),resume=Math.max(now,S.freezeUntil)
+   const charge=Math.max(0,1.25-f.pt)
+   const slow=Math.min(charge/.35,Math.max(0,(S.surgeUntil-resume)*.001))
+   const left=(Math.max(1,Math.ceil((charge+.65*slow+(resume-now)*.001)*10))/10).toFixed(1)
    const edge=VW>VH?Math.min(VW*.5,VH<=540?214:254):88
    const x=clamp((source.x+border.x)/2,edge,VW-edge)
    flightLabel(x,border.y-Math.max(68,VH*.19),label+'  '+left,outside?'#95f3dc':color)
@@ -6630,7 +6655,8 @@ function frame(now){if(!window.__manual)requestAnimationFrame(frame)
       f.vol-=wdt;if(f.vol<=0&&(f.p2||S.elitesKilled>0)){f.vol=f.p2?2.3:3;ebAim(m.position.x,m.position.z+1.2,5,.18,f.p2?3:2)} // 빔 사이 조준 연사(스치기 기회)
       if(f.beamCd<=0){f.phase='charge';f.pt=0;f.overload=!!f.p2;f.beamDir=(Math.random()<.5?1:-1);AU._sweep(f.beamDir)}} // 스윕 방향 결정 → 충전 중 예고선 표시
      else if(f.phase==='charge'){if(f.pt>1.25){f.phase='beam';f.pt=0;f.beamX=f.beamDir*(FW+1.5);f.flashOn=false;setFlash(m,false)}}
-     else if(f.phase==='beam'){AU.beam();const BDUR=f.overload?2.2:1.7,sX=f.beamDir*(FW+1.5),eX=sweepEnd(f);f.beamX=sX+Math.min(1,f.pt/BDUR)*(eX-sX) // 1단계: 끝→중앙 / 2단계: 중앙을 조금 넘어까지(반대쪽 40%는 안전)
+     else if(f.phase==='beam'){const BDUR=f.overload?2.2:1.7,sX=f.beamDir*(FW+1.5),eX=sweepEnd(f);f.beamX=sX+Math.min(1,f.pt/BDUR)*(eX-sX) // 1단계: 끝→중앙 / 2단계: 중앙을 조금 넘어까지(반대쪽 40%는 안전)
+      AU.beam(f.beamX)
       if(Math.abs(player.position.x-f.beamX)<beamRadius&&player.position.z>m.position.z&&now>S.invUntil)hurt(Math.round(14*zdm(S.zone||0)*(S.diffDmg||1)),700,f.beamX-player.position.x,'beam')
       if(f.pt>BDUR){f.phase='hover';f.pt=0;f.beamCd=rnd(2.4,3.4)}}}
     if(f.phase==='beam'){if(!window.__wbeam){const bg=new THREE.Group()
@@ -7335,10 +7361,14 @@ if(DEV)window.__test={ // 하네스 전용 검증 레버 (DEV 게이트 — 공�
  spawnAt:(type,x,z)=>{const f=spawnFoe(type,x,z);return !!f}, feature:w=>waveFeature(w), lineOp:()=>Math.round(defLine.material.opacity*100)/100, // 3차 검증: 위치 지정 스폰·웨이브 특집·방어선 농도
  drop:(k,x,z)=>!!spawnDrop(k,x==null?0:x,z==null?-6:z), dropKinds:()=>drops.map(d=>d.k), b3:()=>({barrier:S.barrier,rerolls:S.rerolls,phoenix:S.phoenix,evo:Object.keys(E).filter(k=>E[k]),mag:performance.now()<S.magUntil,ulv:{...ULV}}), offerNow:()=>offer('LEVEL UP'), auNoSmp:b=>{AU.noSmp=!!b}, auState:()=>({smp:!!AU._sb,smpN:AU._sn||0,musOff:AU.musOff,sfxOff:AU.sfxOff,track:AU._tr?AU._tr.k:null,bgm:Object.keys(AU._bg||{}).filter(k=>AU._bg[k].buf).map(k=>k+':'+AU._bg[k].st.toFixed(3)+':'+(AU._bg[k].buf.duration-AU._bg[k].en).toFixed(3)).join(),ctx:AU.ac?AU.ac.state:'none',on:AU._on()&&!AU._hid,mode:AU.M?AU.M.mode:'off',int:AU.M?AU.M.int:0,step:AU.M?AU.M.step:0,master:AU.master?Math.round(AU.master.gain.value*100)/100:null}),
  auNames:()=>Object.keys(AU).filter(k=>typeof AU[k]==='function'&&k[0]!=='_'&&!['unlock','tone','noise','duck','frame','laser','beam','flush','drop'].includes(k)),
- auRender:async spec=>{const sr=44100,n=sr*spec.secs|0,off=new OfflineAudioContext(2,n,sr),K=['ac','master','comp','sfx','mus','duckG','musF','dly','nb','lzG','bmG','M','_t','_k','_vw','_vn','_sh','_passing','muted','sysMuted'],keep={};for(const k of K)keep[k]=AU[k]
+ auRender:async spec=>{const sr=44100,n=sr*spec.secs|0,off=new OfflineAudioContext(2,n,sr),K=['ac','master','comp','sfx','mus','duckG','musF','dly','nb','lzG','bmG','bmPan','bmArc','_bm','M','_t','_k','_vw','_vn','_sh','_passing','muted','sysMuted'],keep={};for(const k of K)keep[k]=AU[k]
   AU._off=true;let buf;try{AU._init(off);AU.muted=AU.sysMuted=false
    AU._sh=false;AU._passing=-1;if(spec.bgm){const o=AU._bg&&AU._bg[spec.bgm.k];if(o&&o.buf){const s=off.createBufferSource(),g=off.createGain();g.gain.value=AU.BGM[spec.bgm.k][2];s.buffer=o.buf;s.loop=true;s.loopStart=o.st;s.loopEnd=o.en;s.connect(g);g.connect(AU.mus);AU.mus.gain.value=spec.bgm.gain==null?.85:spec.bgm.gain;s.start(0,o.st)}} // 실제 음악 파일을 게임과 같은 경로로(압축기 포함) 렌더
    if(spec.music){AU.M.mode=spec.music.mode;AU.M.int=spec.music.int;AU.M.next=.05;AU.mus.gain.value=spec.music.gain==null?1:spec.music.gain;if(spec.music.cut)AU.musF.frequency.value=spec.music.cut;AU._sched(spec.secs-.1)}
+   if(spec.beam){
+    AU.bmG.gain.setTargetAtTime(.1,.04,.05)
+    AU.bmG.gain.setTargetAtTime(0,spec.secs-.2,.05)
+   }
    if(spec.laser){AU.lzG.gain.setValueAtTime(.03,spec.laser[0]);AU.lzG.gain.setValueAtTime(0,spec.laser[1])}
    const by={};for(const e of spec.sfx||[]){const t=Math.max(128/sr,Math.round(e[1]*sr/128)*128/sr);(by[t]=by[t]||[]).push(e)}
    for(const t in by)off.suspend(+t).then(()=>{for(const e of by[t])try{AU[e[0]](...e.slice(2))}catch(x){}off.resume()})
