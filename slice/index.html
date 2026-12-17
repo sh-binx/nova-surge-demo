@@ -5621,7 +5621,11 @@ function requestAd(button,then){
   pendingAd=null;screen.inert=false
   if(!PF)AU.muted=false
   if(ST!==from)return
-  if(ok||!rewarded)then()
+  if(ok||!rewarded){
+   then()
+   // 결과 화면에서 숨겨진 뒤 광고가 끝나면 기존 visibilitychange가 비행을 멈출 수 없다.
+   if(document.hidden&&ST==='play')pauseGame()
+  }
   else if(!PF&&label){
    // 보급 화면은 일반 토스트를 가린다. 해당 버튼 안에서 바로 재시도를 안내한다.
    label.dataset.original=label.textContent
@@ -7473,9 +7477,9 @@ if(DEV)window.__test={ // 하네스 전용 검증 레버 (DEV 게이트 — 공�
 })()
 </script>
 <script>
-for(const el of document.querySelectorAll('.play,.hbtn,.hback,#pauseBtn,#sbtn,#reviveAd,#salvAd')){
+for(const el of document.querySelectorAll('.play,.hbtn,.hback,#pauseBtn,#sbtn,#reviveAd,#salvAd,#rwAd,#rwCont')){
  el.setAttribute('role','button');el.tabIndex=0;
- el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();if(el.id==='sbtn')window.__surge();else el.click()}});
+ el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();if(e.repeat)return;if(el.id==='sbtn')window.__surge();else el.click()}});
 }
 document.getElementById('pauseBtn').setAttribute('aria-label','Pause flight');
 document.getElementById('sbtn').setAttribute('aria-label','Release SURGE when charged');

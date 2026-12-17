@@ -4,7 +4,8 @@ import assert from 'node:assert/strict'
 
 const base='http://127.0.0.1:3030/slice/'
 const browser=await webkit.launch()
-const rewards=process.argv.includes('--rewards')
+const recovery=process.argv.includes('--return')
+const rewards=recovery||process.argv.includes('--rewards')
 const previous=process.argv.slice(2).find(arg=>!arg.startsWith('--'))
 // 같은 위치의 드론을 놓쳤을 때 포착 시간과 실제 사인, 출격 유예를 대조한다.
 async function breach(width,height,ram=false,side=0){
@@ -95,6 +96,53 @@ async function breach(width,height,ram=false,side=0){
     const active=rows.filter(f=>f.count)
     console.log(width,active[0],active.at(-1),rows.at(-1),info)
     if(shots&&!side)await page.screenshot({path:shots+'/'+width+'-result-'+ram+'.png'})
+    if(recovery){
+      const hidden=v=>page.evaluate(value=>{
+        Object.defineProperty(document,'hidden',{configurable:true,value})
+        document.dispatchEvent(new Event('visibilitychange'))
+      },v)
+      const state=()=>page.evaluate(()=>__slice.state.ST)
+      await page.tap('#reviveAd')
+      await hidden(true)
+      const record=await page.evaluate(()=>{
+        ads.at(-1).adFinished()
+        const t=__slice.state.waveTime
+        for(let i=0;i<160;i++)tick(time+=25)
+        return {state:__slice.state.ST,elapsed:__slice.state.waveTime-t,hp:__slice.state.hp}
+      })
+      await hidden(false)
+      console.log(width,'부활 중 화면 이탈',record,await state())
+      if(!previous){
+        assert.deepEqual(record,{state:'pause',elapsed:0,hp:100})
+        assert.equal(await state(),'pause')
+        await page.tap('#resumeBtn')
+        await page.evaluate(()=>{
+          __test.spawnAt('drone',5,12)
+          for(let i=0;i<10;i++)tick(time+=25)
+        })
+        assert.equal(await page.evaluate(()=>__slice.state.hp),100)
+        await page.evaluate(()=>{
+          __test.setT(61);__test.grab();document.querySelector('#cards .card').click()
+        })
+        await hidden(true);await hidden(false)
+        assert.equal(await state(),'reward')
+        await page.locator('#rwCont').press('Enter')
+        assert.equal(await state(),'play')
+        await page.evaluate(()=>__die())
+        await page.evaluate(()=>{
+          CrazyGames.SDK.ad.requestAd=(kind,cb)=>ads.push(cb)
+        })
+        await page.tap('#retryBtn')
+        await hidden(true)
+        await page.evaluate(()=>ads.at(-1).adError())
+        await hidden(false)
+        assert.equal(await state(),'pause')
+        await page.tap('#resumeBtn')
+        assert.equal(await state(),'play')
+      }
+      assert.deepEqual(errors,[])
+      return
+    }
     if(rewards){
       assert.equal(info.ST,'over')
       const result=await page.evaluate(()=>{
