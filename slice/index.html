@@ -5371,10 +5371,16 @@ function contactTime(f,limit){
 }
 function contactSignal(){
  let enemy=null,soon=.95
+ // 충돌로 사라지는 적은 무적이 끝난 뒤 피해를 줄 수 없다. 감속과 정지 구간을
+ // 적의 이동 시간으로 환산한다. 마지막 한 프레임은 판정 경계라 경고를 남긴다.
+ const now=performance.now(),start=Math.max(now,S.freezeUntil)
+ const end=Math.max(start,S.invUntil-50)
+ const safe=((end-start)-Math.max(0,Math.min(S.surgeUntil,end)-start)*.65)*.001
+ if(safe>=soon)return
  for(const f of foes){
   if((f.type!=='drone'&&f.type!=='crab')||f.hp<=0)continue
   const dt=contactTime(f,soon)
-  if(dt>=soon)continue
+  if(dt<safe||dt>=soon)continue
   enemy=f;soon=dt
  }
  if(!enemy)return
