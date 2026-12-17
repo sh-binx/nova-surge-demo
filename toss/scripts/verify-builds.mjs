@@ -8,7 +8,7 @@ const sector=process.argv.includes('--sector')
 const chosen=process.argv.find(arg=>arg.startsWith('--seed='))
 const selected=process.argv.find(arg=>arg.startsWith('--policy='))?.slice(9)
 const policies=selected?[selected]:['evo','life']
-assert(policies.every(p=>['evo','life','escort'].includes(p)))
+assert(policies.every(p=>['evo','life','escort','orbit'].includes(p)))
 const seeds=chosen?chosen.slice(7).split(',').map(Number):Array.from({length:12},(_,i)=>2044+i)
 assert(seeds.every(seed=>Number.isInteger(seed)&&seed>0&&seed<2147483647))
 const compare=process.argv.slice(2).find(arg=>!arg.startsWith('--'))
@@ -56,7 +56,8 @@ async function fly(seed,policy,html){
         if(s.ST==='levelup'){
           const cards=[...document.querySelectorAll('#cards .card')]
           const primary=s.plvs.pulse>=6?['rapid','w_pulse']:['w_pulse','rapid']
-          const order=policy==='escort'?['homing','regen','barrier','rapid','hull','amp','w_pulse','power','orbit']:
+          const order=policy==='orbit'?['orbit','power','regen','barrier','rapid','hull','w_pulse','amp']:
+            policy==='escort'?['homing','regen','barrier','rapid','hull','amp','w_pulse','power','orbit']:
             policy==='evo'?[...primary,'homing','power','orbit','barrier','hull']:
             ['barrier','hull','regen','w_pulse','power','rapid','orbit']
           const evolve=policy==='evo'&&cards.find(c=>c.querySelector('.unlock'))
@@ -76,7 +77,7 @@ async function fly(seed,policy,html){
       }
       const fatal=ST==='over'&&!sectorCleared?window.__slice.state.lastDmg:null
       return {seed,policy,wave,ST,t,sectorCleared,encounters,damage,fatal,elitesKilled,kills,leaks,salvRun,pulse:plvs.pulse,
-        hits:hurts.length,evos:evos.map(e=>e.k),picks}
+        parries:window.__slice.state.parries??null,hits:hurts.length,evos:evos.map(e=>e.k),picks}
     },{seed,policy,sector})
     assert.deepEqual(errors,[])
     if(sector)console.log(JSON.stringify(data))

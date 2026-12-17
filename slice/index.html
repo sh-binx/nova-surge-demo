@@ -4795,7 +4795,12 @@ function mkMissile(){const g=new THREE.Group() // 오렌지 로켓 — XP 젬(�
  scene.add(g);return g}
 const msPool=Pool(mkMissile,10),missiles=[]
 function mkOrb(){const g=new THREE.Group() // 궤도 블레이드 — 바이올렛(XP 시안과 구분)
- const geo=new THREE.BoxGeometry(.16,.12,.62)
+ // 회전 접선 쪽으로 날이 선 양날. 달려드는 탄과 마주치는 범위가 실루엣에 드러난다.
+ const profile=new THREE.Shape()
+ profile.moveTo(-.04,-.51);profile.lineTo(.13,-.16);profile.lineTo(.14,.08)
+ profile.lineTo(-.02,.52);profile.lineTo(-.01,.11);profile.lineTo(-.12,-.07);profile.closePath()
+ const geo=new THREE.ExtrudeGeometry(profile,{depth:.055,bevelSize:.026,bevelThickness:.025,bevelSegments:1})
+ geo.rotateX(Math.PI*.5)
  g.add(new THREE.Mesh(geo,L(new THREE.MeshStandardMaterial({color:0xc98bff,emissive:0xb779ff,emissiveIntensity:1.9,flatShading:true}))))
  const gl=glowSprite(0xb779ff,.85,.7);g.add(gl)
  scene.add(g);return g}
@@ -5497,7 +5502,7 @@ const E={} // 진화 상태 — 3차: 무기·보조 + 스탯 조합으로 발�
 const S={hp:100,maxhp:100,lvl:1,xp:0,xpNext:10,kills:0,t:0,waveTime:0,wave:1,
  primary:'pulse',plvs:{pulse:1,spread:1,laser:1,rail:1}, // 주무기 종류 + 무기별 개별 레벨(진화제)
  get plv(){return (this.plvs&&this.plvs[this.primary])||1}, // 읽기 호환 — 항상 "든 무기"의 레벨
- streams:1,fireRate:.18,dmg:1,speed:1,magnet:3.4,fireT:0,seekT:0,lanceT:0,orbA:0,
+ streams:1,fireRate:.18,dmg:1,speed:1,magnet:3.4,fireT:0,seekT:0,lanceT:0,orbA:0,parries:0,bladeSoundAt:0,
  surge:0,surgeFired:0,surgeUntil:0,novaT:-1,invUntil:0,
  combo:0,chainLeft:0,chainWindow:1.5,comboMax:0,bounty:null,bonusPaid:0,kick:0,chainPay:0,chainUntil:0,impactUntil:0,relay:null,route:null,xpStep:0,xpAt:0,
  nextReward:20,revived:false,fbKills:0,shake:0,freezeUntil:0,hsCd:0,
@@ -5548,7 +5553,7 @@ window.__snap=()=>({px:player.position.x,pz:player.position.z,hp:S.hp,mhp:S.maxh
  ebs:ebullets.slice(0,50).map(b=>({x:b.m.position.x,z:b.m.position.z})),
  foes:foes.slice(0,50).map(f=>({x:f.m.position.x,z:f.m.position.z,r:f.r,ty:f.type})),
  gems:gems.slice(0,30).map(g=>({x:g.m.position.x,z:g.m.position.z}))})
-if(DEV)window.__slice={get state(){return{ST,hp:Math.round(S.hp),lvl:S.lvl,kills:S.kills,surge:Math.round(S.surge),
+if(DEV)window.__slice={get state(){return{ST,parries:S.parries,hp:Math.round(S.hp),lvl:S.lvl,kills:S.kills,surge:Math.round(S.surge),
  surgeFired:S.surgeFired,combo:S.combo,comboMax:S.comboMax,fb:S.fbKills,foes:foes.length,t:Math.round(S.t),wave:S.wave,zone:S.zone||0,
  weapons:{...W},ulv:{...ULV},evo:{...E},plvs:{...S.plvs},salvRun:S.salvRun,metaSalv:META.salv,leaks:S.leaks,lastDmg:S.lastDmg,
  elite:S.elite?Math.round(S.elite.hp):null,elitesKilled:S.elitesKilled,
@@ -5733,7 +5738,7 @@ const UPG=[
  {id:'w_spread',wpn:'spread',ic:SVG.arc,nm:'SPREAD +1',ds:'Wide fan · LV5 arc+ · LV10 rear shots',ap:()=>wlvUp('spread')},
  {id:'w_laser',wpn:'laser',ic:SVG.lance,nm:'LASER +1',ds:'Focus beam · LV5 wide · LV10 split',ap:()=>wlvUp('laser')},
  {id:'w_rail',wpn:'rail',ic:SVG.rail,nm:'RAIL +1',ds:'Pierce lance · LV5 heavy · LV10 chain',ap:()=>wlvUp('rail')},
- {id:'orbit',supp:1,ic:SVG.cyc,nm:'ORBIT',ds:'Support — orbit blades · melee',max:3,ap:()=>{W.orbit=Math.min(3,W.orbit+1);syncOrbs()}},
+ {id:'orbit',supp:1,ic:SVG.cyc,nm:'ORBIT',ds:'Orbit blades · cut foes and shots',max:3,ap:()=>{W.orbit=Math.min(3,W.orbit+1);syncOrbs()}},
  {id:'homing',supp:1,ic:SVG.seek,nm:'HOMING',ds:'Intercept drones · split targets',max:3,ap:()=>{W.homing=Math.min(3,W.homing+1)}},
  {id:'rapid',ic:SVG.rapid,nm:'RAPID FIRE',ds:'Fire rate +25%',max:5,ap:()=>{ULV.rapid++;S.fireRate=Math.max(.06,S.fireRate*.8)}},
  {id:'power',ic:SVG.power,nm:'OVERCHARGE',ds:'Damage +1 (flat)',max:6,ap:()=>{ULV.power++;S.dmg++}},
@@ -5913,6 +5918,22 @@ function estDps(){let best=0,held=0 // 든 무기의 추정 초당 피해. 단 �
   else d=(3+lv*2+(lv>=5?3:0)+(S.dmg-1))*(S.dmgMult||1)/(.1*clamp(fr/.18,.5,1))
   best=Math.max(best,d);if(w===S.primary)held=d}
  return Math.max(held,best*.6)*(1+ULV.crit*.12)+W.orbit*4+W.homing*5}
+function parryShot(x,z,dx,dz,px0,now){
+ const px=player.position.x,pz=player.position.z
+ for(const o of orbs){
+  const rx=x-o.userData.fromX,rz=z-o.userData.fromZ
+  const vx=dx-(o.position.x-px)-rx,vz=dz-(o.position.z-pz)-rz
+  const k=clamp(-(rx*vx+rz*vz)/(vx*vx+vz*vz||1),0,1)
+  if((rx+vx*k)**2+(rz+vz*k)**2>.57**2)continue
+  const hitX=px0+x+(px-px0+dx-x)*k,hitZ=pz+z+(dz-z)*k
+  pop(hitX,hitZ,E.maelstrom?0xffd181:0xd6a9ff,1.7,.14)
+  spark(hitX,hitZ)
+  if(now>=S.bladeSoundAt){AU.block();S.bladeSoundAt=now+145}
+  S.parries++
+  return true
+ }
+ return false
+}
 function syncOrbs(){const target=W.orbit+(E.maelstrom&&W.orbit?2:0);while(orbs.length<target){const o=orbPool.get();orbs.push(o)}
  while(orbs.length>target){orbPool.put(orbs.pop())}}
 function spawnFoe(type,x,z){if(foes.length>90)return null
@@ -6343,11 +6364,14 @@ function frame(now){if(!window.__manual)requestAnimationFrame(frame)
      const m=msPool.get();m.position.set(player.position.x+(i-(W.homing-1)/2)*.4,0,player.position.z-.6)
      const lock=interceptTarget(m)
      missiles.push({m,vx:rnd(-2,2),vz:-9,life:2.6,dmg:3,lock})}}}
-  if(orbs.length){S.orbA+=pdt*(2.6+W.orbit*.5) // 보조: 궤도 블레이드
+  const bladeTurn=pdt*(2.6+W.orbit*.5)
+  if(orbs.length){S.orbA+=bladeTurn // 보조: 궤도 블레이드
    const orad=1.7+W.orbit*.2+(E.maelstrom?.7:0)
    for(let i=0;i<orbs.length;i++){const a=S.orbA+i*(6.283/orbs.length)
     orbs[i].position.set(player.position.x+Math.cos(a)*orad,0,player.position.z+Math.sin(a)*orad)
-    orbs[i].rotation.y=-a+Math.PI/2}} // 접선 방향 블레이드
+    orbs[i].rotation.y=-a
+    orbs[i].userData.fromX=Math.cos(a-bladeTurn)*orad
+    orbs[i].userData.fromZ=Math.sin(a-bladeTurn)*orad}} // 접선 방향 블레이드
   director(wdt*(S.diffSpawn||1)) // 난이도: 스폰 밀도 배율
   for(let i=bullets.length-1;i>=0;i--){const b=bullets[i]
    b.m.position.z+=(b.vz==null?-30:b.vz)*pdt;b.m.position.x+=b.vx*pdt // vz 지정 시 후방탄(SPREAD LV10)
@@ -6391,6 +6415,11 @@ function frame(now){if(!window.__manual)requestAnimationFrame(frame)
    const mx=dx-prevX,mz=dz-prevZ,travel2=mx*mx+mz*mz
    const along=travel2>0?clamp(-(prevX*mx+prevZ*mz)/travel2,0,1):0
    const nearX=prevX+mx*along,nearZ=prevZ+mz*along,near2=nearX*nearX+nearZ*nearZ
+   // 회전하는 날과 탄의 상대 궤적. 이미 기체에 닿은 탄, 관문 장벽과 광선은 막지 않는다.
+   if(orbs.length&&!b.wall&&prevX*prevX+prevZ*prevZ>.36&&near2<14&&
+      parryShot(prevX,prevZ,dx,dz,px0,now)){
+    ebPool.put(b.m);ebullets.splice(i,1);continue
+   }
    if(near2<.6*.6){hurt(Math.round((b.dmg||9)*zdm(S.zone||0)*(S.diffDmg||1)),500,nearX,b.ax?'curve':b.wall?'wall':'shot');ebPool.put(b.m);ebullets.splice(i,1);continue} // 존 배율
    // 첫 사수가 사라져도 첫 적탄이 실제로 접근할 때 안내한다.
    if(!S.grazeToastDone&&dz< -2&&dz> -13&&b.vz>0){
@@ -6899,7 +6928,7 @@ function reset(){
  if(window.__wbeam)window.__wbeam.visible=false
  Object.assign(S,{hp:100,maxhp:100,lvl:1,xp:0,xpNext:10,kills:0,t:0,waveTime:0,wave:1,
   primary:'pulse',plvs:{pulse:1,spread:1,laser:1,rail:1},beamTick:0, // 무기별 개별 레벨 리셋
-  streams:1,fireRate:.18,dmg:1,speed:1,magnet:3.4,fireT:0,seekT:0,lanceT:0,orbA:0,
+  streams:1,fireRate:.18,dmg:1,speed:1,magnet:3.4,fireT:0,seekT:0,lanceT:0,orbA:0,parries:0,bladeSoundAt:0,
   surge:0,surgeFired:0,surgeUntil:0,surgeFx:0,grazeGain:0,grazeUntil:0,grazes:0,blinkUntil:0,novaT:-1,invUntil:0,leakIf:0,leakToast:0,lullUntil:0,zone:0,
   combo:0,chainLeft:0,chainWindow:1.5,comboMax:0,bounty:null,bonusPaid:0,kick:0,chainPay:0,chainUntil:0,impactUntil:0,relay:null,route:null,xpStep:0,xpAt:0,
   nextReward:20,revived:false,shake:0,freezeUntil:0,hsCd:0,crateBonusPending:false,
@@ -7207,7 +7236,11 @@ if(DEV)window.__test={ // 하네스 전용 검증 레버 (DEV 게이트 — 공�
  leakDmg:()=>{const sv={t:S.t,hp:S.hp,el:S.elite};const one=el=>{S.t=30;S.hp=S.maxhp;S.elite=el;S.leakIf=0;const h=S.hp;leak({type:'drone',m:{position:{x:0,z:0}}});return h-S.hp}
   const normal=one(null),boss=one({});S.t=sv.t;S.hp=sv.hp;S.elite=sv.el;return{normal,boss}}, // 누수 피해: 평시 vs 보스전
  setSurge:n=>{S.surge=n},
- passAt:dx=>ebShot(player.position.x+dx,player.position.z-2,0,5),
+ passAt:(dx,kind)=>{
+  const count=ebullets.length
+  ebShot(player.position.x+dx,player.position.z-2,0,5,kind==='curve'?4.2:0)
+  if(kind==='wall'&&ebullets.length>count)ebullets[count].wall={gap:2}
+ },
  surgeState:()=>({grazes:S.grazes,charge:S.surge,ms:Math.max(0,S.surgeUntil-(heldAt??performance.now()))}),
  ebCount:()=>ebullets.length,
  foeCount:()=>foes.length,
