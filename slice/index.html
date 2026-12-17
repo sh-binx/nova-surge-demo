@@ -4363,14 +4363,40 @@ cam.position.set(CAMP.x,CAMP.y,CAMP.z);cam.lookAt(0,0,-6)
 const fx=document.getElementById('fx'),fctx=fx.getContext('2d')
 let VW=1,VH=1,OX=0,OY=0 // OX/OY=레터박스 프레임 오프셋(입력 좌표 보정용)
 let renderDpr=0
+// 작은 탄과 피격 경고를 그리는 2D 캔버스는 원래 배율을 보존한다.
+// 터치 화면에서 두 구간 연속 프레임을 놓칠 때만 3D 픽셀 수를 줄인다.
+const touchDisplay=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0
+const flightScale={cap:2,elapsed:0,frames:0,late:0,slow:0,steady:0}
+function sampleFlightScale(ms,playing){
+ const a=flightScale
+ if(!touchDisplay||devicePixelRatio<=1.5)return
+ if(!playing||ms<=0||ms>250){
+  a.elapsed=a.frames=a.late=a.slow=a.steady=0
+  return
+ }
+ a.elapsed+=ms;a.frames++
+ if(ms>25)a.late++
+ if(a.elapsed<2000)return
+ const late=a.late/a.frames
+ a.slow=late>.08?a.slow+1:0
+ a.steady=late<.01&&a.frames*1000/a.elapsed>55?a.steady+1:0
+ a.elapsed=a.frames=a.late=0
+ if(a.slow>=2){a.cap=1.5;a.slow=0}
+ else if(a.steady>=8){a.cap=2;a.steady=0}
+}
 let fieldFov=0
 function resize(){
  // WKWebView 회전 알림이 누락/지연되어도 CSS가 채운 실제 크기를 기준으로 복구한다.
  // setSize의 인라인 px 스타일은 세로 크기를 고정하므로 생성하지 않는다.
  const w=cv.clientWidth,h=cv.clientHeight,d=Math.min(window.devicePixelRatio||1,2)
- if(w<=0||h<=0||(VW===w&&VH===h&&renderDpr===d))return
+ if(w<=0||h<=0)return
+ const ratio=Math.min(d,flightScale.cap)
+ if(VW===w&&VH===h&&renderDpr===d){
+  if(renderer.getPixelRatio()!==ratio)renderer.setPixelRatio(ratio)
+  return
+ }
  VW=w;VH=h;renderDpr=d
- renderer.setPixelRatio(d);renderer.setSize(VW,VH,false)
+ renderer.setPixelRatio(ratio);renderer.setSize(VW,VH,false)
  cam.aspect=VW/VH;cam.updateProjectionMatrix()
  const depth=(CAMP.y**2+(CAMP.z+6)*(CAMP.z-PZ))/Math.hypot(CAMP.y,CAMP.z+6)
  const gutter=(VH<=540?80:130)+VH*.1
@@ -6556,7 +6582,8 @@ function director(wdt){
 const clock={last:performance.now()}
 function frame(now){if(!DEV||!window.__manual)requestAnimationFrame(frame)
  if(GLG.lost){clock.last=now;if(ST==='play')pauseGame();return}
- resize() // 크기가 달라진 프레임에만 GPU 버퍼를 갱신한다.
+ sampleFlightScale(now-clock.last,ST==='play'&&!document.hidden&&!(DEV&&window.__manual))
+ resize() // 크기나 배율이 달라진 프레임에만 GPU 버퍼를 갱신한다.
  const rdt=clamp((now-clock.last)/1000,.001,.05);clock.last=now
  fpsBuf.push(rdt);if(fpsBuf.length>120)fpsBuf.shift()
  const frozen=now<S.freezeUntil
