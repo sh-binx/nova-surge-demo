@@ -568,3 +568,79 @@ test('무기를 충분히 키우면 다음 레벨에서 짝을 제안하고 거�
   }
   expect(errs).toEqual([])
 })
+
+for (const ship of ['A','B','C']) test.describe('기체 ' + ship, () => {
+  test.beforeEach(async ({page})=>{
+    await page.addInitScript(selected=>{
+      const up={hull:0,thr:0,ars:0,srg:0}
+      const ships={owned:['A','B','C'],sel:selected,up:{A:up,B:up,C:up}}
+      localStorage.setItem('ns2_meta',JSON.stringify({salv:0,diff:1,ships}))
+    },ship)
+  })
+
+  test('같은 탄도의 피격과 스침은 프레임 간격에 따라 뒤집히지 않는다', async ({page})=>{
+    await page.addInitScript(()=>{
+      const raf=window.requestAnimationFrame
+      window.requestAnimationFrame=fn=>{
+        if(fn.name!=='frame')return raf(fn)
+        ;(window as any).tickGame=fn
+        return 1
+      }
+    })
+    const {errs}=await open(page,{blockCG:true})
+    expect(await page.evaluate(()=>(window as any).__hangar.state().sel)).toBe(ship)
+    const outcomes=await page.evaluate(()=>{
+      const w=window as any,t=w.__test
+      let now=performance.now()
+      w.__norender=1
+      const rows=[]
+      for(const dt of [10,47,25,33,50])for(const offset of [-.59,.59,.6,1.499,1.501]){
+        w.__begin()
+        w.tickGame(now+=dt)
+        const hp=t.hp()
+        t.passAt(offset)
+        for(let i=0;i<Math.ceil(650/dt);i++)w.tickGame(now+=dt)
+        rows.push({offset,dt,hit:t.hp()<hp,...t.surgeState()})
+      }
+      return rows
+    })
+    for(const {dt,offset,hit,grazes,charge} of outcomes){
+      const distance=Math.abs(offset)
+      expect(charge).toBeCloseTo(grazes*(ship==='B'?7.2:6))
+      expect({hit,grazes},dt+'ms · '+offset).toEqual({
+        hit:distance<.6,grazes:distance>=.6&&distance<1.5?1:0
+      })
+    }
+    expect(errs).toEqual([])
+  })
+
+  test('직격과 스침은 기체 반대편에 닿아도 접촉한 쪽이 더 크게 들린다', async ({page})=>{
+    const {errs}=await open(page,{blockCG:true})
+    await page.click('#playBtn')
+    await page.waitForFunction(()=>(window as any).__test.auState().smp)
+    expect(await page.evaluate(()=>(window as any).__hangar.state().sel)).toBe(ship)
+    const levels=await page.evaluate(async()=>{
+      const w=window as any,t=w.__test
+      const rows=[]
+      for(const fallback of [false,true]){
+        t.auNoSmp(fallback)
+        for(const sound of ['graze','hurt'])for(const sign of [-1,1]){
+          const result=await t.auRender({secs:.6,wav:true,sfx:[[sound,.03,-sign*6,sign*.5]]})
+          const bytes=atob(w.__wav)
+          const pcm=(i:number)=>(bytes.charCodeAt(i)|(bytes.charCodeAt(i+1)<<8))<<16>>16
+          let l=0,r=0
+          for(let i=44;i<bytes.length;i+=4){l+=pcm(i)**2;r+=pcm(i+2)**2}
+          rows.push({fallback,sound,sign,db:sign*10*Math.log10(r/l),clip:result.clip})
+        }
+      }
+      t.auNoSmp(false)
+      return rows
+    })
+    console.log(ship,levels.map(row=>row.db.toFixed(2)))
+    for(const row of levels){
+      expect(row.clip).toBe(0)
+      expect(row.db,JSON.stringify(row)).toBeGreaterThan(1)
+    }
+    expect(errs).toEqual([])
+  })
+})

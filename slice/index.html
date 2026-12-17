@@ -4113,14 +4113,15 @@ const AU={ac:null,muted:false,sysMuted:false,musOff:false,sfxOff:false, // musOf
   this.tone(110,.74,'sawtooth',.06,440,0,dir*.6,950)
   for(const d of [0,.24,.48])this.tone(554,.19,'triangle',.13,392,d,dir*.6)
  },
- hurt(x){
+ hurt(x,side=0){
   if(!this._on())return
   this.duck(.35,.4)
-  const pan=this._px(x)
+  // 기체 기준의 접촉 위치. 정면은 중앙에, 날개 쪽은 화면 내 위치보다 접촉 방향에 큰 비중을 둔다.
+  const pan=clamp(side,-.6,.6)*.9+this._px(x)*.18
   this.tone(188,.32,'sine',.145,46,0,pan)
   this.tone(659,.21,'triangle',.085,212,.075,pan)
-  this.noise(.16,.095,.056,3400,'bandpass',1.1,560,-pan)
-  if(this._s('hurt',.87,.93,pan))return;this.tone(95,.24,'sine',.17,48);this.noise(.15,.1,0,1600,'lowpass');this.tone(330,.12,'square',.06,130,0,0,1900)},
+  this.noise(.16,.095,.056,3400,'bandpass',1.1,560,pan)
+  if(this._s('hurt',.87,.93,pan))return;this.tone(95,.24,'sine',.17,48,0,pan);this.noise(.15,.1,0,1600,'lowpass',.7,0,pan);this.tone(330,.12,'square',.06,130,0,pan,1900)},
  leak(){this.tone(110,.14,'sine',.1,58);this.tone(294,.12,'triangle',.1,165,.02);this.tone(784,.16,'square',.14,440,0,0,2600);this.tone(1175,.12,'triangle',.08,660,.02);this.noise(.08,.1,0,1400,'bandpass',1.5)},
  heart(){this.tone(62,.12,'sine',.035,44);this.tone(196,.09,'triangle',.06,110);this.tone(523,.09,'triangle',.2,294);this.tone(58,.14,'sine',.025,40,.17);this.tone(175,.1,'triangle',.05,98,.17);this.tone(466,.1,'triangle',.16,262,.17)}, // 작은 스피커에서도 들리게 중역을 겹친다
  surge(){this.duck(.25,.7);if(this._s('surge'))return;this.tone(140,.6,'sine',.2,36);this.tone(55,.45,'sine',.13,30,.05);this.noise(.45,.14,0,5200,'lowpass',.7,200);this.tone(2200,.45,'sine',.04,300)},
@@ -5001,7 +5002,7 @@ function cargoStep(dt){
  }
  const x=b.x
  ring(x,PZ,0xff7040,2.5,.32);pop(x,PZ,0xff4824,3,.28);AU.boom(x)
- if(Math.abs(player.position.x-x)<cargoRadius)hurt(12)
+ if(Math.abs(player.position.x-x)<cargoRadius)hurt(12,undefined,x-player.position.x)
  if(!S.bounty)return
  if(--b.rounds){b.x=null;b.left=.9;return}
  S.bounty=null;S.salvRun+=cargoPay;S.bonusPaid+=cargoPay
@@ -5973,7 +5974,7 @@ function die(){if(S.phoenix===1&&ST==='play'){S.phoenix=2;S.hp=Math.round(S.maxh
 let hpPulseT=null
 function hpPulse(){const r=$('hpRow');r.classList.remove('hit');void r.offsetWidth;r.classList.add('hit');clearTimeout(hpPulseT);hpPulseT=setTimeout(()=>r.classList.remove('hit'),340)}
 const mercy=()=>S.wave<=2?.7:S.wave<=5?.85:(S.elite&&S.elitesKilled<2)?.85:1 // 첫 판 이탈 방지: 초반 웨이브와 처음 두 보스전은 받는 피해를 줄인다
-function hurt(dmg,iframes){const now=performance.now();dmg=Math.max(1,Math.round(dmg*mercy()))
+function hurt(dmg,iframes,side=0){const now=performance.now();dmg=Math.max(1,Math.round(dmg*mercy()))
  if(now<S.invUntil||ST!=='play')return
  if(S.barrier>0){S.barrier--;S.barT=0;S.invUntil=now+700 // 방어막: 피격 1회 무효
   ring(player.position.x,player.position.z,0xb9a8ff,3,.35);pop(player.position.x,player.position.z,0xb9a8ff,5,.3)
@@ -5984,7 +5985,7 @@ function hurt(dmg,iframes){const now=performance.now();dmg=Math.max(1,Math.round
  FLASH.r=1;S.shake=Math.min(S.shake+9,12);S.freezeUntil=now+75
  num(player.position.x+(player.position.x>0?-1:1)*2.85,PZ-.4,'−'+dmg,'#ff917b',18)
  pop(player.position.x,player.position.z,0xff5d6c,4.2,.3);ring(player.position.x,player.position.z,0xff8b98,2.6,.3)
- AU.hurt(player.position.x);buzz(55)
+ AU.hurt(player.position.x,side);buzz(55)
  if(S.hp<=0)die()}
 function leak(f){ // 통과 페널티 — 주차 봉쇄 + 버스트 즉사 방지(0.6s 누수 무적)
  if(ST!=='play'||S.t<8)return // 개전 유예
@@ -6240,21 +6241,24 @@ function frame(now){if(!window.__manual)requestAnimationFrame(frame)
    if(b.ax)b.vx+=b.ax*wdt // 커브탄(LAMPREY) — 측가속
    {const eb=wdt*(S.diffEb||1);b.m.position.x+=b.vx*eb;b.m.position.z+=b.vz*eb}
    const dx=b.m.position.x-player.position.x,dz=b.m.position.z-player.position.z
-   const d=Math.hypot(dx,dz)
-   if(d<.6){hurt(Math.round((b.dmg||9)*zdm(S.zone||0)*(S.diffDmg||1)),500);ebPool.put(b.m);ebullets.splice(i,1);continue} // 존 배율
+   // 한 프레임 동안 탄과 기체가 상대적으로 지나간 선분에서 최근접점을 구한다.
+   // 끝점만 재면 프레임 간격에 따라 같은 직격이 스침으로 바뀔 수 있다.
+   const mx=dx-prevX,mz=dz-prevZ,travel2=mx*mx+mz*mz
+   const along=travel2>0?clamp(-(prevX*mx+prevZ*mz)/travel2,0,1):0
+   const nearX=prevX+mx*along,nearZ=prevZ+mz*along,near2=nearX*nearX+nearZ*nearZ
+   if(near2<.6*.6){hurt(Math.round((b.dmg||9)*zdm(S.zone||0)*(S.diffDmg||1)),500,nearX);ebPool.put(b.m);ebullets.splice(i,1);continue} // 존 배율
    // 첫 사수가 사라져도 첫 적탄이 실제로 접근할 때 안내한다.
    if(!S.grazeToastDone&&dz< -2&&dz> -13&&b.vz>0){
     S.grazeToastDone=true;toast('Graze enemy shots to charge SURGE!',2400)
    }
    // 접근만으로 보상하면 곧바로 맞는 탄에도 스침이 뜬다. 가장 가까운 지점을 지나갈 때 한 번만 센다.
-   const prev2=prevX*prevX+prevZ*prevZ
-   if(!b.grazed&&d*d>prev2+1e-8&&prev2<(1.5*(1+ULV.edge*.2))**2){
+   if(!b.grazed&&travel2>1e-8&&along<1&&near2<(1.5*(1+ULV.edge*.2))**2){
     b.grazed=true;if(S.shipK==='B')S.resoUntil=now+2000
     if(S.combo&&S.chainLeft<1.5&&!slow&&now>=S.invUntil)S.chainLeft=S.chainWindow=1.5
     const gain=chargeSurge(6*(S.srgMult||1)*(1+ULV.edge*.3)*(slow?.25:1))
     if(gain>0){S.grazeGain=(now<S.grazeUntil-1000?S.grazeGain:0)+gain;S.grazeUntil=now+1250}
-    spark(player.position.x+dx*.5,player.position.z+dz*.5);AU.graze(player.position.x,dx);buzz(10)
-    num(player.position.x,player.position.z-1,'GRAZE','#8bf3ff',14);pop(player.position.x+dx*.5,player.position.z+dz*.5,0x8bf3ff,1.8,.2)
+    spark(player.position.x+nearX*.5,player.position.z+nearZ*.5);AU.graze(player.position.x,nearX);buzz(10)
+    num(player.position.x,player.position.z-1,'GRAZE','#8bf3ff',14);pop(player.position.x+nearX*.5,player.position.z+nearZ*.5,0x8bf3ff,1.8,.2)
     S.grazes=(S.grazes||0)+1;if(window.__firstGraze==null)window.__firstGraze=S.t
    }
    if(b.m.position.z>PZ+3||Math.abs(b.m.position.x)>FW+4){ebPool.put(b.m);ebullets.splice(i,1)}}
@@ -6331,7 +6335,7 @@ function frame(now){if(!window.__manual)requestAnimationFrame(frame)
       if(f.beamCd<=0){f.phase='charge';f.pt=0;f.overload=!!f.p2;f.beamDir=(Math.random()<.5?1:-1);AU._sweep(f.beamDir)}} // 스윕 방향 결정 → 충전 중 예고선 표시
      else if(f.phase==='charge'){if(f.pt>1.25){f.phase='beam';f.pt=0;f.beamX=f.beamDir*(FW+1.5);f.flashOn=false;setFlash(m,false)}}
      else if(f.phase==='beam'){AU.beam();const BDUR=f.overload?2.2:1.7,sX=f.beamDir*(FW+1.5),eX=sweepEnd(f);f.beamX=sX+Math.min(1,f.pt/BDUR)*(eX-sX) // 1단계: 끝→중앙 / 2단계: 중앙을 조금 넘어까지(반대쪽 40%는 안전)
-      if(Math.abs(player.position.x-f.beamX)<.8&&player.position.z>m.position.z&&now>S.invUntil)hurt(Math.round(14*zdm(S.zone||0)*(S.diffDmg||1)),700)
+      if(Math.abs(player.position.x-f.beamX)<.8&&player.position.z>m.position.z&&now>S.invUntil)hurt(Math.round(14*zdm(S.zone||0)*(S.diffDmg||1)),700,f.beamX-player.position.x)
       if(f.pt>BDUR){f.phase='hover';f.pt=0;f.beamCd=rnd(2.4,3.4)}}}
     if(f.phase==='beam'){if(!window.__wbeam){const bg=new THREE.Group()
       bg.add(new THREE.Mesh(new THREE.BoxGeometry(.35,.1,46),basicM(0xcdf6ff)))
@@ -6593,7 +6597,7 @@ function frame(now){if(!window.__manual)requestAnimationFrame(frame)
       ebullets.push({m:b,vx:dx/l*6.2,vz:dz/l*6.2,ax:(Math.random()<.5?-1:1)*4.2,grazed:false})}}} // 측가속 = 커브탄
    if(f.flashOn&&now>f.flashUntil){f.flashOn=false;setFlash(m,false)}
    const pdx=m.position.x-player.position.x,pdz=m.position.z-player.position.z
-   if(Math.hypot(pdx,pdz)<f.r+.55){hurt(Math.round(FOE[f.type].dmg*zdm(S.zone||0)*(S.diffDmg||1))) // 존 배율 — 후반 접촉이 실제로 아픔
+   if(Math.hypot(pdx,pdz)<f.r+.55){hurt(Math.round(FOE[f.type].dmg*zdm(S.zone||0)*(S.diffDmg||1)),undefined,pdx) // 존 배율 — 후반 접촉이 실제로 아픔
     if(f.type!=='big'&&f.type!=='bomber'&&f.type!=='shielded'&&!f.boss){burst(m.position.x,m.position.z,0xff8fc4,6);releaseFoe(f);continue}}
    if(!f.boss&&m.position.z>PZ-2.5)S.lineDanger=1 // 방어선 접근 경고
    if(!f.boss&&m.position.z>PZ+3){leak(f);releaseFoe(f);continue}
