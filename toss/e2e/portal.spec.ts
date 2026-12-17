@@ -464,3 +464,63 @@ test('8개 관문 모두 격파 시 자원 강화 배율을 먼저 적용하고 
   ])
   expect(errs).toEqual([])
 })
+
+test('공통 재료 한 장으로 두 진화가 동시에 완성되며 중복 지급되지 않는다', async ({page}) => {
+  const {errs} = await open(page, {blockCG:true})
+  await page.click('#playBtn')
+  const result = await page.evaluate(() => {
+    const w = window as any, t = w.__test
+    return ['power','rapid'].map(stat => {
+      w.__begin()
+      const power = stat === 'power'
+      t.setWeapon(power ? 'orbit' : 'homing', 3)
+      t.setWeapon(power ? 'laser' : 'pulse', 6)
+      t.setWeapon(stat, power ? 2 : 1)
+      const hint = t.evoHint(stat, power ? 1 : 2)
+      t.setWeapon(stat, 3)
+      t.evoCheck()
+      const earned = t.b3().evo
+      const again = t.evoCheck()
+      return {hint, earned, again, events:w.__metrics().evos.map((e:{k:string})=>e.k)}
+    })
+  })
+  for(const [i, keys, names] of [
+    [0,['maelstrom','judgment'],['MAELSTROM','JUDGMENT LASER']],
+    [1,['vulcan','hydra'],['VULCAN STORM','HYDRA']],
+  ] as const){
+    expect(result[i].earned).toEqual(keys)
+    expect(result[i].events).toEqual(keys)
+    expect(result[i].again).toBe(false)
+    for(const name of names)expect(result[i].hint).toContain(name)
+  }
+  expect(errs).toEqual([])
+})
+
+test('선택 후 재료 수치가 카드에 보이고 한 번 눌러 두 무기가 진화한다', async ({page})=>{
+  const {errs}=await open(page,{blockCG:true})
+  await page.setViewportSize({width:568,height:320})
+  await page.evaluate(()=>{
+    const w=window as any,t=w.__test
+    w.__begin()
+    t.setWeapon('orbit',3)
+    t.setWeapon('laser',6)
+    t.setWeapon('power',2)
+    const random=Math.random
+    let seed=237
+    try{
+      Math.random=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296)
+      for(let j=0;j<100;j++){
+        t.offerNow()
+        if(document.querySelector('[data-upgrade="power"]')&&document.querySelector('[data-upgrade="w_pulse"]'))break
+      }
+    }finally{Math.random=random}
+  })
+  const card=page.locator('#cards [data-upgrade="power"]')
+  await expect(card.locator('.unlock')).toContainText('JUDGMENT LASER')
+  const pulse=page.locator('#cards [data-upgrade="w_pulse"]')
+  const lv=await pulse.locator('.lv').innerText()
+  await expect(pulse.locator('.recipe span')).toHaveText(['LV '+lv.split('▸ ')[1]+'/6','RAPID FIRE 0/3'])
+  await card.click()
+  expect(await page.evaluate(()=>(window as any).__test.b3().evo)).toEqual(['maelstrom','judgment'])
+  expect(errs).toEqual([])
+})

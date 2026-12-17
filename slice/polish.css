@@ -579,3 +579,14 @@ body:has(#over:not(.off),#modal.on,#reward.on,#pause:not(.off)) #fx{visibility:h
  #ui.playing #sbtn #surgeCharge{font-size:16px}
 }
 @media(orientation:portrait){#ui #ebar{left:12%;right:12%;top:91px}}
+/* 선택 직후의 두 재료를 분리해 표시한다. */
+body:has(#modal.on,#reward.on) #toast{visibility:hidden}
+#cards .card .evo .recipe{display:flex;gap:9px;align-items:end;font-variant-numeric:tabular-nums}
+#cards .recipe span{flex:1 0 auto;white-space:nowrap}
+#cards .recipe span:after{content:'';display:block;height:3px;margin-top:4px;background:linear-gradient(to right,#ffda85 var(--progress),#afc9df40 0)}
+#cards .recipe span:first-child:after{background:linear-gradient(to right,#6eeeff var(--progress),#afc9df40 0)}
+#cards .card .evo .unlock{color:#ffda85;font-weight:850}
+#cards .card .evo .unlock+small{color:#8afaea}
+@media (orientation:landscape) and (max-width:710px){
+ #cards .card .evo .recipe{font-size:11px;gap:5px;letter-spacing:-.2px}
+}
