@@ -5588,7 +5588,7 @@ let PNAME=(localStorage.getItem('ns2_name')||('PILOT-'+Math.floor(1000+Math.rand
 try{localStorage.setItem('ns2_name',PNAME)}catch(e){}
 let PBEST=+(localStorage.getItem('ns2_best')||0)
 const _sbH={'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY}
-function submitScore(score,wave,diff,dur){if(DEV||!(score>0))return;if(PF){PF.submitScore(score);return} // 서버(Edge Function) 타당성 검증 경유 — 직접삽입 차단됨
+function submitScore(score,wave,diff,dur){if(requestedQA||!(score>0))return;if(PF){PF.submitScore(score);return} // 서버(Edge Function) 타당성 검증 경유 — 직접삽입 차단됨
  fetch(SB_URL+'/functions/v1/submit-run',{method:'POST',headers:{..._sbH,'Content-Type':'application/json'},body:JSON.stringify({name:PNAME,score,wave,diff,dur})}).catch(()=>{})}
 function fetchBoard(){if(PF)return Promise.resolve(null);return fetch(SB_URL+'/rest/v1/runs?select=name,score,wave,diff&order=score.desc&limit=100',{headers:_sbH}).then(r=>r.ok?r.json():null).catch(()=>null)}
 // ── CrazyGames SDK v3 (광고·게임플레이 이벤트 · 오프플랫폼은 목업 폴백) ──
@@ -5728,12 +5728,14 @@ const S={hp:100,maxhp:100,lvl:1,xp:0,xpNext:10,kills:0,t:0,waveTime:0,wave:1,
  eliteAt:180,eliteWarned:false,elite:null,elitesKilled:0,grazeToastDone:false,suggested:{},pendingOffers:0,
  salvRun:0,defense:null,heldUntil:0,adSalvUsed:false,leaks:0,spDiver:70,beamT:0,beamOn:0}
 const fpsBuf=[]
+// 원격에서 시험 주소를 열어도 검수 도구를 노출하거나 실점수를 제출하지 않는다.
+const requestedQA=/[?&]dev(?:=1)?(?:&|$)/.test(location.search)
+const DEV=requestedQA&&['localhost','127.0.0.1','[::1]'].includes(location.hostname)
 const MET={kills:[],lvls:[],hurts:[],leaks:[],evos:[],surges:[],hp:[],_ht:0}
 function metReset(){MET.kills.length=0;MET.lvls.length=0;MET.hurts.length=0;MET.leaks.length=0;MET.evos.length=0;MET.surges.length=0;MET.hp.length=0;MET._ht=0}
-window.__metrics=()=>({kills:MET.kills,lvls:MET.lvls,hurts:MET.hurts,leaks:MET.leaks,evos:MET.evos,surges:MET.surges,hp:MET.hp})
+if(DEV)window.__metrics=()=>({kills:MET.kills,lvls:MET.lvls,hurts:MET.hurts,leaks:MET.leaks,evos:MET.evos,surges:MET.surges,hp:MET.hp})
 let AILVL=0,aiT=0
 setTimeout(()=>{try{AU._ls();AU._load('menu').then(()=>AU._load('play')).then(()=>AU._load('boss'))}catch(e){}},900) // 배경 음악은 첫 터치를 기다리지 않고 미리 푼다(받기·풀기는 제스처가 필요 없다)
-const DEV=/[?&]dev(?:=1)?(?:&|$)/.test(location.search) // 측정/치팅 핸들 게이트 — 프로덕션(공개 데모) 노출 방지
 if(DEV)window.__ai=n=>{AILVL=n|0;aiT=0}
 // 측정용 가속기(DEV 전용·prod 무영향): 렌더 스킵 + 합성 performance.now로 프레임 동기 반복 → 전 웨이브 고속 시뮬(정확한 소스텝)
 if(DEV)window.__fast=(secs,dtms=25)=>{const pn=performance.now.bind(performance);let n=pn();const orig=performance.now;try{performance.now=()=>n}catch(e){}window.__manual=1;window.__norender=1;const end=S.t+secs;let g=0;while(S.t<end&&ST==='play'&&g++<400000){n+=dtms;frame(n)}try{performance.now=orig}catch(e){}window.__manual=0;window.__norender=0;requestAnimationFrame(frame);return{t:Math.round(S.t),ST,dead:ST==='over'}}
@@ -5767,7 +5769,7 @@ function aiStep(dt){
   if(g&&gd<4)best=best*0.55+g.m.position.x*0.45}
  tx=best
  if(T.surge&&S.surge>=100)fireSurge()}
-window.__snap=()=>({px:player.position.x,pz:player.position.z,hp:S.hp,mhp:S.maxhp,surge:S.surge,
+if(DEV)window.__snap=()=>({px:player.position.x,pz:player.position.z,hp:S.hp,mhp:S.maxhp,surge:S.surge,
  ebs:ebullets.slice(0,50).map(b=>({x:b.m.position.x,z:b.m.position.z})),
  foes:foes.slice(0,50).map(f=>({x:f.m.position.x,z:f.m.position.z,r:f.r,ty:f.type})),
  gems:gems.slice(0,30).map(g=>({x:g.m.position.x,z:g.m.position.z}))})
@@ -5963,7 +5965,7 @@ function evoHint(u,step){
  return '<span>'+T(EVONM[key])+'</span><small class="recipe">'+evoMeter('LV',lvOf(u)+step,EVOREQ[key][u.id])+evoMeter(T(name),lvOf(other),need)+'</small>'
 }
 function evolve(key){if(E[key])return
- E[key]=1;MET.evos.push({t:S.t,k:key})
+ E[key]=1;if(DEV)MET.evos.push({t:S.t,k:key})
  if(key==='vulcan'){S.fireRate=Math.max(.06,S.fireRate*.62);goldify(bPool)}
  if(key==='maelstrom'){syncOrbs();goldify(orbPool)}
  if(key==='judgment'){for(const b of [...lances]){lbPool.put(b.m)};lances.length=0}}
@@ -6089,7 +6091,7 @@ function offer(label){holdEffects();ST='levelup';if(!offer.q)AU.lvl();buzz(30);c
    rb.onclick=()=>{if(GLG.lost||ST!=='levelup'||S.rerolls<=0)return;S.rerolls--;offer.q=1;offer(label);offer.q=0;AU.reroll()}}}
  $('modal').classList.add('on');focusChoice(el.querySelector('.card'))}
 function gainXP(n){S.xp+=n
- while(S.xp>=S.xpNext){S.xp-=S.xpNext;S.lvl++;S.xpNext=Math.min(180,Math.round(S.xpNext*1.3+3));queueOffer('LEVEL UP');MET.lvls.push(S.t)} // 초반 완만화(시작 10·×1.55+3)
+ while(S.xp>=S.xpNext){S.xp-=S.xpNext;S.lvl++;S.xpNext=Math.min(180,Math.round(S.xpNext*1.3+3));queueOffer('LEVEL UP');if(DEV)MET.lvls.push(S.t)} // 초반 완만화(시작 10·×1.55+3)
  maybeOffer()}
 
 /* ============ 보상/광고 ============ */
@@ -6242,7 +6244,7 @@ function releaseFoe(f){ePool[f.type].put(f.m)
 function kill(f,byNova){const c=FOE[f.type],x=f.m.position.x,z=f.m.position.z,now=performance.now()
  // 고정 격추 수당은 연쇄·회수 배율 밖에서 즉시 지급한다. 돌파돼도 이미 번 금액은 유지한다.
  if(S.defense&&S.defense.kills<defenseCap){S.defense.kills++;S.salvRun++}
- S.kills++;S.fbKills++;if(MET.kills.length<6000)MET.kills.push(S.t)
+ S.kills++;S.fbKills++;if(DEV&&MET.kills.length<6000)MET.kills.push(S.t)
  // 긴 연쇄는 더 빠른 격추나 근접 회피를 요구한다. 서지로 전장이 느려져도 입력 시간은 같다.
  S.combo=S.chainLeft>0?S.combo+1:1
  const windowSec=Math.max(.46,1.5-.04*(S.combo-1))
@@ -6374,7 +6376,7 @@ function hurt(dmg,iframes,side=0,cause='shot',enemy){const now=performance.now()
   num(player.position.x,player.position.z-1.2,'BLOCK','#cdbfff',14);AU.block();buzz(25);return}
  S.invUntil=now+(iframes||950);S.blinkUntil=S.invUntil // 깜박임은 피격 무적 표시 전용
  if(S.bounty){S.bounty=null;banner('Cargo lost','#ff725f','',true)}
- S.hp-=dmg;S.combo=0;S.chainLeft=0;S.chainUntil=0;S.impactUntil=S.t+.34;MET.hurts.push({t:S.t,d:dmg,w:S.wave,cause,enemy});hpPulse();S.lastDmg=cause
+ S.hp-=dmg;S.combo=0;S.chainLeft=0;S.chainUntil=0;S.impactUntil=S.t+.34;if(DEV)MET.hurts.push({t:S.t,d:dmg,w:S.wave,cause,enemy});hpPulse();S.lastDmg=cause
  FLASH.r=1;S.shake=Math.min(S.shake+9,12);S.freezeUntil=now+75
  num(player.position.x+(player.position.x>0?-1:1)*2.85,PZ-.4,'−'+dmg,'#ff917b',18)
  pop(player.position.x,player.position.z,0xff5d6c,4.2,.3);ring(player.position.x,player.position.z,0xff8b98,2.6,.3)
@@ -6387,7 +6389,7 @@ function leak(f){ // 통과 페널티 — 주차 봉쇄 + 버스트 즉사 방�
  S.leakIf=now+600
  const ld=Math.max(1,Math.round((f.type==='chaff'?2:(4+S.wave*.6))*(S.diffLeak||1)*(S.elite?.5:1)*(S.wave<=2?.5:S.wave<=5?.7:1))); // 보스전 중에는 놓친 적 피해 절반
  S.combo=0;S.chainLeft=0;S.chainUntil=0
- S.hp-=ld;S.leaks++;MET.leaks.push({t:S.t,d:ld,w:S.wave,enemy:f.type,x:f.m.position.x})
+ S.hp-=ld;S.leaks++;if(DEV)MET.leaks.push({t:S.t,d:ld,w:S.wave,enemy:f.type,x:f.m.position.x})
  FLASH.r=Math.max(FLASH.r,.55)
  if(now>S.leakToast&&(S.leakToastN||0)<2){S.leakToast=now+6000;S.leakToastN=(S.leakToastN||0)+1;toast('⚠ ENEMY BREACH — hold the line!',1800,'bad')}
  hpPulse();S.lastDmg='leak-'+f.type;S.lineFlash=now+1500
@@ -6398,7 +6400,7 @@ function leak(f){ // 통과 페널티 — 주차 봉쇄 + 버스트 즉사 방�
 /* ============ 서지 ============ */
 function fireSurge(){if(ST!=='play'||S.surge<100)return
  const now=performance.now()
- S.surge=0;S.grazeUntil=S.cutUntil=0;S.surgeFired++;MET.surges.push(S.t);for(const o of foes)o.novaHit=0
+ S.surge=0;S.grazeUntil=S.cutUntil=0;S.surgeFired++;if(DEV)MET.surges.push(S.t);for(const o of foes)o.novaHit=0
  if(ULV.amp)S.hp=Math.min(S.maxhp,S.hp+5*ULV.amp)
  if(S.shipK==='A')S.abUntil=now+SURGE_MS+4000 // 애프터버너: 서지가 끝난 뒤 4초
  if(S.shipK==='C')S.barrier=Math.max(S.barrier,1) // 공허 방벽
@@ -6520,7 +6522,7 @@ function director(wdt){
 
 /* ============ 메인 루프 ============ */
 const clock={last:performance.now()}
-function frame(now){if(!window.__manual)requestAnimationFrame(frame)
+function frame(now){if(!DEV||!window.__manual)requestAnimationFrame(frame)
  if(GLG.lost){clock.last=now;if(ST==='play')pauseGame();return}
  resize() // 크기가 달라진 프레임에만 GPU 버퍼를 갱신한다.
  const rdt=clamp((now-clock.last)/1000,.001,.05);clock.last=now
@@ -6556,7 +6558,7 @@ function frame(now){if(!window.__manual)requestAnimationFrame(frame)
   S.chainLeft=Math.max(0,S.chainLeft-pdt)
   if(!S.chainLeft)S.combo=0
   cargoStep(wdt);relayStep(wdt)
-  if(S.t-MET._ht>=.5){MET._ht=S.t;if(MET.hp.length<2000)MET.hp.push({t:Math.round(S.t*10)/10,hp:Math.round(S.hp),mhp:S.maxhp,foes:foes.length,eb:ebullets.length,k:S.kills,lvl:S.lvl,dps:0})}
+  if(DEV&&S.t-MET._ht>=.5){MET._ht=S.t;if(MET.hp.length<2000)MET.hp.push({t:Math.round(S.t*10)/10,hp:Math.round(S.hp),mhp:S.maxhp,foes:foes.length,eb:ebullets.length,k:S.kills,lvl:S.lvl,dps:0})}
   if(AILVL)aiStep(pdt)
   if(keyMove.l||keyMove.r)tx=clamp(tx+((keyMove.r?1:0)-(keyMove.l?1:0))*15*pdt,-FW*1.05,FW*1.05) // 키보드 좌우
   const targX=clamp(tx,-FW,FW)
@@ -6689,7 +6691,7 @@ function frame(now){if(!window.__manual)requestAnimationFrame(frame)
     if(gain>0){S.grazeGain=(now<S.grazeUntil-1000?S.grazeGain:0)+gain;S.grazeUntil=now+1250}
     spark(player.position.x+nearX*.5,player.position.z+nearZ*.5);AU.graze(player.position.x,nearX);buzz(10)
     num(player.position.x,player.position.z-1,'GRAZE','#8bf3ff',14);pop(player.position.x+nearX*.5,player.position.z+nearZ*.5,0x8bf3ff,1.8,.2)
-    S.grazes=(S.grazes||0)+1;if(window.__firstGraze==null)window.__firstGraze=S.t
+    S.grazes=(S.grazes||0)+1;if(DEV&&window.__firstGraze==null)window.__firstGraze=S.t
    }
    if(b.m.position.z>PZ+3||Math.abs(b.m.position.x)>FW+4){ebPool.put(b.m);ebullets.splice(i,1)}}
   for(let i=foes.length-1;i>=0;i--){const f=foes[i],m=f.m
@@ -7151,7 +7153,7 @@ function frame(now){if(!window.__manual)requestAnimationFrame(frame)
  }
  cam.updateMatrixWorld()
  setUI();drawFX(rdt)
- if(!window.__norender&&ST!=='start'&&ST!=='hangar')renderer.render(scene,cam)}
+ if((!DEV||!window.__norender)&&ST!=='start'&&ST!=='hangar')renderer.render(scene,cam)}
 for(const ev of ['pointerdown','touchend','click'])document.addEventListener(ev,()=>AU.unlock(),{capture:true,passive:true})
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(b&&!b.classList.contains('card')&&b.id!=='rerollBtn')AU.ui()},true)
 resize();requestAnimationFrame(frame)
@@ -7163,7 +7165,7 @@ function reset(){
  resetInput();S.lastDmg=null;S.lastEarned=0
  clearTimeout(hpPulseT);$('hpRow').classList.remove('hit')
  FLASH.r=FLASH.c=FLASH.w=0;defLine.material.opacity=.2
- heldAt=null;window.__firstGraze=null;player.rotation.set(0,0,0)
+ heldAt=null;if(DEV)window.__firstGraze=null;player.rotation.set(0,0,0)
  clearTimeout(toastT);$('toast').style.opacity=0
  for(const f of [...foes])releaseFoe(f)
  for(let i=bullets.length-1;i>=0;i--){bPool.put(bullets[i].m)};bullets.length=0
@@ -7450,7 +7452,7 @@ $('hBuy').onclick=()=>{const sh=SHIPS[HG.cur]
  AU.epic();buzz(60);banner('Joined fleet — '+sh.nm,'#ffcf4a');hgRefresh()}
 $('hSel').onclick=()=>{if(!META.ships.owned.includes(HG.cur))return
  META.ships.sel=HG.cur;saveMeta();AU.pick();window.__hangarRefresh()}
-window.__hangar={open:hgOpen,state:()=>({cur:HG.cur,ready:HG.ready,owned:[...META.ships.owned],sel:META.ships.sel,salv:META.salv,up:JSON.parse(JSON.stringify(META.ships.up))}),grant:n=>{META.salv+=n;saveMeta();hgRefresh()}}
+if(DEV)window.__hangar={open:hgOpen,state:()=>({cur:HG.cur,ready:HG.ready,owned:[...META.ships.owned],sel:META.ships.sel,salv:META.salv,up:JSON.parse(JSON.stringify(META.ships.up))}),grant:n=>{META.salv+=n;saveMeta();hgRefresh()}}
 
 drawOrbital()
 window.__hangarRefresh() // SHIPS/META 선언 이후 시점에 초기 로드(TDZ 회피)

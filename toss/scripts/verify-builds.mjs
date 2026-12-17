@@ -5,7 +5,8 @@ import assert from 'node:assert/strict'
 
 const base='http://127.0.0.1:3030/slice/'
 const checkMusic=process.argv.includes("--check-music")
-const sector=process.argv.includes('--sector')
+const dodge=process.argv.includes('--dodge')
+const sector=dodge||process.argv.includes('--sector')
 const chosen=process.argv.find(arg=>arg.startsWith('--seed='))
 const selected=process.argv.find(arg=>arg.startsWith('--policy='))?.slice(9)
 const policies=selected?[selected]:['evo','life']
@@ -14,7 +15,7 @@ const seeds=chosen?chosen.slice(7).split(',').map(Number):Array.from({length:12}
 assert(seeds.every(seed=>Number.isInteger(seed)&&seed>0&&seed<2147483647))
 const compare=process.argv.slice(2).find(arg=>!arg.startsWith('--'))
 const browser=await webkit.launch()
-async function fly(seed,policy,html,music=true){
+async function fly(seed,policy,html,music=true,steer=null){
   const page=await browser.newPage({viewport:{width:844,height:390},hasTouch:true,isMobile:true})
   try{
     const errors=[]
@@ -41,7 +42,7 @@ async function fly(seed,policy,html,music=true){
     })
     await page.goto(base+'?dev')
     await page.waitForFunction(()=>!!window.__test&&!!window.tick)
-    const data=await page.evaluate(({seed,policy,sector,music,checkMusic})=>{
+    const data=await page.evaluate(({seed,policy,sector,music,checkMusic,steer})=>{
       window.__norender=1
       window.seedRun(seed)
       document.getElementById('playBtn').click()
@@ -51,8 +52,19 @@ async function fly(seed,policy,html,music=true){
       }
       window.__ai(3)
       const picks=[],encounters=[],orbitOffers=[]
+      let entry=null
       for(let n=0;n<(sector?45000:6500);n++){
         const s=window.__slice.state
+        // 2045번 궤도 우선 경로. 15웨이브 Monarch 2단계에서 7틱 뒤의 직격을 비교한다.
+        if(steer&&window.time===419160&&s.ST==='play'){
+          const snap=window.__snap()
+          entry={x:snap.px,hp:snap.hp,wave:s.wave,stage:s.eliteStage,orbit:window.__test.primaryState().orbit}
+          if(steer!=='auto'){
+            window.__ai(0)
+            document.body.dispatchEvent(new KeyboardEvent('keydown',{code:steer,bubbles:true}))
+          }
+        }
+        if(steer&&window.time>=421000)break
         if(s.ST==='over'||(sector?s.sectorCleared:s.wave>=8))break
         if(sector&&s.elite!=null){
           const f=window.__test.boss()
@@ -94,9 +106,9 @@ async function fly(seed,policy,html,music=true){
       const fatal=ST==='over'&&!sectorCleared?window.__slice.state.lastDmg:null
       // 마지막 충돌의 실제 적 종류를 확인한다. 보스 등장 중에도 일반 적이 충돌할 수 있다.
       const contacts=hurts.filter(h=>h.cause==='ram').map(h=>({wave:h.w,t:h.t,enemy:h.enemy??null,damage:h.d}))
-      return {seed,policy,wave,ST,t,sectorCleared,encounters,orbitOffers,orbitLevel:window.__test.primaryState().orbit,damage,fatal,contacts,surges:surges.length,elitesKilled,kills,leaks,salvRun,pulse:plvs.pulse,
+      return {entry,seed,policy,wave,ST,t,sectorCleared,encounters,orbitOffers,orbitLevel:window.__test.primaryState().orbit,damage,fatal,contacts,surges:surges.length,elitesKilled,kills,leaks,salvRun,pulse:plvs.pulse,
         parries:window.__slice.state.parries??null,hits:hurts.length,evos:evos.map(e=>e.k),picks}
-    },{seed,policy,sector,music,checkMusic})
+    },{seed,policy,sector,music,checkMusic,steer})
     assert.deepEqual(errors,[])
     if(!html&&sector){
       for(const boss of data.encounters)assert(boss.stages.length>0,boss.type)
@@ -107,14 +119,28 @@ async function fly(seed,policy,html,music=true){
       }
     }
     if(policy==='orbit')assert(data.orbitOffers.every(o=>o.chosen))
-    if(sector&&music)console.log(JSON.stringify(data))
-    assert((sector?data.sectorCleared:data.wave===8)||data.ST==='over',JSON.stringify(data))
+    if(sector&&music&&!steer)console.log(JSON.stringify(data))
+    if(steer)assert(data.ST==='over'||(data.t>=354&&data.ST==='play'),JSON.stringify(data))
+    else assert((sector?data.sectorCleared:data.wave===8)||data.ST==='over',JSON.stringify(data))
     return data
   }finally{await page.close()}
 }
 
 try{
-  for(const html of compare?[compare,null]:[null]){
+  if(dodge){
+    const plays=[]
+    for(const key of ['auto','ArrowLeft','ArrowRight']){
+      const run=await fly(2045,'orbit',null,true,key)
+      assert(run.entry&&run.entry.wave===15&&run.entry.stage===2&&run.entry.orbit===2)
+      if(plays.length)assert.deepEqual(run.entry,plays[0].entry)
+      plays.push(run)
+      console.log(key,run.entry,run.t,run.fatal??run.ST)
+    }
+    assert.equal(plays[0].fatal,'shot')
+    assert.equal(plays[1].fatal,'shot')
+    assert.equal(plays[2].ST,'play')
+    assert(plays[2].t>plays[0].t)
+  }else for(const html of compare?[compare,null]:[null]){
     for(const policy of policies){
       const rows=[]
       for(const seed of seeds){
