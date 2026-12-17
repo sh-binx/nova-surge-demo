@@ -4074,6 +4074,7 @@ const AU={ac:null,_adMute:false,_platformMute:false,musOff:false,sfxOff:false, /
   const c=this.comp=ac.createDynamicsCompressor();c.threshold.value=-15;c.knee.value=9;c.ratio.value=9;c.attack.value=.003;c.release.value=.17
   const out=ac.createGain();out.gain.value=1.3;m.connect(c);c.connect(out);out.connect(ac.destination)
   this.sfx=ac.createGain();this.sfx.gain.value=1;this.sfx.connect(m)
+  this.evoG=ac.createGain();this.evoG.connect(this.sfx)
   this.mus=ac.createGain();this.mus.gain.value=0
   this.duckG=ac.createGain();this.duckG.gain.value=1
   this.musF=ac.createBiquadFilter();this.musF.type='lowpass';this.musF.frequency.value=16000;this.musF.Q.value=.4
@@ -4139,7 +4140,7 @@ const AU={ac:null,_adMute:false,_platformMute:false,musOff:false,sfxOff:false, /
  _s(k,vm,rate,pan,delay){const b=this._sb,d=this.SMP[k],ac=this.ac;if(!b||!d||this.noSmp)return false;if(!this._on())return true;if(!this._v(delay))return true
   try{const t=ac.currentTime+(delay||0),src=ac.createBufferSource(),g=ac.createGain();g.gain.value=0;src.buffer=b;if(rate)src.playbackRate.value=rate
    g.gain.setValueAtTime(d[2]*(vm||1),t);src.connect(g)
-   if(pan&&ac.createStereoPanner){const pn=ac.createStereoPanner();pn.pan.value=Math.max(-.7,Math.min(.7,pan));g.connect(pn);pn.connect(this.sfx)}else g.connect(this.sfx)
+   if(pan&&ac.createStereoPanner){const pn=ac.createStereoPanner();pn.pan.value=Math.max(-.7,Math.min(.7,pan));g.connect(pn);pn.connect(this.sfx)}else g.connect(k==='evolve'?this.evoG:this.sfx)
    src.start(t,d[0],d[1]);src.stop(t+d[1]/(rate||1)+.01);this._sn=(this._sn||0)+1;return true}catch(e){return false}},
  // WAV가 늦거나 누락된 경우에도 발사와 통과음에 짧은 공기 마찰과 잔향을 남긴다.
  // 잡음 버퍼를 공유하고 난수와 동시 발음 수는 기존 효과음 경로에서 관리한다.
@@ -4228,7 +4229,17 @@ const AU={ac:null,_adMute:false,_platformMute:false,musOff:false,sfxOff:false, /
    this.noise(.16,.11,.026,1700,'bandpass',1,700,pan)
   }
  },
+ // 빔의 두 번째 점화가 진화음의 가장 큰 박자에 묻히지 않게 한다.
+ // 어느 소리가 먼저 시작해도 겹치는 동안만 진화 샘플을 낮춘다.
+ _clearCue(seconds){
+  if(!this.evoG||!this._on())return
+  const g=this.evoG.gain,t=this.ac.currentTime
+  g.cancelScheduledValues(t)
+  g.setTargetAtTime(.46,t,.006)
+  g.setTargetAtTime(1,t+seconds,.048)
+ },
  _sweep(dir){
+  this._clearCue(.68)
   if(!this._on())return
   this.duck(.54,.47)
   // 첫 점화로 방향을 알리고, 이어지는 박자는 반대편의 돌파 경보를 가리지 않게 낮춘다.
@@ -4265,6 +4276,7 @@ const AU={ac:null,_adMute:false,_platformMute:false,musOff:false,sfxOff:false, /
  ready(){if(!this._on())return;if(this._s('ready'))return;this.tone(880,.3,'sine',.05,1760);this.tone(1320,.3,'sine',.03,2640)},
  // 공격이 닿을 위치만 좌우에 둔다. 탄벽 전체의 경고는 어느 쪽도 안전하다는 뜻이 없도록 중앙으로 둔다.
  warn(x){
+  this._clearCue(.5)
   const pan=this._px(x),v=pan?1.17:1
   this.duck(.56,.31)
   for(const t of [0,.28]){
@@ -5232,6 +5244,13 @@ const flightLabels=[]
 // 피격 순간에도 경고 위치가 튀지 않게 호 반경, 화살촉, 안내판 반높이와 여백을 항상 확보한다.
 const impactRadius=()=>VH*.09
 const flightLabelLift=preferred=>Math.max(preferred,impactRadius()+26)
+// 적의 월드 시간을 지금부터 남은 실제 초로 표시한다. 정지 중에도 서지의 종료 시각은 다가온다.
+function signalSeconds(remaining){
+ const now=heldAt??performance.now(),resume=Math.max(now,S.freezeUntil)
+ const world=Math.max(0,remaining)
+ const slow=Math.min(world/.35,Math.max(0,(S.surgeUntil-resume)*.001))
+ return (Math.max(1,Math.ceil((world+.65*slow+(resume-now)*.001)*10))/10).toFixed(1)
+}
 function flightLabel(x,y,label,color,size=13){
  flightLabels.push({x,y,label,color,size})
 }
@@ -5358,7 +5377,7 @@ function warpSignals(f){
   c.beginPath();c.moveTo(p.x-8,p.y-36);c.lineTo(p.x,p.y-30);c.lineTo(p.x+8,p.y-36);c.stroke()
  }
  c.restore()
- flightLabel(q.x,q.y+r+18,T('Warp')+'  '+Math.max(.1,f.teleT).toFixed(1),'#ffbbff')
+ flightLabel(q.x,q.y+r+18,T('Warp')+'  '+signalSeconds(f.teleT),'#ffbbff')
  flightLabel(p.x,p.y-flightLabelLift(VH*.15),T(locked?'Hold here':'Intercept'),green,12)
 }
 const gateLanes=11,gatePitch=2*FW/gateLanes
@@ -5426,11 +5445,7 @@ function bossSignals(f){
    // 과부하로 끝점이 달라져도 실제 피격 반경을 벗어나야 안내를 바꾼다.
    const outside=dir*(player.position.x-end)<=-beamRadius
    const label=outside?T('Outside beam'):dir>0?'← '+T('Dodge'):T('Dodge')+' →'
-   // 빔 충전은 월드 시간으로 진행한다. 서지가 먼저 풀리면 나머지는 정상 속도다.
-   const now=performance.now(),resume=Math.max(now,S.freezeUntil)
-   const charge=Math.max(0,1.25-f.pt)
-   const slow=Math.min(charge/.35,Math.max(0,(S.surgeUntil-resume)*.001))
-   const left=(Math.max(1,Math.ceil((charge+.65*slow+(resume-now)*.001)*10))/10).toFixed(1)
+   const left=signalSeconds(1.25-f.pt)
    const edge=VW>VH?Math.min(VW*.5,VH<=540?214:254):88
    const x=clamp((source.x+border.x)/2,edge,VW-edge)
    flightLabel(x,border.y-Math.max(68,VH*.19),label+'  '+left,outside?'#95f3dc':color)
@@ -5449,10 +5464,10 @@ function bossSignals(f){
     c.strokeStyle='#fff6bc';c.lineWidth=3;c.stroke()
    }
    c.restore()
-   const t=f.phase==='tele'?Math.ceil((.95-f.pt)*10)/10:0
-   flightLabel(target.x,y,T('Dive')+(t>0?'  '+t.toFixed(1):''),'#ff9b91')
+   const t=f.phase==='tele'?'  '+signalSeconds(.95-f.pt):''
+   flightLabel(target.x,y,T('Dive')+t,'#ff9b91')
   }else if(f.phase==='back'){
-   flightLabel(p.x,Math.max(105,p.y-VH*.115),T('Core')+' ×'+coreDamage(f,1)+'  '+(1.8-f.pt).toFixed(1),'#79ffd9')
+   flightLabel(p.x,Math.max(105,p.y-VH*.115),T('Core')+' ×'+coreDamage(f,1)+'  '+signalSeconds(1.8-f.pt),'#79ffd9')
   }else if(f.phase==='hover'){
    const remain=(f.p2?1.55:2.4)-f.rad
    if(remain<.75){
@@ -5466,7 +5481,7 @@ function bossSignals(f){
   }
  }else if(f.type==='monarch'){
   if(f.destination)warpSignals(f)
-  else if(f.exposed>0)flightLabel(p.x,p.y+VH*.095,T('Core')+' ×'+coreDamage(f,1)+'  '+Math.max(.1,f.exposed).toFixed(1),'#79ffd9')
+  else if(f.exposed>0)flightLabel(p.x,p.y+VH*.095,T('Core')+' ×'+coreDamage(f,1)+'  '+signalSeconds(f.exposed),'#79ffd9')
  }else if(f.type==='gatekeeper'&&f.gap!=null){
   gateSignal(f.gap,pos.z+1.4,true)
  }else if(f.phase!=='enter'){
@@ -7712,7 +7727,7 @@ if(DEV)window.__test={ // 하네스 전용 검증 레버 (DEV 게이트 — 공�
  spawnAt:(type,x,z)=>{const f=spawnFoe(type,x,z);return !!f}, feature:w=>waveFeature(w), lineOp:()=>Math.round(defLine.material.opacity*100)/100, // 3차 검증: 위치 지정 스폰·웨이브 특집·방어선 농도
  drop:(k,x,z)=>!!spawnDrop(k,x==null?0:x,z==null?-6:z), dropKinds:()=>drops.map(d=>d.k), b3:()=>({barrier:S.barrier,rerolls:S.rerolls,phoenix:S.phoenix,evo:Object.keys(E).filter(k=>E[k]),mag:performance.now()<S.magUntil,ulv:{...ULV}}), offerNow:()=>offer('LEVEL UP'), auMusic:b=>{AU.musOff=!b}, auNoSmp:b=>{AU.noSmp=!!b}, auState:()=>({smp:!!AU._sb,smpN:AU._sn||0,musOff:AU.musOff,sfxOff:AU.sfxOff,track:AU._tr?AU._tr.k:null,bgm:Object.keys(AU._bg||{}).filter(k=>AU._bg[k].buf).map(k=>k+':'+AU._bg[k].st.toFixed(3)+':'+(AU._bg[k].buf.duration-AU._bg[k].en).toFixed(3)).join(),ctx:AU.ac?AU.ac.state:'none',on:AU._on()&&!AU._hid,mode:AU.M?AU.M.mode:'off',int:AU.M?AU.M.int:0,step:AU.M?AU.M.step:0,master:AU.master?Math.round(AU.master.gain.value*100)/100:null}),
  auNames:()=>Object.keys(AU).filter(k=>typeof AU[k]==='function'&&k[0]!=='_'&&!['unlock','tone','noise','duck','frame','laser','beam','flush','drop'].includes(k)),
- auRender:async spec=>{const sr=44100,n=sr*spec.secs|0,off=new OfflineAudioContext(2,n,sr),K=['_audioSeed','ac','master','comp','sfx','mus','duckG','musF','dly','nb','lzG','bmG','bmPan','bmArc','_bm','M','_t','_k','_vw','_vn','_sh','_passing','muted','sysMuted'],keep={};for(const k of K)keep[k]=AU[k]
+ auRender:async spec=>{const sr=44100,n=sr*spec.secs|0,off=new OfflineAudioContext(2,n,sr),K=['_audioSeed','ac','master','comp','sfx','evoG','mus','duckG','musF','dly','nb','lzG','bmG','bmPan','bmArc','_bm','M','_t','_k','_vw','_vn','_sh','_passing','muted','sysMuted'],keep={};for(const k of K)keep[k]=AU[k]
   AU._off=true;let buf;try{AU._audioSeed=2045;AU._init(off);AU.muted=AU.sysMuted=false
    AU._sh=false;AU._passing=-1;if(spec.bgm){const o=AU._bg&&AU._bg[spec.bgm.k];if(o&&o.buf){const s=off.createBufferSource(),g=off.createGain();g.gain.value=AU.BGM[spec.bgm.k][2];s.buffer=o.buf;s.loop=true;s.loopStart=o.st;s.loopEnd=o.en;s.connect(g);g.connect(AU.mus);AU.mus.gain.value=spec.bgm.gain==null?.85:spec.bgm.gain;s.start(0,o.st)}} // 실제 음악 파일을 게임과 같은 경로로(압축기 포함) 렌더
    if(spec.music){AU.M.mode=spec.music.mode;AU.M.int=spec.music.int;AU.M.next=.05;AU.mus.gain.value=spec.music.gain==null?1:spec.music.gain;if(spec.music.cut)AU.musF.frequency.value=spec.music.cut;AU._sched(spec.secs-.1)}
