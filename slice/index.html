@@ -4332,7 +4332,12 @@ const AU={ac:null,muted:false,sysMuted:false,musOff:false,sfxOff:false, // musOf
   if(ST==='play'&&S.hp>0&&S.hp<=S.maxhp*.3&&t>this._hb){this._hb=t+1.05;this.heart()}
   this._sched()},
 }
-const buzz=ms=>{if(PF&&PF.haptic){PF.haptic(ms);return}if(navigator.vibrate)try{navigator.vibrate(ms)}catch(e){}}
+const buzz=ms=>{
+ if(PF&&PF.haptic){PF.haptic(ms);return}
+ // WebView에서 터치 전의 진동은 거부된다. 재개한 판도 첫 조작부터 전달한다.
+ if(!navigator.vibrate||navigator.userActivation?.hasBeenActive===false)return
+ try{navigator.vibrate(ms)}catch(e){}
+}
 
 /* ============ RENDERER / SCENE ============ */
 const cv=document.getElementById('c')

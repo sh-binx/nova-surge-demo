@@ -644,3 +644,24 @@ for (const ship of ['A','B','C']) test.describe('기체 ' + ship, () => {
     expect(errs).toEqual([])
   })
 })
+
+test('조작 전과 후에 스침 충전은 같고 진동은 조작 후에만 울린다', async ({page}) => {
+  await page.addInitScript(() => {
+    const calls: number[] = []
+    Object.defineProperty(navigator, 'userActivation', {value:{hasBeenActive:false}})
+    Object.defineProperty(navigator, 'vibrate', {value:(ms:number)=>{calls.push(ms);return true}})
+    ;(window as any).vibrations=calls
+  })
+  const {errs}=await open(page,{blockCG:true})
+  await page.evaluate(()=>document.getElementById('playBtn')!.click())
+  for (const active of [false,true]) {
+    await page.evaluate(active=>{
+      const w=window as any
+      w.navigator.userActivation.hasBeenActive=active
+      w.__test.passAt(1)
+    },active)
+    await expect.poll(()=>page.evaluate(()=>(window as any).__test.surgeState().grazes)).toBe(active?2:1)
+    expect(await page.evaluate(()=>(window as any).vibrations.filter((n:number)=>n===10))).toEqual(active?[10]:[])
+  }
+  expect(errs).toEqual([])
+})
