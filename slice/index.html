@@ -5604,10 +5604,19 @@ function battleFX(){
  if(S.impactUntil>S.t){
   const p=toScr(player.position.x,0,PZ),r=VH*.09
   c.save();c.globalAlpha=clamp((S.impactUntil-S.t)*3,0,1)
-  c.strokeStyle='#ff6f64';c.lineWidth=3
-  for(let i=0;i<8;i++){
-   c.beginPath();c.arc(p.x,p.y,r,i*.785,i*.785+.48);c.stroke()
-  }
+  // 소리를 끈 상태에서도 충돌한 쪽을 읽을 수 있게 한다. 방향은 피격음과 같은 기체 기준이다.
+  c.translate(p.x,p.y);c.rotate(S.impactAngle)
+  c.lineCap='round'
+  c.beginPath();c.arc(0,0,r,-2.25,-.89)
+  c.strokeStyle='#260f22';c.lineWidth=8;c.stroke()
+  c.strokeStyle='#ff645c';c.lineWidth=5;c.stroke()
+  c.beginPath();c.arc(0,0,r,-1.98,-1.16)
+  c.strokeStyle='#fff0bf';c.lineWidth=2;c.stroke()
+  // 날개 바깥에 안쪽을 가리키는 절개를 둔다. 무적 시간 표시와 기체 윤곽은 가리지 않는다.
+  const tip=Math.max(5,r*.16)
+  c.beginPath();c.moveTo(-tip,-r-5);c.lineTo(0,-r+tip);c.lineTo(tip,-r-5)
+  c.lineJoin='round';c.strokeStyle='#341925';c.lineWidth=3.5;c.stroke()
+  c.fillStyle='#fff0bf';c.fill()
   c.restore()
  }
 }
@@ -6534,7 +6543,7 @@ function hurt(dmg,iframes,side=0,cause='shot',enemy){const now=performance.now()
   num(player.position.x,player.position.z-1.2,'BLOCK','#cdbfff',14);AU.block();buzz(25);return}
  S.invUntil=now+(iframes||950);S.blinkUntil=S.invUntil // 깜박임은 피격 무적 표시 전용
  if(S.bounty){S.bounty=null;banner('Cargo lost','#ff725f','',true)}
- S.hp-=dmg;S.combo=0;S.chainLeft=0;S.chainUntil=0;S.impactUntil=S.t+.34;if(DEV)MET.hurts.push({t:S.t,d:dmg,w:S.wave,cause,enemy});hpPulse();S.lastDmg=cause
+ S.hp-=dmg;S.combo=0;S.chainLeft=0;S.chainUntil=0;S.impactUntil=S.t+.34;S.impactAngle=Math.asin(clamp(side/.6,-1,1));if(DEV)MET.hurts.push({t:S.t,d:dmg,w:S.wave,cause,enemy});hpPulse();S.lastDmg=cause
  FLASH.r=1;S.shake=Math.min(S.shake+9,12);S.freezeUntil=now+75
  num(player.position.x+(player.position.x>0?-1:1)*2.85,PZ-.4,'−'+dmg,'#ff917b',18)
  pop(player.position.x,player.position.z,0xff5d6c,4.2,.3);ring(player.position.x,player.position.z,0xff8b98,2.6,.3)
