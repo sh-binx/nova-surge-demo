@@ -4147,7 +4147,17 @@ const AU={ac:null,muted:false,sysMuted:false,musOff:false,sfxOff:false, // musOf
   this.tone(659,.21,'triangle',.085,212,.075,pan)
   this.noise(.16,.095,.056,3400,'bandpass',1.1,560,pan)
   if(this._s('hurt',.87,.93,pan))return;this.tone(95,.24,'sine',.17,48,0,pan);this.noise(.15,.1,0,1600,'lowpass',.7,0,pan);this.tone(330,.12,'square',.06,130,0,pan,1900)},
- leak(){this.tone(110,.14,'sine',.1,58);this.tone(294,.12,'triangle',.1,165,.02);this.tone(784,.16,'square',.14,440,0,0,2600);this.tone(1175,.12,'triangle',.08,660,.02);this.noise(.08,.1,0,1400,'bandpass',1.5)},
+ leak(x){
+  if(!this._on())return
+  // 방어선을 넘은 지점에서 방벽이 끊긴다. 충전 세 박과 구별되도록 짧게 두 번 내려간다.
+  const out=this._out(clamp(this._px(x)*1.38,-.68,.68))
+  this.tone(143,.26,'sine',.13,54,0,0,0,out)
+  this.noise(.17,.21,0,3100,'bandpass',1.25,430,0,out)
+  for(const [delay,f] of [[0,784],[.085,523]]){
+   this.tone(f,.16,'triangle',.17,f*.68,delay,0,0,out)
+   this.tone(f*1.5,.12,'sine',.085,f,delay+.009,0,0,out)
+  }
+ },
  heart(){this.tone(62,.12,'sine',.035,44);this.tone(196,.09,'triangle',.06,110);this.tone(523,.09,'triangle',.2,294);this.tone(58,.14,'sine',.025,40,.17);this.tone(175,.1,'triangle',.05,98,.17);this.tone(466,.1,'triangle',.16,262,.17)}, // 작은 스피커에서도 들리게 중역을 겹친다
  surge(){this.duck(.25,.7);if(this._s('surge'))return;this.tone(140,.6,'sine',.2,36);this.tone(55,.45,'sine',.13,30,.05);this.noise(.45,.14,0,5200,'lowpass',.7,200);this.tone(2200,.45,'sine',.04,300)},
  ready(){if(!this._on())return;if(this._s('ready'))return;this.tone(880,.3,'sine',.05,1760);this.tone(1320,.3,'sine',.03,2640)},
@@ -6279,11 +6289,11 @@ function leak(f){ // 통과 페널티 — 주차 봉쇄 + 버스트 즉사 방�
  S.leakIf=now+600
  const ld=Math.max(1,Math.round((f.type==='chaff'?2:(4+S.wave*.6))*(S.diffLeak||1)*(S.elite?.5:1)*(S.wave<=2?.5:S.wave<=5?.7:1))); // 보스전 중에는 놓친 적 피해 절반
  S.combo=0;S.chainLeft=0;S.chainUntil=0
- S.hp-=ld;S.leaks++;MET.leaks.push({t:S.t,d:ld,w:S.wave,enemy:f.type})
+ S.hp-=ld;S.leaks++;MET.leaks.push({t:S.t,d:ld,w:S.wave,enemy:f.type,x:f.m.position.x})
  FLASH.r=Math.max(FLASH.r,.55)
  if(now>S.leakToast&&(S.leakToastN||0)<2){S.leakToast=now+6000;S.leakToastN=(S.leakToastN||0)+1;toast('⚠ ENEMY BREACH — hold the line!',1800,'bad')}
  hpPulse();S.lastDmg='leak-'+f.type;S.lineFlash=now+1500
- AU.leak();buzz(18)
+ AU.leak(f.m.position.x);buzz(18)
  num(f.m.position.x,PZ+1.5,'-'+ld,'#ff5d6c',12)
  if(S.hp<=0)die()}
 

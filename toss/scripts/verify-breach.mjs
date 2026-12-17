@@ -6,7 +6,7 @@ const base='http://127.0.0.1:3030/slice/'
 const browser=await webkit.launch()
 const previous=process.argv[2]
 // 같은 위치의 드론을 놓쳤을 때 포착 시간과 실제 사인, 출격 유예를 대조한다.
-async function breach(width,height,ram=false){
+async function breach(width,height,ram=false,side=0){
   const page=await browser.newPage({viewport:{width,height},isMobile:true,hasTouch:true,reducedMotion:width===568?'reduce':'no-preference'})
   try{
     const errors=[]
@@ -32,6 +32,13 @@ async function breach(width,height,ram=false){
       Math.random=()=>((state=state*16807%2147483647)/2147483647)
     })
     await page.addInitScript(()=>{
+      const pan=AudioContext.prototype.createStereoPanner
+      window.panners=[]
+      AudioContext.prototype.createStereoPanner=function(){
+        const node=pan.call(this)
+        window.panners.push(node)
+        return node
+      }
       const stroke=CanvasRenderingContext2D.prototype.stroke
       window.paths=0
       CanvasRenderingContext2D.prototype.stroke=function(...args){
@@ -41,7 +48,7 @@ async function breach(width,height,ram=false){
     })
     await page.goto(base+'?dev')
     await page.waitForFunction(()=>!!window.__test&&!!window.tick)
-    await page.evaluate(ram=>{
+    await page.evaluate(([ram,side])=>{
       window.__norender=1
       window.seedRun(2061)
       document.getElementById('playBtn').click()
@@ -54,18 +61,18 @@ async function breach(width,height,ram=false){
           if(s.ST==='levelup')document.querySelector('#cards .card').click()
           if(s.ST==='reward')document.getElementById('rwCont').click()
           window.seedRun(2061+(++frame)*314159)
-          if(frame===1||frame===365)window.__test.spawnAt('drone',(ram&&frame>1) ? .05 : 5.5,(ram&&frame>1) ? 4.6 : -1)
+          if(frame===1||frame===365)window.__test.spawnAt('drone',(ram&&frame>1) ? .05 : (side||1)*5.5,(ram&&frame>1) ? 4.6 : side&&frame>1?4.1:-1)
           window.__test.setHp(frame<365?9999:1)
-          window.paths=0
+          window.paths=0;window.panners=[]
           window.tick(window.time+=25)
-          rows.push({frame,count:window.paths,op:window.__test.lineOp()})
+          rows.push({frame,count:window.paths,op:window.__test.lineOp(),pan:window.panners.map(p=>p.pan.value)})
         }
         return rows
       }
-    },ram)
+    },[ram,side])
     const rows=await page.evaluate(()=>window.advance(383))
     const shots=process.env.NOVA_SHOTS
-    if(shots&&!ram){
+    if(shots&&!ram&&!side){
       await page.evaluate(()=>{window.__norender=0;window.advance(1);window.__norender=1})
       await page.screenshot({path:shots+'/'+width+'-drone.png'})
     }
@@ -73,10 +80,17 @@ async function breach(width,height,ram=false){
     const info=await page.evaluate(()=>({cause:window.__slice.state.lastDmg,text:document.querySelector('.result-cause')?.textContent,ST:window.__slice.state.ST}))
     const active=rows.filter(f=>f.count)
     console.log(width,active[0],active.at(-1),rows.at(-1),info)
-    if(shots)await page.screenshot({path:shots+'/'+width+'-result-'+ram+'.png'})
+    if(shots&&!side)await page.screenshot({path:shots+'/'+width+'-result-'+ram+'.png'})
     assert.deepEqual(errors,[])
     assert.equal(info.ST,'over')
     if(!previous){
+      if(!ram){
+        const x=await page.evaluate(()=>__metrics().leaks.at(-1).x)
+        const expected=Math.max(-.68,Math.min(.68,x/8.5*.6*1.38))
+        console.log('돌파 위치',x,rows.at(-1).pan)
+        if(side)assert(x*side>4)
+        assert(rows.at(-1).pan.some(v=>Math.abs(v-expected)<.0001))
+      }
       assert.equal(info.cause,ram?'ram':'leak-drone')
       assert.match(info.text,ram?/Collision/:/marked drones/)
       assert(rows.every(f=>f.count<=1&&(f.frame>=320||!f.count)))
@@ -87,4 +101,5 @@ async function breach(width,height,ram=false){
 try{
   for(const [w,h] of [[568,320],[844,390],[390,844]])await breach(w,h)
   await breach(568,320,true)
+  for(const side of [-1,1])await breach(844,390,false,side)
 }finally{await browser.close()}

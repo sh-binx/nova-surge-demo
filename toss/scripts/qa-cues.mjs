@@ -59,6 +59,37 @@ try{
      if(stage)await fs.writeFile(stage+'-'+name+'.wav',Buffer.from(await page.evaluate(()=>window.__wav),'base64'))
    }
  }
+ if(process.argv.includes('--defense')){
+   // 같은 공격 열과 음악 위에 좌우를 바꾼다. 이전 이벤트와 겹치는 네 번째 돌파도 포함한다.
+   const times=[1,4,7,10]
+   const matches=[]
+   for(const dir of [-1,1]){
+     const sequence=times.flatMap((t,i)=>[['_sweep',t,dir],['leak',t+(i===3?.24:1.1),-dir*7]])
+     const levels=await page.evaluate(async({times,dir,spec})=>{
+       const random=Math.random
+       let seed=2065
+       try{
+         Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+         const result=await __test.auRender(spec)
+         const pcm=new DataView(Uint8Array.from(atob(window.__wav),c=>c.charCodeAt(0)).buffer)
+         const pan=t=>{
+           const sum=[0,0],start=Math.floor(t*44100)
+           for(let i=start;i<start+3969;i++)for(let c=0;c<2;c++)sum[c]+=pcm.getInt16(44+4*i+c*2,true)**2
+           return 10*Math.log10(sum[1]/sum[0])
+         }
+         return {clip:result.clip,peak:result.peakDb,charge:times.map(t=>pan(t)*dir),
+           leak:times.map((t,i)=>-dir*pan(t+(i===3?.24:1.1)))}
+       }finally{Math.random=random}
+     },{times,dir,spec:{secs:14,bgm:{k:'boss'},sfx:[...shots,...sequence],wav:true}})
+     console.log('방어선',dir,JSON.stringify(levels))
+     if(stage)await fs.writeFile(stage+'-defense'+dir+'.wav',Buffer.from(await page.evaluate(()=>window.__wav),'base64'))
+     matches.push(levels)
+   }
+   for(const row of matches){
+     assert(row.clip===0&&row.peak< -1)
+     assert(row.charge.every(d=>d>2)&&row.leak.every(d=>d>2),'음악·연사 중 진입 방향')
+   }
+ }
  for(const x of [-6,0,6]){
    const levels=await page.evaluate(async x=>{
      const rendered=await __test.auRender({secs:2,sfx:[['warn',.1,x],['tele',1.1,x]],wav:true})
