@@ -4126,8 +4126,15 @@ const AU={ac:null,muted:false,sysMuted:false,musOff:false,sfxOff:false, // musOf
  heart(){this.tone(62,.12,'sine',.035,44);this.tone(196,.09,'triangle',.06,110);this.tone(523,.09,'triangle',.2,294);this.tone(58,.14,'sine',.025,40,.17);this.tone(175,.1,'triangle',.05,98,.17);this.tone(466,.1,'triangle',.16,262,.17)}, // 작은 스피커에서도 들리게 중역을 겹친다
  surge(){this.duck(.25,.7);if(this._s('surge'))return;this.tone(140,.6,'sine',.2,36);this.tone(55,.45,'sine',.13,30,.05);this.noise(.45,.14,0,5200,'lowpass',.7,200);this.tone(2200,.45,'sine',.04,300)},
  ready(){if(!this._on())return;if(this._s('ready'))return;this.tone(880,.3,'sine',.05,1760);this.tone(1320,.3,'sine',.03,2640)},
- warn(){this.tone(233,.2,'square',.11,180,0,0,2200);this.tone(699,.2,'square',.1,540,0,0,3000);this.tone(233,.2,'square',.11,180,.28,0,2200);this.tone(699,.2,'square',.1,540,.28,0,3000)},
- tele(){this.tone(880,.13,'triangle',.12,440)},
+ // 공격이 닿을 위치만 좌우에 둔다. 탄벽 전체의 경고는 어느 쪽도 안전하다는 뜻이 없도록 중앙으로 둔다.
+ warn(x){
+  const pan=this._px(x),v=pan?1.17:1
+  for(const t of [0,.28]){
+   this.tone(233,.2,'square',.079*v,180,t,pan,2200)
+   this.tone(699,.2,'square',.073*v,540,t,pan,3000)
+  }
+ },
+ tele(x){this.tone(880,.13,'triangle',.132,440,0,this._px(x))},
  // ── 아이템·강화 ──
  heal(){if(!this._on())return;if(this._s('heal'))return;[523,659,784].forEach((f,i)=>this.tone(f,.11,'sine',.07,null,i*.06));this.tone(1046,.28,'sine',.045,null,.18)},
  magnet(){if(!this._on())return;if(this._s('magnet'))return;this.tone(300,.36,'sine',.07,1250);this.noise(.3,.05,0,800,'bandpass',2,4200)},
@@ -4154,8 +4161,19 @@ const AU={ac:null,muted:false,sysMuted:false,musOff:false,sfxOff:false, // musOf
  evolve(){this.duck(.4,.8);if(this._s('evolve'))return;[392,523,659,784,1046,1568].forEach((f,i)=>this.tone(f,.16,'triangle',.06,null,i*.06));this.tone(98,.6,'sine',.12,60);this.noise(.7,.03,.1,6500,'highpass');this.tone(1568,.7,'sine',.035,null,.36)},
  // ── 진행 ──
  wave(){this.tone(392,.12,'triangle',.11);this.tone(784,.12,'triangle',.06);this.tone(587,.22,'triangle',.12,null,.1);this.tone(1175,.22,'triangle',.06,null,.1)},
- boss(){this.duck(.3,1);this.tone(70,.8,'sine',.18,45);this.noise(.5,.13,0,1200,'lowpass');[392,466,587].forEach((f,i)=>this.tone(f,.3,'sawtooth',.045,null,.15+i*.12,0,2200))},
- bossP2(){this.duck(.3,.9);this.tone(58,.7,'sine',.2,34);this.noise(.5,.12,0,900,'lowpass');[311,370,440].forEach((f,i)=>this.tone(f,.26,'sawtooth',.07,null,.08+i*.1,0,2400))},
+ // 등장 때는 넓게 올라가고, 다음 단계에서는 좁은 간격으로 내려온다.
+ boss(){this.duck(.3,1);this.tone(70,.8,'sine',.13,45);this.noise(.5,.105,0,1200,'lowpass')
+  ;[392,466,587].forEach((f,i)=>{
+   const t=.15+i*.12
+   this.tone(f,.32,'sawtooth',.049,null,t,0,2200)
+   this.tone(f*2,.25,'triangle',.065,null,t+.022,(i-1)*.32)
+  })},
+ bossP2(){this.duck(.3,.9);this.tone(58,.7,'sine',.145,34);this.noise(.5,.10,0,900,'lowpass')
+  ;[440,370,311].forEach((f,i)=>{
+   const t=.08+i*.093
+   this.tone(f,.27,'sawtooth',.056,null,t,0,2400)
+   this.tone(f*2,.21,'triangle',.068,null,t+.021,(1-i)*.32)
+  })},
  bossDown(){this.duck(.25,1.4)
   for(const [i,n] of [220,330,440].entries()){
    this.tone(n,.72,'triangle',.084,0,.56+i*.13,(i-1)*.45)
@@ -4997,7 +5015,7 @@ function cargoStep(dt){
  b.left-=dt
  if(b.left>0)return
  if(b.x==null){
-  b.x=player.position.x;b.left=1.1;AU.warn()
+  b.x=player.position.x;b.left=1.1;AU.warn(b.x)
   return
  }
  const x=b.x
@@ -6294,7 +6312,7 @@ function frame(now){if(!window.__manual)requestAnimationFrame(frame)
    else if(f.type==='diver'){
     if(f.phase==='slide'){m.position.x+=f.vx*wdt
      m.rotation.y=Math.atan2(f.vx,0)
-     if(Math.abs(m.position.x)<=FW*.75){f.phase='tele';f.pt=0;f.flashOn=true;f.flashUntil=now+450;setFlash(m,true);AU.tele()}}
+     if(Math.abs(m.position.x)<=FW*.75){f.phase='tele';f.pt=0;f.flashOn=true;f.flashUntil=now+450;setFlash(m,true);AU.tele(m.position.x)}}
     else if(f.phase==='tele'){f.pt+=wdt
      if(f.pt>.45){f.phase='dash';AU.dash();setFlash(m,false);f.flashOn=false
       const dx=player.position.x-m.position.x,dz=player.position.z-m.position.z,l=Math.hypot(dx,dz)||1
@@ -6371,7 +6389,7 @@ function frame(now){if(!window.__manual)requestAnimationFrame(frame)
         const a=k/nb*6.283+rnd(-.1,.1)
         const b=ebPool.get();b.position.set(m.position.x,0,m.position.z)
         ebullets.push({m:b,vx:Math.cos(a)*6.4,vz:Math.sin(a)*6.4,grazed:false})}}}
-     if(f.pt>(f.p2?2.2:3.2)){f.phase='tele';f.pt=0;f.dx=player.position.x;AU.warn()}}
+     if(f.pt>(f.p2?2.2:3.2)){f.phase='tele';f.pt=0;f.dx=player.position.x;AU.warn(f.dx)}}
     else if(f.phase==='tele'){if(f.pt>.95){f.phase='dash';f.fromX=m.position.x;AU.dash();f.pt=0;setFlash(m,false);f.flashOn=false}}
     else if(f.phase==='dash'){
      const k=Math.min(1,f.pt/.55)
@@ -6406,7 +6424,7 @@ function frame(now){if(!window.__manual)requestAnimationFrame(frame)
         ebullets.push({m:b,vx:Math.cos(a)*7.4,vz:Math.sin(a)*7.4,grazed:false})}}}
      if(f.teleT<1&&!f.destination){
       f.destination=warpPlan(rnd(-FW*.6,FW*.6),rnd(-16,-11),player.position.x)
-      AU.tele()
+      AU.tele(f.destination.x)
      }
      if(f.teleT<=0){f.teleT=f.p2?3:4.2 // 텔레포트 — 소멸 FX → 재출현 + 도착 사격
       burst(m.position.x,m.position.z,0xff5db0,10);ring(m.position.x,m.position.z,0xff5db0,3,.4)
