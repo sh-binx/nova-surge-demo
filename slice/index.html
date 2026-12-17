@@ -115,6 +115,7 @@
   .card .ds{font-size:11px;color:#8792b5;margin-top:3px;line-height:1.35}
   .reward{position:absolute;inset:0;background:rgba(4,7,16,.8);display:none;flex-direction:column;align-items:center;justify-content:center;pointer-events:auto}
   .reward.on{display:flex}
+  #reward .btn:focus-visible,#modal button:focus-visible{outline:3px solid #b4ff39;outline-offset:2px}
   .reward .crate{width:84px;height:84px;margin-bottom:10px;filter:drop-shadow(0 0 24px rgba(53,230,255,.5))}
   .reward .crate svg{width:100%;height:100%}
   .reward h2{font-family:'Arial Black',sans-serif;font-size:20px;color:#ffcf4a;letter-spacing:1px}
@@ -221,10 +222,10 @@
   <div class="tagmini">NOVA SURGE 2.0</div>
   <div id="pauseBtn" title="Pause (Esc)"><i></i><i></i></div>
 
-  <div class="modal" id="modal"><h2>LEVEL UP</h2><div class="sub">Choose one</div><div class="cards" id="cards"></div><button type="button" class="reroll" id="rerollBtn">REROLL · 2</button></div>
+  <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="choiceTitle"><h2 id="choiceTitle">LEVEL UP</h2><div class="sub">Choose one</div><div class="cards" id="cards"></div><button type="button" class="reroll" id="rerollBtn">REROLL · 2</button></div>
 
-  <div class="reward" id="reward">
-    <div class="crate" id="crateIc"></div><h2>ONE MORE?</h2><div class="got">Watch a short ad for a bonus upgrade</div>
+  <div class="reward" id="reward" role="dialog" aria-modal="true" aria-labelledby="rewardTitle">
+    <div class="crate" id="crateIc"></div><h2 id="rewardTitle">ONE MORE?</h2><div class="got">Watch a short ad for a bonus upgrade</div>
     <div class="btn ad" id="rwAd">Watch ad · Extra upgrade<small>Gift · Free</small></div>
     <div class="btn skip" id="rwCont">Continue flight</div>
   </div>
@@ -5604,7 +5605,32 @@ const cgEnv=()=>{try{return CG&&CG.environment}catch(e){return null}}
 const cgOn=()=>{try{return CG_READY&&CG&&CG.ad&&cgEnv()!=='disabled'}catch(e){return false}} // 화이트리스트 → 블랙리스트: QA 프리뷰 iframe이 'crazygames'로 안 잡혀 광고가 목업으로 새던 버그 수리(SDK 준비됐고 명시적 disabled가 아니면 항상 SDK 광고)
 function cgEvt(fn){try{if(CG_READY&&CG&&CG.game&&CG.game[fn])CG.game[fn]()}catch(e){}}
 // 한 화면에서 한 번만 요청한다. 늦게 도착하는 시작·종료 이벤트도 같은 요청에서만 받는다.
-let pendingAd=null
+// 새 선택에서는 무료 진행을 기본으로 둔다. 광고 오류로 재시도할 때에만 이전 버튼으로 돌아간다.
+let pendingAd=null,choiceCursor=null
+function focusChoice(el){
+ choiceCursor=el
+ if(!document.hidden&&el&&!pendingAd)el.focus({preventScroll:true})
+}
+document.addEventListener('focusin',e=>{
+ if(e.target.matches('#reward .btn,#modal button'))choiceCursor=e.target
+})
+document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden&&(ST==='levelup'||ST==='reward'))focusChoice(choiceCursor)
+})
+document.addEventListener('keydown',e=>{
+ if(ST!=='levelup'&&ST!=='reward'||e.altKey||e.metaKey||e.ctrlKey)return
+ if(pendingAd)return
+ if(document.hidden||e.repeat&&(e.key==='Enter'||e.key===' ')){
+  e.preventDefault();e.stopPropagation();return
+ }
+ const back=e.key==='Tab'?e.shiftKey:e.key==='ArrowLeft'||e.key==='ArrowUp'
+ if(!back&&!['Tab','ArrowRight','ArrowDown'].includes(e.key))return
+ const list=Array.from(document.querySelectorAll(ST==='reward'?'#reward .btn':'#modal button:not(:disabled)'))
+ if(!list.length)return
+ e.preventDefault();e.stopPropagation()
+ const current=list.indexOf(document.activeElement)
+ focusChoice(list[current<0?0:(current+list.length+(back?-1:1))%list.length])
+},true)
 function requestAd(button,then){
  const from=ST,screen=$(from)
  if(pendingAd||!(from==='over'||from==='reward'))return
@@ -5637,7 +5663,11 @@ function requestAd(button,then){
    },3000)
   }
  }
- const accept=()=>finish(true),cancel=()=>finish(false)
+ const accept=()=>finish(true),cancel=()=>{
+  if(pendingAd!==ticket)return
+  finish(false)
+  if(ST===from&&from==='reward')focusChoice($(button))
+ }
  try{
   if(PF){if(rewarded)PF.rewarded(accept,cancel);else PF.midgame(accept);return}
   if(cgOn()){
@@ -6036,7 +6066,7 @@ function offer(label){holdEffects();ST='levelup';if(!offer.q)AU.lvl();buzz(30);c
   el.appendChild(c)}
  {const rb=$('rerollBtn');if(rb){rb.textContent='REROLL · '+S.rerolls;rb.disabled=S.rerolls<=0
    rb.onclick=()=>{if(S.rerolls<=0)return;S.rerolls--;offer.q=1;offer(label);offer.q=0;AU.reroll()}}}
- $('modal').classList.add('on')}
+ $('modal').classList.add('on');focusChoice(el.querySelector('.card'))}
 function gainXP(n){S.xp+=n
  while(S.xp>=S.xpNext){S.xp-=S.xpNext;S.lvl++;S.xpNext=Math.min(180,Math.round(S.xpNext*1.3+3));queueOffer('LEVEL UP');MET.lvls.push(S.t)} // 초반 완만화(시작 10·×1.55+3)
  maybeOffer()}
@@ -6048,7 +6078,7 @@ function spawnCrate(x,z){if(crates.length>2)return;const g=cratePool.get();g.vis
 function grabCrate(){claimBase();AU.pick() // 보너스 광고 제안은 몰입 이후(60초~)·75초 간격으로만
  if(S.t>=S.nextOfferAt){S.crateBonusPending=true;S.nextOfferAt=S.t+75}
  maybeOffer()} // 크레이트 = 즉시 수리+픽 → 픽 완료 후 보너스 프롬프트
-function offerBonusPrompt(){holdEffects();ST='reward';$('reward').classList.add('on');cgEvt('gameplayStop')} // 픽 완료 후: 광고 보고 +1 보너스 픽
+function offerBonusPrompt(){holdEffects();ST='reward';$('reward').classList.add('on');focusChoice($('rwCont'));cgEvt('gameplayStop')} // 픽 완료 후: 광고 보고 +1 보너스 픽
 function claimBase(){S.hp=Math.min(S.maxhp,S.hp+30);queueOffer('SUPPLY DROP')} // 기본: 수리 + 픽 1(SUPPLY DROP)
 function grantBonus(){S.hp=Math.min(S.maxhp,S.hp+20);queueOffer('BONUS')} // 광고: 추가 픽 1(BONUS)
 function closeReward(){resumeEffects();$('reward').classList.remove('on');ST='play';cgEvt('gameplayStart');maybeOffer()} // 큐된 픽 표시
