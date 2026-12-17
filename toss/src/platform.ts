@@ -126,9 +126,11 @@ export class TossPlatform {
     try {
       const r = await withTimeout(this.sdk.User.getAnonymousKey(), this.stepMs)
       if (r && r.type === 'HASH' && r.hash) this.userKey = r.hash
-    } catch (e) { console.warn('[toss] 유저 식별키 조회 실패 — anon 키로 진행', e) }
+    } catch (e) { console.warn('[toss] 유저 식별키 조회 실패 — 임시 세션으로 진행', e) }
 
-    await this.hydrate()
+    // 계정 식별이 되지 않으면 기존 조종사의 저장을 지우거나 공유 키로 복사하지 않는다.
+    if (this.userKey !== 'anon') await this.hydrate()
+    else this.readSoundPref()
     await orient
 
     try {
@@ -148,30 +150,50 @@ export class TossPlatform {
 
   private scoped(k: string) { return `u:${this.userKey}:${k}` }
 
+  private mirrorReady = false
+  readSaved(k: string): string | null {
+    if (this.persisted.has(k)) return this.persisted.get(k) ?? null
+    if (!this.mirrorReady) return null
+    try { return localStorage.getItem(k) } catch { return null }
+  }
+
+  writeMirror(k: string, v: string): void {
+    if (!this.mirrorReady) return
+    try { localStorage.setItem(k, v) } catch { /* 계정별 사본은 유지한다 */ }
+  }
+
   private async hydrate(): Promise<void> {
-    let values: (string | null)[]
+    let values: (string | null)[] | undefined
     try {
       values = await withTimeout(Promise.all(PERSIST_KEYS.map(k => this.sdk.Storage.getItem(this.scoped(k)))), this.stepMs)
-    } catch (e) { console.warn('[toss] Storage 하이드레이션 실패 — localStorage 폴백', e); this.readSoundPref(); return }
-    this.storageOk = true
+      this.storageOk = true
+    } catch { console.warn('[toss] 저장소 확인 실패, 같은 계정의 기기 기록만 사용') }
     try {
       const owner = localStorage.getItem(OWNER_KEY)
-      if (owner !== null && owner !== this.userKey) for (const k of PERSIST_KEYS) localStorage.removeItem(k)
+      if (owner !== null && owner !== this.userKey) {
+        // 원격 조회까지 실패했을 때 이전 계정의 사본을 지우거나 새 계정에 노출하지 않는다.
+        if (!values) { this.readSoundPref(); return }
+        for (const k of PERSIST_KEYS) localStorage.removeItem(k)
+      }
       localStorage.setItem(OWNER_KEY, this.userKey)
-      PERSIST_KEYS.forEach((k, i) => {
-        const remote = values[i] ?? null
-        if (remote !== null) { localStorage.setItem(k, remote); this.persisted.set(k, remote) }
-        else {
-          this.persisted.set(k, null)
-          const local = localStorage.getItem(k)
-          if (local !== null) this.persist(k, local) // 미러에만 있는 기록은 위로 이관
-        }
-      })
-    } catch (e) { console.warn('[toss] 미러 동기화 실패', e) }
+      this.mirrorReady = true
+    } catch { console.warn('[toss] 기기 저장소 사용 불가') }
+    // localStorage 거부나 용량 초과가 나도 이미 읽은 SDK 기록을 잃지 않는다.
+    if (values) PERSIST_KEYS.forEach((k, i) => {
+      const value = values[i]
+      if (value != null) {
+        this.persisted.set(k, value)
+        this.writeMirror(k, value)
+      } else {
+        const local = this.readSaved(k)
+        this.persisted.set(k, null)
+        if (local !== null) this.persist(k, local)
+      }
+    })
     this.readSoundPref()
   }
 
-  /** 게임 pSet() 이 localStorage 에 쓴 뒤 부른다 — 토스 Storage 로 비동기 write-through(키별 직렬, 마지막 쓰기 승리). */
+  /** 게임 pSet() 이 기기 저장을 시도한 뒤 부른다 — 토스 Storage 로 비동기 write-through(키별 직렬, 마지막 쓰기 승리). */
   persist(k: string, v: string | null): void {
     if (!this.storageOk || !(PERSIST_KEYS as readonly string[]).includes(k)) return
     if (this.persisted.get(k) === v) return
@@ -200,7 +222,7 @@ export class TossPlatform {
   private readSoundPref() {
     // 예전 단일 스위치(ns2_snd=0)로 꺼 둔 사용자는 둘 다 꺼진 상태로 이어받는다
     try {
-      const old = localStorage.getItem('ns2_snd') !== '0', m = localStorage.getItem('ns2_mus'), s = localStorage.getItem('ns2_sfx')
+      const old = this.readSaved('ns2_snd') !== '0', m = this.readSaved('ns2_mus'), s = this.readSaved('ns2_sfx')
       this.musicOn = m == null ? old : m !== '0'
       this.sfxOn = s == null ? old : s !== '0'
     } catch { this.musicOn = this.sfxOn = true }
@@ -208,7 +230,7 @@ export class TossPlatform {
   setSound(k: 'music' | 'sfx', on: boolean): void {
     if (k === 'music') this.musicOn = on; else this.sfxOn = on
     const kv: [string, string][] = [['ns2_mus', this.musicOn ? '1' : '0'], ['ns2_sfx', this.sfxOn ? '1' : '0'], ['ns2_snd', this.soundOn ? '1' : '0']]
-    for (const [key, v] of kv) { try { localStorage.setItem(key, v) } catch { /* no-op */ } this.persist(key, v) }
+    for (const [key, v] of kv) { this.writeMirror(key, v); this.persist(key, v) }
     this.applySound()
     this.repaintSound?.()
   }

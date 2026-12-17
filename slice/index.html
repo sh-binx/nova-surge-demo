@@ -5628,22 +5628,46 @@ function drawFX(rdt){fctx.clearRect(0,0,VW,VH)
    fctx.stroke();fctx.restore();S.surgeFx=Math.max(0,S.surgeFx-rdt)}}}
 
 /* ============ 메타(영구): 샐비지·함대 ============ */
-function loadMeta(){try{const m=JSON.parse(localStorage.getItem('ns2_meta')||'null')
- if(m&&m.ships)return m}catch(e){}
- return {salv:0,diff:1,ships:{owned:['A'],sel:'A',up:{A:{hull:0,thr:0,ars:0,srg:0},B:{hull:0,thr:0,ars:0,srg:0},C:{hull:0,thr:0,ars:0,srg:0}}}}}
-const META=loadMeta();if(META.diff==null)META.diff=1 // 난이도 0=Easy 1=Normal 2=Hard
+// iframe에서 저장소 읽기 자체가 금지될 수 있다. 앱에서는 계정별로 먼저 읽은 사본을 우선한다.
+function savedValue(k){
+ if(PF?.readSaved)return PF.readSaved(k)
+ try{return localStorage.getItem(k)}catch{return null}}
+function writeLocal(k,v){
+ if(PF?.writeMirror)return PF.writeMirror(k,v)
+ try{localStorage.setItem(k,v)}catch{}}
+function readFleet(raw){
+ let m
+ try{m=JSON.parse(raw)}catch{return null}
+ if(!m?.ships||typeof m.ships!=='object')return null
+ const ships=m.ships,keys=['A','B','C']
+ const owned=Array.from(new Set(['A',...(Array.isArray(ships.owned)?ships.owned.filter(k=>keys.includes(k)):[])]))
+ const up={}
+ for(const k of keys){
+  const old=ships.up?.[k]
+  up[k]={}
+  for(const stat of ['hull','thr','ars','srg']){
+   const n=old?.[stat]
+   up[k][stat]=Number.isSafeInteger(n)&&n>=0?Math.min(n,stat==='ars'?3:5):0
+  }
+ }
+ return {...m,salv:Number.isSafeInteger(m.salv)&&m.salv>=0?m.salv:0,diff:[0,1,2].includes(m.diff)?m.diff:1,
+  ships:{...ships,owned,sel:owned.includes(ships.sel)?ships.sel:'A',up}}
+}
+const META=readFleet(savedValue('ns2_meta'))||readFleet('{"ships":{}}')
 const DIFF=[{nm:'EASY',sp:.72,lk:.65,rk:.8,eb:.85,ed:.8},{nm:'NORMAL',sp:1,lk:1,rk:1,eb:1,ed:1},{nm:'HARD',sp:1.4,lk:1.35,rk:1.5,eb:1.18,ed:1.2}] // eb=적 탄속, ed=피탄·접촉 피해
 function updateStartBal(){const _b=document.getElementById('startBalV');if(_b)_b.textContent='◆ '+fmt(META.salv)} // 타이틀 보유 골드 갱신 — META와 같은 스코프(frame 루프는 별 IIFE라 META 미접근)
-function pSet(k,v){try{localStorage.setItem(k,v)}catch(e){};if(PF){PF.persist(k,v);return};try{if(CG_READY&&CG&&CG.data)CG.data.setItem(k,v)}catch(e){}} // 저장 이중화 — CG data 미러(iframe localStorage 유실 대비, v1 QA 전례)
+const changedKeys=new Set()
+function pSet(k,v){changedKeys.add(k);writeLocal(k,v);if(PF){PF.persist(k,v);return};try{if(CG_READY&&CG&&CG.data)CG.data.setItem(k,v)}catch(e){}} // 저장 이중화 — CG data 미러(iframe localStorage 유실 대비, v1 QA 전례)
 function saveMeta(){pSet('ns2_meta',JSON.stringify(META));updateStartBal()}
 // ── 리더보드 (Supabase, 공개 키 · RLS 보호) ──
 let SB_URL='',SB_KEY=''
 //@portal{
 SB_URL='https://znboesjyunfkfqepsumu.supabase.co';SB_KEY='sb_publishable_sTVWvwymVH3nR0NTvE6M0w_rSr_gHi4'
 //@portal}
-let PNAME=(localStorage.getItem('ns2_name')||('PILOT-'+Math.floor(1000+Math.random()*9000))).slice(0,16)
-try{localStorage.setItem('ns2_name',PNAME)}catch(e){}
-let PBEST=+(localStorage.getItem('ns2_best')||0)
+const savedName=savedValue('ns2_name')
+let PNAME=(savedName||('PILOT-'+Math.floor(1000+Math.random()*9000))).slice(0,16)
+let PBEST=Number(savedValue('ns2_best'))||0
+if(PF&&!savedName)writeLocal('ns2_name',PNAME)
 const _sbH={'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY}
 function submitScore(score,wave,diff,dur){if(requestedQA||!(score>0))return;if(PF){PF.submitScore(score);return} // 서버(Edge Function) 타당성 검증 경유 — 직접삽입 차단됨
  fetch(SB_URL+'/functions/v1/submit-run',{method:'POST',headers:{..._sbH,'Content-Type':'application/json'},body:JSON.stringify({name:PNAME,score,wave,diff,dur})}).catch(()=>{})}
@@ -5661,17 +5685,22 @@ let CG=null,CG_READY=false
     if(CG.game&&CG.game.settings&&CG.game.settings.muteAudio)AU.sysMuted=true
     if(CG.game&&CG.game.addSettingsChangeListener)CG.game.addSettingsChangeListener(s=>{AU.sysMuted=!!(s&&s.muteAudio)})}catch(e){}
    try{ // CG data → 로컬 복원(iframe localStorage 유실 대비, 로컬이 비어있을 때만 — v1 QA 전례)
-    let restored=false
-    for(const k of ['ns2_meta','ns2_best','ns2_name']){
-     const loc=localStorage.getItem(k),cgv=CG.data&&CG.data.getItem(k)
-     if(loc==null&&cgv!=null){localStorage.setItem(k,cgv);restored=true}}
-    if(restored){const m=JSON.parse(localStorage.getItem('ns2_meta')||'null')
-     if(m){Object.assign(META,m);if(META.diff==null)META.diff=1}
-     PBEST=+(localStorage.getItem('ns2_best')||PBEST)
-     PNAME=(localStorage.getItem('ns2_name')||PNAME).slice(0,16)
-     renderDiffSel();updateStartBal();window.__hangarRefresh&&window.__hangarRefresh()}
+    const backup=k=>{try{return changedKeys.has(k)?null:CG.data?.getItem(k)}catch{return null}}
+    if(!readFleet(savedValue('ns2_meta'))){
+     const fleet=readFleet(backup('ns2_meta'))
+     if(fleet){Object.assign(META,fleet);writeLocal('ns2_meta',JSON.stringify(META))
+      renderDiffSel();updateStartBal();window.__hangarRefresh?.()}
+    }
+    if(savedValue('ns2_best')==null){
+     const best=Number(backup('ns2_best'))
+     if(Number.isSafeInteger(best)&&best>0){PBEST=best;writeLocal('ns2_best',String(best))}
+    }
+    // SDK 응답 전 임시 이름이 클라우드의 기존 호출명을 가리지 않게 한다.
+    if(!savedName){const name=backup('ns2_name')
+     if(typeof name==='string'&&name.trim())PNAME=name.slice(0,16)}
    }catch(e){}}
-}catch(e){CG=null;CG_READY=false}})()
+}catch(e){CG=null;CG_READY=false}
+finally{if(!savedName&&!changedKeys.has('ns2_name'))writeLocal('ns2_name',PNAME)}})()
 //@portal}
 const cgEnv=()=>{try{return CG&&CG.environment}catch(e){return null}}
 const cgOn=()=>{try{return CG_READY&&CG&&CG.ad&&cgEnv()!=='disabled'}catch(e){return false}} // 화이트리스트 → 블랙리스트: QA 프리뷰 iframe이 'crazygames'로 안 잡혀 광고가 목업으로 새던 버그 수리(SDK 준비됐고 명시적 disabled가 아니면 항상 SDK 광고)
