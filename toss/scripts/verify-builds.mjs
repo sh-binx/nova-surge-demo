@@ -6,7 +6,10 @@ import assert from 'node:assert/strict'
 const base='http://127.0.0.1:3030/slice/'
 const sector=process.argv.includes('--sector')
 const chosen=process.argv.find(arg=>arg.startsWith('--seed='))
-const seeds=chosen?[Number(chosen.slice(7))]:Array.from({length:12},(_,i)=>2044+i)
+const selected=process.argv.find(arg=>arg.startsWith('--policy='))?.slice(9)
+const policies=selected?[selected]:['evo','life']
+assert(policies.every(p=>['evo','life','escort'].includes(p)))
+const seeds=chosen?chosen.slice(7).split(',').map(Number):Array.from({length:12},(_,i)=>2044+i)
 assert(seeds.every(seed=>Number.isInteger(seed)&&seed>0&&seed<2147483647))
 const compare=process.argv.slice(2).find(arg=>!arg.startsWith('--'))
 const browser=await webkit.launch()
@@ -53,7 +56,8 @@ async function fly(seed,policy,html){
         if(s.ST==='levelup'){
           const cards=[...document.querySelectorAll('#cards .card')]
           const primary=s.plvs.pulse>=6?['rapid','w_pulse']:['w_pulse','rapid']
-          const order=policy==='evo'?[...primary,'homing','power','orbit','barrier','hull']:
+          const order=policy==='escort'?['homing','regen','barrier','rapid','hull','amp','w_pulse','power','orbit']:
+            policy==='evo'?[...primary,'homing','power','orbit','barrier','hull']:
             ['barrier','hull','regen','w_pulse','power','rapid','orbit']
           const evolve=policy==='evo'&&cards.find(c=>c.querySelector('.unlock'))
           const pick=evolve||order.map(id=>cards.find(c=>c.dataset.upgrade===id)).find(Boolean)||cards[0]
@@ -83,7 +87,7 @@ async function fly(seed,policy,html){
 
 try{
   for(const html of compare?[compare,null]:[null]){
-    for(const policy of ['evo','life']){
+    for(const policy of policies){
       const rows=[]
       for(const seed of seeds)rows.push(await fly(seed,policy,html))
       const median=k=>{

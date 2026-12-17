@@ -5734,7 +5734,7 @@ const UPG=[
  {id:'w_laser',wpn:'laser',ic:SVG.lance,nm:'LASER +1',ds:'Focus beam · LV5 wide · LV10 split',ap:()=>wlvUp('laser')},
  {id:'w_rail',wpn:'rail',ic:SVG.rail,nm:'RAIL +1',ds:'Pierce lance · LV5 heavy · LV10 chain',ap:()=>wlvUp('rail')},
  {id:'orbit',supp:1,ic:SVG.cyc,nm:'ORBIT',ds:'Support — orbit blades · melee',max:3,ap:()=>{W.orbit=Math.min(3,W.orbit+1);syncOrbs()}},
- {id:'homing',supp:1,ic:SVG.seek,nm:'HOMING',ds:'Support — homing missiles',max:3,ap:()=>{W.homing=Math.min(3,W.homing+1)}},
+ {id:'homing',supp:1,ic:SVG.seek,nm:'HOMING',ds:'Intercept drones · split targets',max:3,ap:()=>{W.homing=Math.min(3,W.homing+1)}},
  {id:'rapid',ic:SVG.rapid,nm:'RAPID FIRE',ds:'Fire rate +25%',max:5,ap:()=>{ULV.rapid++;S.fireRate=Math.max(.06,S.fireRate*.8)}},
  {id:'power',ic:SVG.power,nm:'OVERCHARGE',ds:'Damage +1 (flat)',max:6,ap:()=>{ULV.power++;S.dmg++}},
  {id:'thr',ic:SVG.thr,nm:'THRUSTERS',ds:'Move speed +20%',max:4,ap:()=>{ULV.thr++;S.speed*=1.2}},
@@ -5956,6 +5956,7 @@ function spawnFoe(type,x,z){if(foes.length>90)return null
   const zh=zi<5?[1,1.4,1.9,2.4,3.1][zi]:3.1+.7*(zi-4)
   f.hp=Math.max(1,Math.round(f.hp*zh))
   f.spd*=1+Math.min(.3,zi*.06)
+  if(type==='drone')f.hull=f.hp // 변종 추가 장갑은 요격탄 한 발로 벗기지 못한다.
   if(zi>=2){const r=Math.random() // 변종 — 베테랑(존3+ ×1.5)·정예(존5+ ×2.2), 틴트로 즉시 읽힘
    if(zi>=4&&r<.10){f.vet=2;f.hp=Math.round(f.hp*2.2);f.spd*=1.08}
    else if(r<.18){f.vet=1;f.hp=Math.round(f.hp*1.5)}}}
@@ -6165,6 +6166,18 @@ function waveFeature(w){const k=w<=11?w:[6,7,8,9,11][((w-12)-(Math.floor(w/5)-2)
  else if(k===8){for(const side of [-1,1]){const f=spawnFoe('crab',side*(FW+1.5),-11);if(f)f.vx=-side*2.5};spawnFoe('shielded',0,TOPZ-2)}
  else if(k===9){spawnFoe('worm',X(),TOPZ-1);spawnFoe('scout',-FW*.5,TOPZ-2);spawnFoe('scout',FW*.5,TOPZ-2)}
  else if(k===11){spawnFoe('lamprey',-FW*.5,TOPZ-1);spawnFoe('lamprey',FW*.5,TOPZ-1)}}
+// 대형 적과 주무기의 화력은 유지하고, 드론이 돌파하기 전에 각 유도탄에 다른 표적을 배정한다.
+function interceptTarget(m){
+ let target=null,best=2.8
+ for(const f of foes){
+  if(f.type!=='drone'||f.hp<=0)continue
+  const p=f.m.position,dz=m.position.z-p.z,eta=(PZ-p.z)/f.spd
+  if(dz<=0||eta>=best||Math.abs(p.x-m.position.x)>16*eta)continue
+  if(missiles.some(ms=>ms.lock===f))continue
+  best=eta;target=f
+ }
+ return target
+}
 function director(wdt){
  // 보스가 살아 있는 동안 웨이브 시계는 멈추고 증원 밀도만 낮춘다.
  if(S.elite)wdt*=.35
@@ -6328,7 +6341,8 @@ function frame(now){if(!window.__manual)requestAnimationFrame(frame)
    if(S.seekT<=0){S.seekT=1.5-W.homing*.25
     for(let i=0;i<W.homing;i++){if(missiles.length>9)break
      const m=msPool.get();m.position.set(player.position.x+(i-(W.homing-1)/2)*.4,0,player.position.z-.6)
-     missiles.push({m,vx:rnd(-2,2),vz:-9,life:2.6,dmg:3})}}}
+     const lock=interceptTarget(m)
+     missiles.push({m,vx:rnd(-2,2),vz:-9,life:2.6,dmg:3,lock})}}}
   if(orbs.length){S.orbA+=pdt*(2.6+W.orbit*.5) // 보조: 궤도 블레이드
    const orad=1.7+W.orbit*.2+(E.maelstrom?.7:0)
    for(let i=0;i<orbs.length;i++){const a=S.orbA+i*(6.283/orbs.length)
@@ -6343,19 +6357,26 @@ function frame(now){if(!window.__manual)requestAnimationFrame(frame)
    if(b.m.position.z<TOPZ-6){lbPool.put(b.m);lances.splice(i,1)}}
   for(let i=missiles.length-1;i>=0;i--){const ms=missiles[i]
    ms.life-=pdt
-   let best=null,bd=1e9
-   for(const f of foes){const d=Math.abs(f.m.position.x-ms.m.position.x)+Math.abs(f.m.position.z-ms.m.position.z)
+   if(ms.lock&&(!foes.includes(ms.lock)||ms.lock.m.position.z>PZ+1))ms.lock=null
+   let best=ms.lock,bd=1e9
+   if(!best)for(const f of foes){const d=Math.abs(f.m.position.x-ms.m.position.x)+Math.abs(f.m.position.z-ms.m.position.z)
     if(f.m.position.z<ms.m.position.z&&d<bd){bd=d;best=f}}
-   if(best){const dx=best.m.position.x-ms.m.position.x,dz=best.m.position.z-ms.m.position.z,l=Math.hypot(dx,dz)||1
-    ms.vx+=(dx/l*16-ms.vx)*Math.min(1,pdt*4);ms.vz+=(dz/l*16-ms.vz)*Math.min(1,pdt*4)}
+   if(best){
+    const dx=best.m.position.x-ms.m.position.x,dz=best.m.position.z-ms.m.position.z
+    const lead=ms.lock?Math.min(.65,Math.hypot(dx,dz)/(16+best.spd))*best.spd*ts:0
+    const l=Math.hypot(dx,dz+lead)||1,turn=Math.min(1,pdt*(ms.lock?13:4))
+    ms.vx+=(dx/l*16-ms.vx)*turn;ms.vz+=((dz+lead)/l*16-ms.vz)*turn
+   }
    ms.m.position.x+=ms.vx*pdt;ms.m.position.z+=ms.vz*pdt
    ms.m.rotation.y=Math.atan2(ms.vx,-ms.vz)
    if(Math.random()<pdt*30)trail(ms.m.position.x,0,ms.m.position.z+.3,0xff7a2a,.25,.25)
    let hitf=null
    for(const f of foes){if(Math.abs(f.m.position.x-ms.m.position.x)<f.r&&Math.abs(f.m.position.z-ms.m.position.z)<f.r){hitf=f;break}}
    if(hitf&&shieldAbsorb(hitf,ms.dmg,ms.m.position.x,ms.m.position.z)){msPool.put(ms.m);missiles.splice(i,1);continue} // AEGIS 실드 흡수
-   if(hitf){hitf.hp-=ms.dmg
-    if(hitf.hp<=0)kill(hitf);else hitFX(hitf,ms.dmg,now)
+   if(hitf){
+    const dmg=hitf.type==='drone'&&!ms.mini?Math.max(ms.dmg,Math.ceil(hitf.hull*(W.homing+1)/4)):ms.dmg
+    hitf.hp-=dmg
+    if(hitf.hp<=0)kill(hitf);else hitFX(hitf,dmg,now)
     if(E.hydra&&!ms.mini){for(let k=0;k<2;k++){if(missiles.length>16)break // 분열
      const mm=msPool.get();mm.position.set(ms.m.position.x+rnd(-.4,.4),0,ms.m.position.z)
      missiles.push({m:mm,vx:rnd(-6,6),vz:-7,life:.8,dmg:2,mini:1})}}}
