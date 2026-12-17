@@ -5211,6 +5211,9 @@ function relayStep(dt){
 }
 // 광선·요격 안내가 점수나 불꽃 뒤에 묻히지 않도록 같은 프레임의 효과를 그린 다음 조판한다.
 const flightLabels=[]
+// 피격 순간에도 경고 위치가 튀지 않게 호 반경, 화살촉, 안내판 반높이와 여백을 항상 확보한다.
+const impactRadius=()=>VH*.09
+const flightLabelLift=preferred=>Math.max(preferred,impactRadius()+26)
 function flightLabel(x,y,label,color,size=13){
  flightLabels.push({x,y,label,color,size})
 }
@@ -5327,10 +5330,18 @@ function warpSignals(f){
  corridor(left,right,PZ-1.1,PZ+.9,green,locked?.22:.12)
  const p=toScr(d.gap,0,PZ)
  c.strokeStyle=green;c.lineWidth=3
- c.beginPath();c.moveTo(p.x-8,p.y-36);c.lineTo(p.x,p.y-30);c.lineTo(p.x+8,p.y-36);c.stroke()
+ // 반격 지점에 진입하면 중앙 화살표 대신 통로 양옆을 표시해 피격 방향과 구분한다.
+ if(locked){
+  for(const sign of [-1,1]){
+   const edge=toScr(d.gap+sign*breakRadius,0,PZ-1.1)
+   c.beginPath();c.moveTo(edge.x-sign*5,edge.y);c.lineTo(edge.x,edge.y);c.lineTo(edge.x,edge.y+7);c.stroke()
+  }
+ }else{
+  c.beginPath();c.moveTo(p.x-8,p.y-36);c.lineTo(p.x,p.y-30);c.lineTo(p.x+8,p.y-36);c.stroke()
+ }
  c.restore()
  flightLabel(q.x,q.y+r+18,T('Warp')+'  '+Math.max(.1,f.teleT).toFixed(1),'#ffbbff')
- flightLabel(p.x,p.y-VH*.15,T(locked?'Hold here':'Intercept'),green,12)
+ flightLabel(p.x,p.y-flightLabelLift(VH*.15),T(locked?'Hold here':'Intercept'),green,12)
 }
 const gateLanes=11,gatePitch=2*FW/gateLanes
 function gateSignal(gap,z,preview){
@@ -5408,7 +5419,7 @@ function bossSignals(f){
   }
  }else if(f.type==='elite'){
   if(f.phase==='tele'||f.phase==='dash'){
-   const target=toScr(f.dx,0,PZ),y=target.y-VH*.14
+   const target=toScr(f.dx,0,PZ),y=target.y-flightLabelLift(VH*.14)
    dangerLane(f.dx-f.r,f.dx+f.r,-13,'#ff6877',false)
    const width=toScr(f.dx+f.r,0,PZ).x-target.x
    c.save();c.translate(target.x,y)
@@ -5602,7 +5613,7 @@ function battleFX(){
   c.restore()
  }
  if(S.impactUntil>S.t){
-  const p=toScr(player.position.x,0,PZ),r=VH*.09
+  const p=toScr(player.position.x,0,PZ),r=impactRadius()
   c.save();c.globalAlpha=clamp((S.impactUntil-S.t)*3,0,1)
   // 소리를 끈 상태에서도 충돌한 쪽을 읽을 수 있게 한다. 방향은 피격음과 같은 기체 기준이다.
   c.translate(p.x,p.y);c.rotate(S.impactAngle)

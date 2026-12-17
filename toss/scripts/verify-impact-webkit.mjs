@@ -6,6 +6,25 @@ import assert from 'node:assert/strict'
 const base='http://127.0.0.1:3030/slice/'
 const root=new URL('../../slice/',import.meta.url)
 const html=readFileSync(new URL('index.html',root),'utf8').replace('if(DEV)window.__test={',`
+if(DEV)window.crossfire=type=>{
+ const f=spawnFoe(type,0,-13)
+ f.pt=.3
+ f.phase=type==='elite'?'tele':'hover'
+ f.teleT=.7
+ f.dx=0
+ if(type==='monarch')f.destination=warpPlan(-3,-13,0)
+ const x=f.destination?.gap??f.dx
+ tx=player.position.x=x
+ S.invUntil=S.blinkUntil=S.freezeUntil=S.impactUntil=S.barrier=0
+ const hp=S.hp
+ ebShot(x,PZ-.5,0,30)
+ tick(window.time+=25)
+ const p=toScr(x,0,PZ)
+ const cue=flightLabels.find(v=>Math.abs(v.x-p.x)<1)
+ // 경고 패널의 아래쪽 테두리부터 피격 표식 끝(삼각형과 외곽선)까지.
+ return {hit:hp-S.hp,impact:S.impactUntil>S.t,word:cue?.label,
+   gap:cue?p.y-VH*.09-5-1.75-(cue.y+13+.5):null}
+}
 if(DEV)window.fireAt=(x,side,block)=>{
  tx=player.position.x=x
  S.invUntil=S.blinkUntil=S.freezeUntil=S.impactUntil=0
@@ -77,6 +96,19 @@ try{
     }else assert.equal(s.mark.n,0,label)
     checked++
    }
+  }
+  for(const type of ['elite','monarch']){
+   await page.goto(base+'?dev')
+   await page.waitForFunction(()=>!!window.tick&&!!window.crossfire)
+   await page.evaluate(()=>{document.querySelector('#playBtn').click();tick(window.time+=25)})
+   await page.waitForTimeout(450)
+   const cue=await page.evaluate(type=>{
+    for(let i=0;i<130;i++)tick(window.time+=25)
+    return crossfire(type)
+   },type)
+   if(process.env.NOVA_SHOTS)await page.screenshot({path:process.env.NOVA_SHOTS+'/'+type+'-'+width+'.png'})
+   console.log(type,width,cue)
+   assert.ok(cue.hit>0&&cue.impact&&cue.word&&cue.gap>=4)
   }
   assert.deepEqual(errors,[])
   await page.close()
