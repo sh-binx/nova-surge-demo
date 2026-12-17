@@ -415,3 +415,52 @@ test('모나크의 점멸 예고는 단계가 바뀌어도 유지되고 반격 �
   }
   expect(errs).toEqual([])
 })
+
+test('모나크 격파 즉시 자원 전액이 확정되고 사망과 재도전 후에도 한 번만 남는다', async ({page}) => {
+  const {errs} = await open(page, {blockCG:true})
+  await page.click('#playBtn')
+  const result = await page.evaluate(() => {
+    const w = window as any, t = w.__test
+    w.__begin()
+    t.setT(280.1)
+    w.__fast(.001)
+    const start = w.__slice.state, boss = t.boss()?.type, before = t.crateCount()
+    t.killBoss()
+    const end = w.__slice.state
+    const crates = t.crateCount() - before, repeat = t.killBoss()
+    w.__die()
+    const bank = w.__slice.state.metaSalv
+    w.__begin()
+    return { wave:start.wave, boss, gain: end.salvRun - start.salvRun, crates, repeat, banked:bank-start.metaSalv-start.salvRun,
+      reset:w.__slice.state.salvRun, bank }
+  })
+  // 기본 기체, 첫 연쇄 +2%에 올림. 보급품 획득과 별개로 즉시 확정.
+  expect(result).toMatchObject({ wave:15, boss:'monarch', gain:174, crates:1, repeat:false, banked:174, reset:0 })
+  await page.waitForFunction(() => (window as any).__test.auState().bgm.split(",").length === 3)
+  await page.reload()
+  await page.waitForFunction(() => !!(window as any).__hangar)
+  expect(await page.evaluate(() => (window as any).__hangar.state().salv)).toBe(result.bank)
+  expect(errs).toEqual([])
+})
+
+test('8개 관문 모두 격파 시 자원 강화 배율을 먼저 적용하고 한 번만 올림한다', async ({page}) => {
+  const {errs} = await open(page, {blockCG:true})
+  await page.click('#playBtn')
+  const gates = await page.evaluate(() => {
+    const w = window as any, t = w.__test
+    return Array.from({length:8}, (_, index) => {
+      w.__begin()
+      t.setWeapon('greed', 1)
+      t.setT((5 * (index + 1) - 1) * 20 + .1)
+      w.__fast(.001)
+      const start = w.__slice.state.salvRun, boss = t.boss()?.type
+      t.killBoss()
+      return [boss, w.__slice.state.salvRun - start]
+    })
+  })
+  expect(gates).toEqual([
+    ['warden',184], ['elite',184], ['monarch',209], ['hive',209],
+    ['twin',221], ['minelayer',221], ['aegis',233], ['gatekeeper',270],
+  ])
+  expect(errs).toEqual([])
+})

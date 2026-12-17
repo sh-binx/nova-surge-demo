@@ -5840,11 +5840,11 @@ function kill(f,byNova){const c=FOE[f.type],x=f.m.position.x,z=f.m.position.z,no
  const SALV={chaff:1,drone:2,lancer:2,stinger:4,big:6,diver:2,elite:150,splitter:5,weaver:2,shard:1,bomber:6,shielded:8,
   scout:2,turret:5,crab:3,worm:5,lamprey:3,mine:1,warden:150,monarch:170,hive:170,twin:180,minelayer:180,aegis:190,gatekeeper:220} // 신규 잡몹·8보스 샐비지
  const val=Math.ceil((SALV[f.type]||1)*(1+Math.min(S.combo,40)*.02)*(S.salvMult||1)*(f.vet?2:1))
- if((f.type==='big'||f.type==='stinger'||f.type==='splitter'||f.type==='bomber'||f.type==='shielded'||f.type==='turret'||f.type==='worm'||f.boss)&&z<PZ){ // 강적 = 보이는 골드 코인
-  const n=f.boss?6:1
-  for(let i=0;i<n;i++){if(coins.length>30)break;const cm=coinPool.get()
-   cm.position.set(x+rnd(-1.2,1.2),0,z+rnd(-1,1));coins.push({m:cm,v:Math.max(1,Math.round(val/n))})}}
- else S.salvRun+=val // 잡몹 = 추상 샐비지(기존)
+ // 보스는 격파 즉시 전액 정산한다. 코인 개수 제한·분할 반올림·수집 전 사망의 영향을 받지 않는다.
+ if(!f.boss&&z<PZ&&['big','stinger','splitter','bomber','shielded','turret','worm'].includes(f.type)&&coins.length<=30){
+  const cm=coinPool.get()
+  cm.position.set(x+rnd(-1.2,1.2),0,z+rnd(-1,1));coins.push({m:cm,v:val})
+ }else S.salvRun+=val
  if(f.type==='chaff')AU.pop(S.combo,f.m.position.x);else AU.kill(S.combo,f.m.position.x)
  buzz(big?35:15)
  S.shake=Math.min(S.shake+(big?5:2),10)
@@ -5861,7 +5861,7 @@ function kill(f,byNova){const c=FOE[f.type],x=f.m.position.x,z=f.m.position.z,no
   // 마지막 탄에 보상 수집 중 사망하지 않도록 전장을 정리한다.
   for(const b of ebullets)ebPool.put(b.m);ebullets.length=0
   S.lullUntil=S.t+4.2;S.invUntil=Math.max(S.invUntil,now+1800)
-  banner(BOSSNM[f.type]+' DOWN','#ffcf4a','Convoy cleared the gate');AU.bossDown();buzz(90);cgEvt('happytime') // CG 긍정 이벤트
+  banner(BOSSNM[f.type]+' DOWN','#ffcf4a',T('Convoy cleared the gate')+'  ·  ◆ +'+val);AU.bossDown();buzz(90);cgEvt('happytime') // CG 긍정 이벤트
   FLASH.c=1;S.freezeUntil=now+140;S.shake=12
   ring(x,z,0xffffff,7,.6);S.hp=Math.min(S.maxhp,S.hp+20)
   spawnCrate(clamp(x,-FW*.7,FW*.7),Math.min(z,TOPZ-2)) // 보스 처치 보상 = 보급 크레이트 투하
