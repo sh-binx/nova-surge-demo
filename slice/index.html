@@ -4054,15 +4054,23 @@ const SVG={
 }
 
 /* ============ AUDIO ============ */
-const AU={ac:null,muted:false,sysMuted:false,musOff:false,sfxOff:false, // musOff·sfxOff=플레이어가 음악·효과음을 따로 끈 상태
+const AU={ac:null,_adMute:false,_platformMute:false,musOff:false,sfxOff:false, // musOff·sfxOff=플레이어가 음악·효과음을 따로 끈 상태
   // muted=광고 중 음소거 · sysMuted=CG 플랫폼 뮤트 버튼(설정이 항상 우선)
+ // 광고가 프레임을 멈춰도 이미 재생 중인 음악과 효과음은 오디오 시계로 끈다.
+ get muted(){return this._adMute},set muted(v){this._adMute=!!v;this._muteNow()},
+ get sysMuted(){return this._platformMute},set sysMuted(v){this._platformMute=!!v;this._muteNow()},
+ _muteNow(){
+  this._k=''
+  if(this.ac&&this.master&&(!this._on()||this._hid))
+   this.master.gain.setTargetAtTime(0,this.ac.currentTime,.012)
+ },
  // 소리 로드 시점, 음소거와 동시 발음 수가 적·카드 추첨을 바꾸지 않게 한다.
  _audioSeed:2045,
  _random(){this._audioSeed=(Math.imul(this._audioSeed,1664525)+1013904223)>>>0;return this._audioSeed/4294967296},
  _t:{},_vw:0,_vn:0,_k:'',_hb:0,_lz:0,_lzOn:false,_hid:false,
  // 그래프: 효과음·음악 → 마스터 → 리미터 → 출력. 겹쳐도 찢어지지 않게 한곳에서 눌러 준다.
  _init(ac){this.ac=ac
-  const m=this.master=ac.createGain();m.gain.value=1
+  const m=this.master=ac.createGain();m.gain.value=this._on()&&!this._hid?1:0
   const c=this.comp=ac.createDynamicsCompressor();c.threshold.value=-15;c.knee.value=9;c.ratio.value=9;c.attack.value=.003;c.release.value=.17
   const out=ac.createGain();out.gain.value=1.3;m.connect(c);c.connect(out);out.connect(ac.destination)
   this.sfx=ac.createGain();this.sfx.gain.value=1;this.sfx.connect(m)
