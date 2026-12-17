@@ -63,16 +63,34 @@ try{
    const mix=await render(key,track,[...bed,...pickups,...cues])
    // 첫 125ms에서 치우친 방향을 확인한다. 스침은 경고보다 작은 근접 신호다.
    for(const [i,[cue,time]] of cues.entries()){
-     const start=44+4*Math.round(44100*time)
-     let left=0,right=0
-     for(let n=start;n<start+4*5512;n+=4){
-       left+=mix.readInt16LE(n)**2
-       right+=mix.readInt16LE(n+2)**2
-     }
-     const db=[1,-1,-1,1,-1][i]*10*Math.log10(right/left)
+     const db=[1,-1,-1,1,-1][i]*balance(mix,time)
      assert(db>(cue==='graze'?1:2),key+' '+cue+' 방향 차이 '+db)
    }
  }
+ // 같은 음원과 같은 반주에서 스친 방향만 반전한다. 화면 반대쪽으로 스쳐도 방향은 유지돼야 한다.
+ function balance(mix,time){
+   const start=44+4*Math.round(44100*time)
+   let left=0,right=0
+   for(let n=start;n<start+4*5512;n+=4){
+     left+=mix.readInt16LE(n)**2
+     right+=mix.readInt16LE(n+2)**2
+   }
+   assert(left>0&&right>0)
+   return 10*Math.log10(right/left)
+ }
+ const passes=[]
+ for(const x of [-6,0,6])for(let variant=0;variant<3;variant++)passes.push([1+1.12*passes.length,x])
+ const weak=[]
+ for(const side of [-1,1]){
+   const pass=await render('pass-'+(side<0?'left':'right'),'boss',
+     [...bed,...passes.map(([t,x])=>['graze',t,x,side])])
+   for(const [time,x] of passes){
+     const diff=balance(pass,time)*side
+     console.log('스침',x,side,time.toFixed(2),diff.toFixed(2))
+     if(diff<=1)weak.push([time,x,side,diff])
+   }
+ }
+ assert.deepEqual(weak,[],'보스 음악 위 스침 방향과 1dB 차이')
  // 기체가 양 끝에 있어도 동체 중앙의 피격은 정중앙, 살짝 빗맞은 탄은 맞은 쪽에서 들려야 한다.
  const strikes=[]
  for(const x of [-6,0,6])for(const side of [-.55,-.08,0,.08,.55])
@@ -81,13 +99,7 @@ try{
  for(const track of [null,'boss']){
    const mix=await render('contacts-'+(track||'dry'),track,track?[...bed,...strikes]:strikes)
    for(const [,time,x,side] of strikes){
-     const start=44+4*Math.round(44100*time)
-     let left=0,right=0
-     for(let n=start;n<start+4*5512;n+=4){
-       left+=mix.readInt16LE(n)**2
-       right+=mix.readInt16LE(n+2)**2
-     }
-     const diff=10*Math.log10(right/left)
+     const diff=balance(mix,time)
      if(side===0){
        if(!track&&Math.abs(diff)>.1)failures.push([track,x,side,diff])
      }else if(diff*Math.sign(side)<(track ? .4 : 1))failures.push([track,x,side,diff])
