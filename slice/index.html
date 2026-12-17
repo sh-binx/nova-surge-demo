@@ -5165,6 +5165,42 @@ function warpSignals(f){
  flightLabel(q.x,q.y+r+18,T('Warp')+'  '+Math.max(.1,f.teleT).toFixed(1),'#ffbbff')
  flightLabel(p.x,p.y-VH*.15,T(locked?'Hold here':'Intercept'),green,12)
 }
+const gateLanes=11,gatePitch=2*FW/gateLanes
+function gateSignal(gap,z,preview){
+ // 최종 단계의 다음 예고가 먼저 도착하면 앞줄이 지나갈 때까지 발사구만 표시한다.
+ const waiting=preview&&ebullets.some(b=>b.wall&&b.m.position.z<PZ+.6)
+ const end=waiting?z+3:PZ+.68
+ const c=fctx,x=-FW+(gap+1)*gatePitch
+ // 두 빈 칸의 폭만 안내한다. 교차탄은 이 통로를 통과할 수 있어 탄이 들어오면 표식을 바꾼다.
+ const blocked=ebullets.some(b=>!b.wall&&b.m.position.z>=z-.6&&b.m.position.z<end&&Math.abs(b.m.position.x-x)<gatePitch+.6)
+ const ink=blocked?'#ffc55a':'#65fff4'
+ if(!waiting)corridor(x-gatePitch,x+gatePitch,z,end,'#53ffff',preview?.10:.045)
+ c.save();c.lineJoin='round';c.lineCap='round'
+ for(const side of [-1,1]){
+  const p=toScr(x+side*gatePitch,0,z),q=toScr(x+side*gatePitch,0,end)
+  const w=clamp(VH*.019,5,10)
+  c.beginPath()
+  c.moveTo(p.x-side*w,p.y);c.lineTo(p.x,p.y);c.lineTo(p.x,p.y+w)
+  c.moveTo(q.x-side*w,q.y);c.lineTo(q.x,q.y);c.lineTo(q.x,q.y-w)
+  c.strokeStyle='#02122d';c.lineWidth=5;c.stroke()
+  c.strokeStyle=ink;c.lineWidth=2.5;c.stroke()
+ }
+ if(blocked){
+  const p=toScr(x,0,end)
+  c.font='bold 15px system-ui';c.textAlign='center';c.lineWidth=4;c.strokeStyle='#02122d'
+  c.strokeText('!',p.x,p.y+4);c.fillStyle=ink;c.fillText('!',p.x,p.y+4)
+ }
+ c.restore()
+}
+function gateWalls(){
+ // 발사 후에는 보스 위치 대신 남아 있는 실제 탄을 따른다. 폭탄·화면 이탈로 지워지면 표식도 즉시 끝난다.
+ let last=null
+ for(const b of ebullets){
+  if(!b.wall||b.wall===last||b.m.position.z>=PZ+.6)continue
+  last=b.wall
+  gateSignal(last.gap,b.m.position.z,false)
+ }
+}
 function bossSignals(f){
  const c=fctx,pos=f.m.position
  const p=toScr(pos.x,0,pos.z)
@@ -5227,8 +5263,7 @@ function bossSignals(f){
   if(f.destination)warpSignals(f)
   else if(f.exposed>0)flightLabel(p.x,p.y+VH*.095,T('Core')+' ×'+coreDamage(f,1)+'  '+Math.max(.1,f.exposed).toFixed(1),'#79ffd9')
  }else if(f.type==='gatekeeper'&&f.gap!=null){
-  const a=-FW+f.gap*FW*2/11
-  corridor(a,a+4*FW/11,pos.z+1.4,PZ,'#53ffff',.10)
+  gateSignal(f.gap,pos.z+1.4,true)
  }else if(f.phase!=='enter'){
   const remain={hive:f.hatchT,minelayer:f.detT,twin:f.cool,aegis:2.3-f.rad}[f.type]
   if(remain>=0&&remain<.8){
@@ -5245,6 +5280,7 @@ function battleFX(){
   if(x!=null)dangerLane(x-cargoRadius,x+cargoRadius,-13,'#ff765d',false)
   flightLabel(VW/2,VH*.42,T(x==null?'Cargo':'Dodge')+'  '+(3-rounds)+'/2   '+left.toFixed(1),x==null?'#ffc766':'#ff9a72')
  }
+ gateWalls()
  if(S.elite){const f=foes.find(o=>o.boss);if(f)bossSignals(f)}
  const c=fctx
  if(S.blinkUntil>performance.now()){
@@ -6535,11 +6571,11 @@ function frame(now){if(!window.__manual)requestAnimationFrame(frame)
         ebullets.push({m:b,vx,vz:6.6,grazed:false})}}}
      if(f.wallT<1&&f.gap==null){f.gap=1+Math.floor(Math.random()*9);AU.warn()}
      if(f.wallT<=0){f.wallT=hpr<.33?4.6:6.2 // 탄벽 — 틈 하나 남긴 수평 라인(게이트 문법)
-      const lanes=11,gap=f.gap;f.gap=null
+      const lanes=gateLanes,gap=f.gap,wall={gap};f.gap=null
       for(let k=0;k<lanes;k++){if(k===gap||k===gap+1)continue
        if(ebullets.length>=62)break
        const b=ebPool.get();b.position.set(-FW+(k+.5)*(FW*2/lanes),0,m.position.z+1.4)
-       ebullets.push({m:b,vx:0,vz:4.6,grazed:false})}}
+       ebullets.push({m:b,vx:0,vz:4.6,grazed:false,wall})}}
      if(f.sumT<=0){f.sumT=12 // 소환 웨이브
       if(foes.length<40)for(let k=0;k<3;k++)spawnFoe('chaff',rnd(-FW*.8,FW*.8))}
      if(f.teleT<=0){f.teleT=9 // 게이트 텔레포트
@@ -7073,8 +7109,9 @@ if(DEV)window.__test={ // 하네스 전용 검증 레버 (DEV 게이트 — 공�
    for(let i=0;i<n;i++){v.setInt16(44+i*4,Math.max(-1,Math.min(1,L[i]))*32767,true);v.setInt16(46+i*4,Math.max(-1,Math.min(1,R[i]))*32767,true)}
    const u=new Uint8Array(b);let bin='';for(let i=0;i<u.length;i+=32768)bin+=String.fromCharCode.apply(null,u.subarray(i,i+32768));window.__wav=btoa(bin)}
   return {peakDb:db(pk),rmsDb:db(Math.sqrt(sq/n)),maxWinDb:db(mx),clip,len:Math.round(last/sr*100)/100,wavLen:spec.wav?window.__wav.length:0}}, cardIcons:()=>[...UPG,...EPICU].map(u=>u.ic), evoHint:(id,step)=>evoHint(ingredient(id),step),evoCheck:()=>checkEvo(), setPhoenix:()=>{S.phoenix=1}, setHp:n=>{S.hp=n}, uniq:k=>{const u=EPICU.find(x=>x.uniq===k);u&&u.ap()}, hurtNow:d=>{S.invUntil=0;hurt(d||10)}, // 3차-B 검증
+ gateWall:()=>ebullets.filter(b=>b.wall&&b.m.position.z<PZ+.6).map(b=>({gap:b.wall.gap,x:b.m.position.x,z:b.m.position.z})),
  boss:()=>{const f=foes.find(x=>x.boss);return f?{
-  gap:f.destination?.gap,paths:f.destination?.rays.map(r=>r.end),exposed:f.exposed,spiral:f.spiralT,
+  gap:f.type==='gatekeeper'?f.gap:f.destination?.gap,paths:f.destination?.rays.map(r=>r.end),exposed:f.exposed,spiral:f.spiralT,
   type:f.type,hp:f.hp,max:f.max,p2:f.p2||0,phase:f.phase,x:Math.round(f.m.position.x*10)/10,z:Math.round(f.m.position.z*10)/10}:null}, bossHp:r=>{const f=foes.find(x=>x.boss);if(f)f.hp=Math.round(f.max*r)}, spawnBoss:t=>{for(const f of [...foes])if(f.boss)releaseFoe(f);return !!spawnFoe(t,0,TOPZ)}, // 3차-C 검증
  foeTypes:()=>foes.map(f=>f.type),
  diffK:()=>({eb:S.diffEb,ed:S.diffDmg}),
