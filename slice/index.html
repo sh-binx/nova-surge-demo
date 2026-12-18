@@ -5277,9 +5277,19 @@ function hitSparks(f,now){
 const NUM=[],SPARK=[];const FLASH={r:0,c:0,w:0};let BANNER=null
 const _v=new THREE.Vector3()
 function toScr(x,y,z){_v.set(x,y,z).project(cam);return{x:(_v.x+1)/2*VW,y:(-_v.y+1)/2*VH}}
-function num(wx,wz,txt,col,size){if(NUM.length>36)return;const p=toScr(wx,0,wz);txt=T(txt)
- let y=p.y-8;for(const n of NUM)if(n.life>.5&&Math.abs(n.x-p.x)<30&&Math.abs(n.y-y)<12)y-=13 // 가까운 숫자와 겹치지 않게 위로 쌓는다
- NUM.push({x:p.x+rnd(-8,8),y,txt,col,size:size||13,life:1})}
+function num(wx,wz,txt,col,size,personal=false){
+ if(NUM.length>36&&!personal)return
+ const p=toScr(wx,0,wz)
+ const offset=rnd(-8,8)
+ let x=p.x+offset,y=p.y-8
+ if(personal){
+  x=p.x+(p.x>VW/2?-1:1)*(impactRadius()+40)
+  y=p.y+6
+ }else{
+  for(const n of NUM)if(n.life>.5&&Math.abs(n.x-p.x)<30&&Math.abs(n.y-y)<12)y-=13
+ }
+ NUM.push({x,y,txt:T(txt),col,size:size||13,life:1,personal})
+}
 function spark(wx,wz){const p=toScr(wx,0,wz);for(let i=0;i<5;i++){if(SPARK.length>40)break
  const a=rnd(0,6.28),s=rnd(40,130);SPARK.push({x:p.x,y:p.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.5})}}
 function banner(txt,col,sub,minor){BANNER={txt:T(txt),col:col||'#b4ff39',sub:T(sub||''),t:0,minor:minor===true,mid:minor===2}; // minor=획득·무기 전환 같은 작은 알림(전장을 덜 가리는 알약)
@@ -5518,9 +5528,11 @@ function bossSignals(f){
   c.beginPath();c.moveTo(lens.x,lens.y);c.quadraticCurveTo((lens.x+from.x)/2,lens.y-VH*.09,from.x,from.y);c.stroke()
   c.fillStyle='#ffdfaf';c.beginPath();c.arc(from.x,from.y,charging?4:7,0,Math.PI*2);c.fill()
   const w=clamp(VH*.012,5,10),y=border.y-VH*.095
+  const hitX=S.impactUntil>S.t?toScr(player.position.x,0,PZ).x:Infinity
   for(let i=1;i<6;i++){
    const q=(i+(reduceFX.matches?0:(f.pt*2)%1))/7
    const x=source.x+(border.x-source.x)*q
+   if(Math.abs(x-hitX)<impactRadius()+w)continue
    c.beginPath();c.moveTo(x+dir*w,y-w);c.lineTo(x,y);c.lineTo(x+dir*w,y+w)
    c.strokeStyle='#210b17';c.lineWidth=6;c.stroke();c.strokeStyle=color;c.lineWidth=3;c.stroke()
   }
@@ -5539,17 +5551,23 @@ function bossSignals(f){
    const target=toScr(f.dx,0,PZ),y=target.y-flightLabelLift(VH*.14)
    dangerLane(f.dx-f.r,f.dx+f.r,-13,'#ff6877',false)
    const width=toScr(f.dx+f.r,0,PZ).x-target.x
-   c.save();c.translate(target.x,y)
+   // 가장자리에서는 무기·서지창 안쪽으로 경고와 피할 수 있는 방향만 함께 옮긴다.
+   // 붉은 피격 범위는 끝까지 실제 돌진 위치를 따라간다.
+   const both=Math.abs(f.dx)+f.r+1<=FW
+   const arrow=Math.max(52,width+12)
+   const inset=VW>VH?Math.min(VW*.5,(VH<=540?144:215)+(both?arrow+16:46)):0
+   const center=clamp(target.x,inset,VW-inset)
+   c.save();c.translate(center,y)
    for(const side of [-1,1]){
     if(Math.abs(f.dx+side*(f.r+1))>FW)continue
-    const x=side*(width+12)
+    const x=side*arrow
     c.beginPath();c.moveTo(x,-9);c.lineTo(x+side*10,0);c.lineTo(x,9)
     c.strokeStyle='#180421';c.lineWidth=7;c.stroke()
     c.strokeStyle='#fff6bc';c.lineWidth=3;c.stroke()
    }
    c.restore()
    const t=f.phase==='tele'?'  '+signalSeconds(.95-f.pt):''
-   flightLabel(target.x,y,T('Dive')+t,'#ff9b91')
+   flightLabel(center,y,T('Dive')+t,'#ff9b91')
   }else if(f.phase==='back'){
    flightLabel(p.x,Math.max(105,p.y-VH*.115),T('Core')+' ×'+coreDamage(f,1)+'  '+signalSeconds(1.8-f.pt),'#79ffd9')
   }else if(f.phase==='hover'){
@@ -5752,10 +5770,14 @@ function battleFX(){
 function drawFX(rdt){fctx.clearRect(0,0,VW,VH)
  flightLabels.length=0
  battleFX()
- for(let i=NUM.length-1;i>=0;i--){const n=NUM[i];n.y-=52*rdt;n.life-=rdt*1.5
+ for(let i=NUM.length-1;i>=0;i--){const n=NUM[i];if(!n.personal)n.y-=52*rdt;n.life-=rdt*1.5
   if(n.life<=0||(n.y<68&&Math.abs(n.x-VW/2)<120)){NUM.splice(i,1);continue} // 콤보 표시 영역에는 숫자를 두지 않는다
-  fctx.globalAlpha=Math.min(1,n.life*1.6);fctx.font='800 '+n.size+'px ui-monospace,Menlo,monospace'
-  fctx.textAlign='center';fctx.fillStyle=n.col;fctx.fillText(n.txt,n.x,n.y)}
+  fctx.globalAlpha=Math.min(1,n.life*1.6);fctx.font='800 '+n.size+'px ui-monospace,Menlo,monospace';fctx.textAlign='center';fctx.fillStyle=n.col
+  if(n.personal){
+   // 내 기체의 방어·피해는 날개 옆에 고정해 위쪽 회피 화살표와 카운트다운을 침범하지 않는다.
+   fctx.save();fctx.lineJoin='round';fctx.lineWidth=4;fctx.strokeStyle='#090d24'
+   fctx.strokeText(n.txt,n.x,n.y);fctx.fillText(n.txt,n.x,n.y);fctx.restore()
+  }else fctx.fillText(n.txt,n.x,n.y)}
  for(let i=SPARK.length-1;i>=0;i--){const s=SPARK[i];s.x+=s.vx*rdt;s.y+=s.vy*rdt;s.life-=rdt*2
   if(s.life<=0){SPARK.splice(i,1);continue}
   if(s.impact){
@@ -6799,12 +6821,12 @@ function hurt(dmg,iframes,side=0,cause='shot',enemy){const now=performance.now()
  if(now<S.invUntil||ST!=='play')return
  if(S.barrier>0){S.barrier--;S.barT=0;S.invUntil=now+700 // 방어막: 피격 1회 무효
   ring(player.position.x,player.position.z,0xb9a8ff,3,.35);pop(player.position.x,player.position.z,0xb9a8ff,5,.3)
-  num(player.position.x,player.position.z-1.2,'BLOCK','#cdbfff',14);AU.block();buzz(25,true);return}
+  num(player.position.x,PZ,'BLOCK','#cdbfff',14,true);AU.block();buzz(25,true);return}
  S.invUntil=now+(iframes||950);S.blinkUntil=S.invUntil // 깜박임은 피격 무적 표시 전용
  if(S.bounty){S.bounty=null;banner('Cargo lost','#ff725f','',true)}
  S.hp-=dmg;S.combo=0;S.chainLeft=0;S.chainUntil=0;S.impactUntil=S.t+.34;S.impactAngle=Math.asin(clamp(side/.6,-1,1));if(DEV)MET.hurts.push({t:S.t,d:dmg,w:S.wave,cause,enemy});hpPulse();S.lastDmg=cause
  FLASH.r=1;S.shake=Math.min(S.shake+9,12);freezeThrough(now+75)
- num(player.position.x+(player.position.x>0?-1:1)*2.85,PZ-.4,'−'+dmg,'#ff917b',18)
+ num(player.position.x,PZ,'−'+dmg,'#ff917b',18,true)
  pop(player.position.x,player.position.z,0xff5d6c,4.2,.3);ring(player.position.x,player.position.z,0xff8b98,2.6,.3)
  AU.hurt(player.position.x,side);buzz(55,true)
  if(S.hp<=0)die()}
