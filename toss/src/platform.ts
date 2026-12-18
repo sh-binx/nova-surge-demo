@@ -52,21 +52,34 @@ class AdSlot {
     if (this.state !== 'idle' || !this.supported()) return
     if (this.retryTimer) { clearTimeout(this.retryTimer); this.retryTimer = null }
     this.state = 'loading'
+    // 구독을 해제해도 도착하는 응답이 다음 요청의 상태를 바꾸지 않게 한다.
+    let settled = false
+    const deadline = setTimeout(() => fail(new Error('광고 준비 시간 초과')), 15_000)
+    const fail = (err: unknown) => {
+      if (settled) return
+      settled = true
+      clearTimeout(deadline)
+      console.warn('[toss] 광고 로드 실패', err)
+      this.state = 'idle'
+      this.release()
+      this.retry()
+    }
     try {
       const u = this.sdk.loadFullScreenAd({
         options: { adGroupId: this.adGroupId },
-        onEvent: e => { if (e.type === 'loaded' && this.state === 'loading') { this.state = 'loaded'; this.retries = 0 } },
-        onError: err => {
-          console.warn('[toss] 광고 로드 실패', this.adGroupId, err)
-          this.release(); this.state = 'idle'; this.retry()
+        onEvent: e => {
+          if (settled || e.type !== 'loaded') return
+          settled = true
+          clearTimeout(deadline)
+          this.state = 'loaded'
+          this.retries = 0
         },
+        onError: fail,
       })
+      // SDK가 구독 해제 함수를 반환하기 전에 동기 오류를 보낼 수도 있다.
       if ((this.state as AdSlot['state']) === 'idle') { try { u?.() } catch { /* no-op */ } }
       else this.unsub = typeof u === 'function' ? u : null
-    } catch (e) {
-      console.warn('[toss] 광고 로드 호출 실패', e)
-      this.state = 'idle'; this.retry()
-    }
+    } catch (e) { fail(e) }
   }
   consumeAndReload(): void { this.release(); this.state = 'idle'; this.load() }
   private release() { const u = this.unsub; this.unsub = null; try { u?.() } catch { /* no-op */ } }
@@ -346,12 +359,12 @@ export class TossPlatform {
     try { return !!this.sdk.loadFullScreenAd.isSupported() && !!this.sdk.showFullScreenAd.isSupported() } catch { return false }
   }
 
-  private showAd(slot: AdSlot, done: (rewarded: boolean) => void): void {
-    let finished = false, rewarded = false
+  private showAd(slot: AdSlot, done: (rewarded: boolean, skipped: boolean) => void): void {
+    let finished = false, rewarded = false, displayed = false
     let unsub: (() => void) | null = null
     let watchdog: ReturnType<typeof setTimeout> | null = null
     const arm = (ms: number) => { if (watchdog) clearTimeout(watchdog); watchdog = setTimeout(finish, ms) }
-    const finish = () => {
+    const finish = (dismissed = false) => {
       if (finished) return
       finished = true
       if (watchdog) clearTimeout(watchdog)
@@ -359,7 +372,7 @@ export class TossPlatform {
       this.adShowing = false
       this.release('ad')
       slot.consumeAndReload()
-      done(rewarded)
+      done(rewarded, dismissed && displayed && !rewarded)
     }
     this.adShowing = true
     if (this.game && this.game.state() === 'play') this.game.pause()
@@ -369,10 +382,14 @@ export class TossPlatform {
       const u = this.sdk.showFullScreenAd({
         options: { adGroupId: slot.adGroupId },
         onEvent: e => {
+          if (finished) return
           switch (e.type) {
-            case 'requested': case 'show': case 'impression': arm(180_000); break
+            case 'show': case 'impression':
+              if (!displayed) { displayed = true; arm(180_000) }
+              break
             case 'userEarnedReward': rewarded = true; break // 보상은 이 이벤트로만
-            case 'dismissed': case 'failedToShow': finish(); break
+            case 'dismissed': finish(true); break
+            case 'failedToShow': finish(); break
             default: break
           }
         },
@@ -399,9 +416,12 @@ export class TossPlatform {
       showToast(this.adsSupported() ? '광고를 준비하고 있어요. 잠시 후 다시 눌러 주세요' : '이 환경에서는 광고를 볼 수 없어요')
       slot.load(); onNope(); return
     }
-    this.showAd(slot, ok => {
+    this.showAd(slot, (ok, skipped) => {
       if (ok) { try { onReward() } catch (e) { console.warn('[toss] 보상 지급 예외', e) } }
-      else { showToast('광고를 끝까지 보면 보상을 받을 수 있어요'); onNope() }
+      else {
+        showToast(skipped ? '광고를 끝까지 보면 보상을 받을 수 있어요' : '광고를 재생하지 못했어요. 잠시 후 다시 시도해 주세요')
+        onNope()
+      }
     })
   }
 

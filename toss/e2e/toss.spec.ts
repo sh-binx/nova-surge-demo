@@ -163,7 +163,8 @@ test('보상형 — 끝까지 안 보면(skip) · 표시 실패(fail) 보상 없
   for (const mode of ['skip', 'fail']) {
     await page.evaluate(m => { (window as any).__mock.adMode = m }, mode)
     await page.click('#reviveAd')
-    await expect(page.locator('#aitToast')).toHaveText('광고를 끝까지 보면 보상을 받을 수 있어요')
+    await expect(page.locator('#aitToast')).toHaveText(mode === 'skip'
+      ? '광고를 끝까지 보면 보상을 받을 수 있어요' : '광고를 재생하지 못했어요. 잠시 후 다시 시도해 주세요')
     await page.waitForTimeout(600)
     expect((await st(page)).ST).toBe('over') // 부활 안 됨
     await expect(page.locator('#reviveAd')).toBeVisible()
