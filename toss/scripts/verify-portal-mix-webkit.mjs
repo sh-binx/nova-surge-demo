@@ -81,6 +81,16 @@ try{
   assert.ok(level>.001,level)
   await start()
   assert.deepEqual(await choice(),['false','true'])
+  // 이미 폭탄 감쇠가 걸린 도중 효과음을 끄면 다음 광고나 재개로 감쇠를 넘기지 않는다.
+  if(width===844){
+   await page.tap('#holdMusic')
+   await page.evaluate(()=>__test.audio.duck(.2,5))
+   await page.waitForFunction(()=>__test.audio.duckG.gain.value<.25)
+   await page.tap('#holdEffects')
+   await page.waitForFunction(()=>__test.audio.duckG.gain.value>.99&&__test.audio._ducks.length===0,null,{timeout:1500})
+   await page.tap('#holdEffects')
+   await page.tap('#holdMusic')
+  }
   await page.evaluate(()=>settings({muteAudio:true}))
   await page.tap('#holdMusic')
   await page.tap('#holdEffects')

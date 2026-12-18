@@ -4065,9 +4065,14 @@ const SVG={
 }
 
 /* ============ AUDIO ============ */
-const AU={ac:null,_adMute:false,_platformMute:false,musOff:false,sfxOff:false, // musOff·sfxOff=플레이어가 음악·효과음을 따로 끈 상태
+const AU={ac:null,_adMute:false,_platformMute:false,musOff:false,_sfxOff:false, // musOff·sfxOff=플레이어가 음악·효과음을 따로 끈 상태
   // muted=광고 중 음소거 · sysMuted=CG 플랫폼 뮤트 버튼(설정이 항상 우선)
  // 광고가 프레임을 멈춰도 이미 재생 중인 음악과 효과음은 오디오 시계로 끈다.
+ get sfxOff(){return this._sfxOff},
+ set sfxOff(v){
+  if(v&&!this._sfxOff&&this.duckG)this._releaseMusic()
+  this._sfxOff=!!v
+ },
  get muted(){return this._adMute},set muted(v){this._adMute=!!v;this._muteNow()},
  get sysMuted(){return this._platformMute},set sysMuted(v){this._platformMute=!!v;this._muteNow()},
  _muteNow(){
@@ -4138,8 +4143,13 @@ const AU={ac:null,_adMute:false,_platformMute:false,musOff:false,sfxOff:false, /
   src.connect(g);g.connect(dst||this._out(pan));s.loop=true;s.start(t0,this._random()*1.4);s.stop(t0+d+.06)}catch(e){}},
  _r(a){return 1+(this._random()*2-1)*a},
  // 겹친 경고마다 끝나는 시점이 다르다. 더 강하고 오래가는 신호에 가려진 예약은 버린다.
+ _releaseMusic(){
+  this._ducks=[]
+  const p=this.duckG.gain,t=this.ac.currentTime
+  p.cancelScheduledValues(t);p.setTargetAtTime(1,t,.03)
+ },
  duck(a,d){
-  if(!this._on())return
+  if(this.sfxOff||!this._on())return
   const p=this.duckG.gain,t=this.ac.currentTime,end=t+d
   const active=this._ducks.filter(c=>c.end>t)
   if(active.some(c=>c.level<=a&&c.end>=end))return
@@ -4165,9 +4175,7 @@ const AU={ac:null,_adMute:false,_platformMute:false,musOff:false,sfxOff:false, /
   if(!this.ac)return
   if(!this._sb)this._ls()
   this.sfx.disconnect()
-  this._ducks=[]
-  const p=this.duckG.gain,t=this.ac.currentTime
-  p.cancelScheduledValues(t);p.setTargetAtTime(1,t,.03)
+  this._releaseMusic()
   this._newSfx()
   this._t={};this._passing=-1
  },

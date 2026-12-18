@@ -40,6 +40,29 @@ try{
    assert.equal(out.stats.clip,0)
    return Buffer.from(out.wav,'base64')
  }
+ // 실제 설정 버튼으로 효과음만 껐을 때 무음 이벤트가 음악을 눌러서는 안 된다.
+ const effects=()=>page.evaluate(()=>document.querySelector('#holdEffects').click())
+ const cues=[['bomb',.12],['evolve',.43],['bossDown',.65]]
+ await effects()
+ for(const k of ['play','boss']){
+   const music={secs:2,bgm:{k}}
+   const plain=await render(music),muted=await render({...music,sfx:cues})
+   assert(plain.subarray(44).some(v=>v!==0),'음악 출력 없음')
+   let changed=0,minimum=0
+   for(let i=44;i+8820<=plain.length;i+=8820){
+     let a=0,b=0
+     for(let j=i;j<i+8820;j+=2){
+       const x=plain.readInt16LE(j),y=muted.readInt16LE(j)
+       if(x!==y)changed++
+       a+=x*x
+       b+=y*y
+     }
+     if(a)minimum=Math.min(minimum,10*Math.log10(b/a))
+   }
+   console.log(k,'효과음 해제 시 변경 표본',changed,'최대 감쇠 dB',minimum.toFixed(2))
+   assert.equal(changed,0,k+' 무음 효과음에 의한 배경음 변동')
+ }
+ await effects()
  for(const reward of ['evolve','lvl','surge','bomb']){
    const spec={secs:1,sfx:[[reward,.12]]}
    const ref=await render(spec),fresh=await render({...spec,freshRun:true})
