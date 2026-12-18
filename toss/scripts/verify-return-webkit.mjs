@@ -17,7 +17,12 @@ if(DEV)window.crossing=(mode)=>{
  S.surgeUntil=S.invUntil=S.blinkUntil=S.freezeUntil=S.barrier=0
  ebShot(0,PZ-.85,0,10)
  ebShot(0,PZ-5.85,0,10)
- if(mode==='pause')pauseGame()
+ if(mode==='chain'||mode==='long'){
+  if(mode==='long')S.invUntil=S.blinkUntil=window.time+2000
+  S.plvs.pulse=6;ULV.rapid=3
+  queueOffer('LEVEL UP');queueOffer('SUPPLY DROP');maybeOffer()
+  window.chain=()=>[ST,S.pendingOffers,S.rerolls,!!E.vulcan,S.freezeUntil-window.time,S.invUntil-window.time]
+ }else if(mode==='pause')pauseGame()
  else if(mode==='level')gainXP(S.xpNext)
  else grabCrate()
  tick(window.time+=3300)
@@ -81,6 +86,24 @@ try{
    const expected=paused?hp-12:turn?hp:hp-6
    if(data.first[0]!=='play'||result[1]!==hp-(paused?6:0)||end[1]!==expected||
     data.left<left||data.right<right||data.pause<left||(!paused&&(initial[4]!==400||initial[5]!==400||result[4]!==100)))failures.push(record)
+  }
+  // 연속 선택 첫 장에서 진화하고 두 번째를 다시 뽑아도 정지와 보호 시간을 더하지 않는다.
+  for(const mode of ['chain','long']){
+   await page.goto(base+'?dev')
+   await page.waitForFunction(()=>!!window.tick&&!!window.crossing)
+   await page.evaluate(mode=>crossing(mode),mode)
+   const pick=()=>page.locator('#modal .card').first().tap()
+   await pick()
+   const first=await page.evaluate(()=>chain())
+   assert.deepEqual(first.slice(0,5),['levelup',0,2,true,200])
+   assert.ok(mode==='long'?first[5]===2000:first[5]<=0, '첫 장의 보호 시간')
+   await page.evaluate(()=>tick(window.time+=2100))
+   await page.locator('#rerollBtn').tap()
+   await page.evaluate(()=>tick(window.time+=1600))
+   await pick()
+   const end=await page.evaluate(()=>chain())
+   assert.deepEqual(end,['play',0,1,true,200,mode==='long'?2000:600])
+   console.log('연속 선택',width,mode,first,end)
   }
   await page.close()
  }
