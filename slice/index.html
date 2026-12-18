@@ -5849,7 +5849,7 @@ for(const [id,key,channel] of [['holdMusic','ns2_mus','musOff'],['holdEffects','
   button.setAttribute('aria-pressed',String(on))
   button.querySelector('b').textContent=on?'ON':'OFF'
  }
- flightMix.set(key,set)
+ flightMix.set(key,{set,read:()=>AU[channel]?'0':'1'})
  set(savedValue(key)!=='0')
  button.addEventListener('click',()=>{
   const on=AU[channel]
@@ -5903,7 +5903,12 @@ requestPortalAd=(ticket,kind,accept,cancel)=>{
     if(CG.game&&CG.game.addSettingsChangeListener)CG.game.addSettingsChangeListener(s=>{AU.sysMuted=!!(s&&s.muteAudio)})}catch(e){}
    try{ // CG data → 로컬 복원(iframe localStorage 유실 대비, 로컬이 비어있을 때만 — v1 QA 전례)
     const backup=k=>{try{return changedKeys.has(k)?null:CG.data?.getItem(k)}catch{return null}}
-    for(const [key,set] of flightMix){
+    for(const [key,{set,read}] of flightMix){
+     // 저장소가 막힌 프레임에서도 SDK가 준비되는 동안 직접 바꾼 값은 남긴다.
+     if(changedKeys.has(key)){
+      try{CG.data?.setItem(key,read())}catch{}
+      continue
+     }
      const value=savedValue(key)==null?backup(key):null
      if(value==='0'||value==='1'){writeLocal(key,value);set(value==='1')}
     }

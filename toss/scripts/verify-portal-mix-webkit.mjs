@@ -15,7 +15,14 @@ try{
   await page.route('**/*',r=>{
    const url=new URL(r.request().url())
    if(url.hostname==='sdk.crazygames.com')return r.fulfill({contentType:'text/javascript',body:
-    'window.CrazyGames={SDK:{init:async()=>{},environment:"local",game:{addSettingsChangeListener:fn=>window.settings=fn},data:{getItem:k=>k==="ns2_sfx"?"0":null}}}'})
+    `window.CrazyGames={SDK:{
+      init:async()=>{if(location.search.includes('late'))await new Promise(r=>window.readySDK=r)},
+      environment:"local",game:{addSettingsChangeListener:fn=>window.settings=fn},
+      data:{
+       getItem:k=>sessionStorage.getItem('portal:'+k)??(k==="ns2_sfx"?"0":null),
+       setItem:(k,v)=>sessionStorage.setItem('portal:'+k,v)
+      }
+    }}`})
    if(!url.href.startsWith(base))return r.abort()
    const name=url.pathname.slice('/slice/'.length)||'index.html'
    if(!/^[\w-]+\.\w+$/.test(name))return r.abort()
@@ -24,6 +31,9 @@ try{
    return r.fulfill({path:fileURLToPath(new URL(name,root))})
   })
   await page.addInitScript(()=>{
+   if(location.search.includes('denied'))Object.defineProperty(window,'localStorage',{
+    get(){throw new DOMException('저장소 접근 차단','SecurityError')}
+   })
    const connect=AudioNode.prototype.connect
    AudioNode.prototype.connect=function(dst,...args){
     if(!(dst instanceof AudioDestinationNode))return connect.call(this,dst,...args)
@@ -78,6 +88,21 @@ try{
   await page.evaluate(()=>settings({muteAudio:false}))
   await page.waitForFunction(()=>__test.audio.master.gain.value>.1&&__test.audio.mus.gain.value>.1)
   assert.deepEqual(await choice(),['true','false'])
+  if(width===844){
+   // 로컬 저장이 막힌 iframe에서 SDK 준비 전에 바꾼 음악 설정만 동기화한다.
+   await page.goto(base+'?dev&denied&late')
+   await page.waitForFunction(()=>!!window.readySDK)
+   await page.tap('#playBtn')
+   await page.tap('#pauseBtn')
+   assert.deepEqual(await choice(),['true','true'])
+   await page.tap('#holdMusic')
+   await page.evaluate(()=>readySDK())
+   await page.waitForFunction(()=>!!window.settings)
+   assert.deepEqual(await choice(),['false','false'])
+   await page.goto(base+'?dev&denied')
+   await page.waitForFunction(()=>!!window.settings)
+   assert.deepEqual(await choice(),['false','false'],'로컬 저장 차단 뒤 포털에서 두 설정 복원')
+  }
   assert.deepEqual(errors,[])
   console.log(width,height,'경고 채널 최대',level)
   await page.close()
