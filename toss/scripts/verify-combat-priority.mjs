@@ -46,6 +46,49 @@ try{
    assert(ref.subarray(44).some(v=>v!==0))
    assert(ref.equals(fresh),reward+' 새 판에서 소리 변경')
  }
+ // 44.1kHz 출력에 500Hz 4차 고역 통과 후 A 가중. 각 행은 b0,b1,b2,a1,a2다.
+ // scipy.signal.butter(4,500,'high',fs=44100), A 가중의 쌍선형 변환을 2차 절로 나눴다.
+ const filters=[
+  [.911102468414,-1.822204936827,.911102468414,-1.871836089605,.876595790216],
+  [1,-2,1,-1.942029293992,.946967481725],
+  [.255743541035,.511487082070,.255743541035,-.140553790022,.004938841972],
+  [1,-2.000236982717,1.000237010802,-1.884889716296,.886410708224],
+  [1,-1.999763017283,.999763045359,-1.994138596266,.994147185279]
+ ]
+ function filter(samples){
+  for(const [a,b,c,d,e] of filters){
+   let x=0,y=0
+   for(let i=0;i<samples.length;i++){
+    const input=samples[i],out=a*input+x
+    x=b*input-d*out+y
+    y=c*input-e*out
+    samples[i]=out
+   }
+  }
+  return samples
+ }
+ function mono(wav){
+  assert.equal(wav.readUInt32LE(24),44100)
+  assert.equal(wav.readUInt16LE(22),2)
+  assert.equal(wav.readUInt16LE(34),16)
+  const samples=new Float64Array((wav.length-44)/4)
+  for(let i=0;i<samples.length;i++)samples[i]=(wav.readInt16LE(44+i*4)+wav.readInt16LE(46+i*4))/65536
+  return filter(samples)
+ }
+ // 단독 경고의 실제 파형과 혼합 후 파형의 정규화 내적이다. 청취자의 정답률로 해석하지 않는다.
+ function similarity(a,b,time){
+  const start=Math.round(time*44100)
+  let dot=0,aa=0,bb=0
+  for(let i=start;i<start+5512;i++){dot+=a[i]*b[i];aa+=a[i]**2;bb+=b[i]**2}
+  return aa*bb>0?dot/Math.sqrt(aa*bb):0
+ }
+ const testTone=hz=>filter(Float64Array.from({length:44100},(_,i)=>Math.sin(i*hz*2*Math.PI/44100)))
+ const low=testTone(100),high=testTone(1200)
+ const energy=x=>x.reduce((n,s)=>n+s*s,0)
+ assert(10*Math.log10(energy(high)/energy(low))>45)
+ assert(similarity(high,high,.2)>.99&&Math.abs(similarity(high,low,.2))<.01)
+ const isolated=new Map()
+ let weakest=1,baseline=0,windows=0
  for(const reward of ['pick','crate','evolve','surge','lvl','bomb']){
   for(const cue of ['warn','_sweep','leak','hurt']){
    const sfx=[],events=[]
@@ -56,10 +99,27 @@ try{
    }
    const spec={secs:12,bgm:{k:'boss'},sfx:sfx.sort((a,b)=>a[1]-b[1]),wav:true}
    const b=await render({...spec,freshRun:true})
+   if(!isolated.has(cue)){
+    const solo=await render({secs:12,sfx:spec.sfx.filter(e=>e[0]===cue)})
+    isolated.set(cue,mono(solo))
+   }
+   const combined=mono(b)
+   const without=mono(await render({...spec,sfx:spec.sfx.filter(e=>e[0]!==cue),freshRun:true}))
+   for(const [t] of events){
+    const score=similarity(combined,isolated.get(cue),t)
+    assert(score>.5,reward+' '+cue+' 모노 경고 파형이 약해짐 '+score)
+    const control=Math.abs(similarity(without,isolated.get(cue),t))
+    assert(control<.25,reward+' '+cue+' 경고 없는 대조군과 구별 불가 '+control)
+    baseline=Math.max(baseline,control)
+    weakest=Math.min(weakest,score)
+    windows++
+   }
    const db=events.map(([t,d])=>balance(b,t)*d)
    console.log(reward,cue,Math.min(...db).toFixed(2))
    assert(Math.min(...db)>2,reward+' '+cue+' 방향 '+db)
   }
  }
+ assert.equal(windows,240)
+ console.log('모노 경고 파형 비교',windows,'최솟값',weakest.toFixed(3),'대조군 최대',baseline.toFixed(3))
  assert.deepEqual(errors,[])
 }finally{await browser.close()}
