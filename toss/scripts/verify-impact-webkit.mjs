@@ -5,7 +5,25 @@ import { fileURLToPath } from 'node:url'
 import assert from 'node:assert/strict'
 const base='http://127.0.0.1:3030/slice/'
 const root=new URL('../../slice/',import.meta.url)
-const html=readFileSync(new URL('index.html',root),'utf8').replace('if(DEV)window.__test={',`
+const html=readFileSync(new URL('index.html',root),'utf8').replace('if(PF&&PF.haptic)', 'if(window.taps){taps.push(ms);return}if(PF&&PF.haptic)')
+.replace('if(DEV)window.__test={',`
+if(DEV)window.volley=(offsets,block)=>{
+ const hp=S.hp, count=S.grazes
+ S.barrier=block?1:0
+ S.surge=S.freezeUntil=S.invUntil=S.impactUntil=S.blinkUntil=0
+ S.fireT=1
+ window.taps=[]
+ const sounds=[]
+ const original=AU.graze
+ AU.graze=(x,side)=>sounds.push(side)
+ NUM.length=0
+ for(const x of offsets)ebShot(player.position.x+x,PZ-.5,0,30)
+ tick(window.time+=25)
+ AU.graze=original
+ const pulse=window.taps
+ delete window.taps
+ return {pulse,sounds,gain:S.surge,damage:hp-S.hp,count:S.grazes-count,labels:NUM.filter(n=>n.txt===T('GRAZE')).length}
+}
 if(DEV)window.crossfire=type=>{
  const f=spawnFoe(type,0,-13)
  f.pt=.3
@@ -97,6 +115,25 @@ try{
     checked++
    }
   }
+  await page.goto(base+'?dev')
+  await page.waitForFunction(()=>!!window.tick&&!!window.volley)
+  await page.evaluate(()=>{document.querySelector('#playBtn').click();tick(window.time+=25)})
+  for(const block of [false,true])for(const offsets of [[-.3,1],[1,-.3]]){
+   const s=await page.evaluate(a=>volley(...a),[offsets,block])
+   const label=JSON.stringify({width,block,offsets,...s})
+   console.log(label)
+   assert.equal(s.damage>0,!block,label)
+   assert.equal(s.count,1,label)
+   assert.ok(s.gain>=6,label)
+   assert.deepEqual(s.pulse,[block?25:55],label)
+   assert.equal(s.labels+s.sounds.length,0,label)
+  }
+  const clean=await page.evaluate(()=>volley([1.2,-.8],false))
+  assert.equal(clean.count,2)
+  assert.ok(clean.gain>=12)
+  assert.equal(clean.labels,1)
+  assert.deepEqual(clean.pulse,[10])
+  assert.ok(clean.sounds.length===1&&clean.sounds[0]<0)
   for(const type of ['elite','monarch']){
    await page.goto(base+'?dev')
    await page.waitForFunction(()=>!!window.tick&&!!window.crossfire)
