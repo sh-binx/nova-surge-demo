@@ -6192,9 +6192,9 @@ function endSteering(e){
 }
 cv.addEventListener('pointerup',endSteering);cv.addEventListener('pointercancel',endSteering);cv.addEventListener('lostpointercapture',endSteering)
 // 키보드 조작(데스크톱) — ←→ / A·D 좌우 이동 + Space 서지
-const keyMove={l:false,r:false}
+const keyMove={l:false,r:false,surge:false}
 function resetInput(){
- keyMove.l=false;keyMove.r=false
+ keyMove.l=false;keyMove.r=false;keyMove.surge=false
  const id=steeringPointer
  steeringPointer=null
  tx=player.position.x
@@ -6214,7 +6214,12 @@ addEventListener('keydown',e=>{const k=e.code;if(e.target.matches('input,textare
  if((k==='ArrowLeft'||k==='KeyA'||k==='ArrowRight'||k==='KeyD')&&(ST!=='play'||e.repeat))return
  if(k==='ArrowLeft'||k==='KeyA'){keyMove.l=true;e.preventDefault()}
  else if(k==='ArrowRight'||k==='KeyD'){keyMove.r=true;e.preventDefault()}
- else if(k==='Space'&&ST==='play'){fireSurge();e.preventDefault()}
+ else if(k==='Space'&&ST==='play'){
+  // 같은 비행 중 누르고 있던 키만 반복한다. 선택창·일시정지 이전의 누름은 resetInput에서 끝난다.
+  e.preventDefault()
+  if(!e.repeat)keyMove.surge=true
+  if(keyMove.surge)fireSurge()
+ }
  else if(/^Digit[1-4]$/.test(k)){if(ST==='play')setPrimary(['pulse','spread','laser','rail'][+k.slice(-1)-1]);e.preventDefault()} // 1~4 = 무기 전환
  else if(k==='Escape'&&(ST==='play'||ST==='pause')){
   e.preventDefault()
@@ -6222,6 +6227,7 @@ addEventListener('keydown',e=>{const k=e.code;if(e.target.matches('input,textare
   if(ST==='play')pauseGame();else resumeGame()
  }}) // ESC = 일시정지 토글
 addEventListener('keyup',e=>{const k=e.code
+ if(k==='Space')keyMove.surge=false
  if(k==='ArrowLeft'||k==='KeyA')keyMove.l=false
  else if(k==='ArrowRight'||k==='KeyD')keyMove.r=false})
 sbtn.addEventListener('pointerdown',e=>{e.stopPropagation();AU.unlock();fireSurge()})

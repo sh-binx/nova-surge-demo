@@ -7,6 +7,8 @@ const root=new URL('../../slice/',import.meta.url)
 const base='http://127.0.0.1:3030/slice/'
 const html=readFileSync(new URL('index.html',root),'utf8').replace('if(DEV)window.__test={',`
 if(DEV)window.interruptFlight=action=>{
+ if(action==='charge'){S.surge=100;return S.surgeFired}
+ if(action==='meter')return [S.surge,S.surgeFired]
  if(action==='advance')tick(time+=25)
  if(action==='pair'){S.nextOfferAt=Infinity;gainXP(S.xpNext);grabCrate()}
  if(action==='pause')pauseGame()
@@ -127,6 +129,8 @@ try{
    await page.mouse.move(670,200)
    await page.mouse.down()
    await page.keyboard.down('ArrowRight')
+   // 아직 충전되지 않은 상태에서 누른 키가 선택창 복귀 후 충전된 서지를 소모하면 안 된다.
+   await page.keyboard.down('Space')
    const before=await input('advance')
    const held=await input(order)
    await page.mouse.move(200,200)
@@ -136,6 +140,18 @@ try{
    const after=await input('advance')
    await page.mouse.click(190,200)
    const fresh=await input('advance')
+   const count=await input('charge')
+   await page.keyboard.down('Space')
+   const repeated=await input('meter')
+   await page.keyboard.up('Space')
+   await page.keyboard.press('Space')
+   assert.deepEqual(repeated,[100,count],order+' 복귀 뒤 자동 반복으로 서지 소모')
+   assert.deepEqual(await input('meter'),[0,count+1],order+' 새 입력으로 서지 사용')
+   await page.keyboard.down('Space')
+   await input('charge')
+   await page.keyboard.down('Space')
+   await page.keyboard.up('Space')
+   assert.deepEqual(await input('meter'),[0,count+2],order+' 같은 비행 중 길게 누르기 유지')
    steering.push({order,before,held,after,fresh})
   }else results.push(await page.evaluate(order=>contactRun(order),order))
   await page.close()
