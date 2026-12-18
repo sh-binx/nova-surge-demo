@@ -40,7 +40,6 @@
     "Gift · Free · Once": "무료 · 1회",
     "▶ Watch Ad → Salvage ×2": "▶ 광고 보고 자원 ×2",
     "Restart": "다시 시작",
-    "SECTOR CLEARED ✦ CLEAR BONUS +25,000": "섹터 클리어 ✦ 클리어 보너스 +25,000",
     "GLOBAL · TOP 100": "전체 · 상위 100",
     "YOU": "나",
     "← Back": "← 뒤로",
@@ -50,7 +49,6 @@
     "ALL 8 BOSSES DOWN · WAVE 40": "보스 8체 격파 · 웨이브 40",
     "SECTOR CLEARED": "섹터 클리어",
     "YOU BEAT THE GAUNTLET, PILOT": "모든 관문을 돌파했다, 파일럿",
-    "CLEAR BONUS +25,000": "클리어 보너스 +25,000",
     "ENDLESS PROTOCOL ENGAGED": "무한 프로토콜 가동",
     " — bosses return stronger": " — 보스가 더 강해져 돌아와요",
     "PAUSED": "일시정지",
@@ -258,6 +256,14 @@
     "SCOUT line & WEAVER": "사수 편대와 위버 — 탄을 스쳐 보세요"
   },
   "patterns": [
+    [
+      "^SECTOR CLEARED ✦ CLEAR BONUS ([+][0-9,]+)$",
+      "섹터 클리어 ✦ 클리어 보너스 $1"
+    ],
+    [
+      "^CLEAR BONUS ([+][0-9,]+)$",
+      "클리어 보너스 $1"
+    ],
     [
       "^LEVEL UP$",
       "레벨 업"

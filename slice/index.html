@@ -336,14 +336,12 @@ THE SOFTWARE.
     <div class="play" id="lbBack" style="background:#35e6ff;margin-top:18px">← Back</div>
   </div>
 
-  <div class="center off" id="victory" style="pointer-events:none;background:radial-gradient(ellipse 60% 45% at 50% 40%,rgba(176,96,255,.16),transparent 65%),rgba(2,4,12,.55)">
-    <div style="font-family:ui-monospace,Menlo,monospace;text-align:center">
-      <div style="font-size:12px;letter-spacing:4px;color:#b07bff;margin-bottom:12px">ALL 8 BOSSES DOWN · WAVE 40</div>
-      <div style="font-size:52px;font-weight:800;letter-spacing:9px;color:#ffcf4a;text-shadow:0 0 30px rgba(255,207,74,.75),0 0 80px rgba(255,207,74,.35)">SECTOR CLEARED</div>
-      <div style="margin-top:10px;font-size:14px;letter-spacing:2.5px;color:#eaf3ff">YOU BEAT THE GAUNTLET, PILOT</div>
-      <div style="margin-top:18px;display:inline-block;border:1px solid rgba(255,207,74,.45);border-radius:10px;padding:8px 20px;font-size:18px;font-weight:800;color:#ffcf4a;background:rgba(255,207,74,.07)">CLEAR BONUS +25,000</div>
-      <div style="margin-top:20px;font-size:12px;letter-spacing:2px;color:#35e6ff">▸ <b style="color:#fff">ENDLESS PROTOCOL ENGAGED</b> — bosses return stronger</div>
-    </div>
+  <div class="center off" id="victory" role="status">
+    <div class="clear-wave">ALL 8 BOSSES DOWN · WAVE 40</div>
+    <div class="clear-title">SECTOR CLEARED</div>
+    <div class="clear-pilot">YOU BEAT THE GAUNTLET, PILOT</div>
+    <div id="clearReward"></div>
+    <div class="clear-next"><b>ENDLESS PROTOCOL ENGAGED</b> — bosses return stronger</div>
   </div>
   <div class="center off" id="pause" role="dialog" aria-labelledby="pauseTitle">
     <div class="flightHold">
@@ -6056,8 +6054,14 @@ const SURGE_MS=2400
 // 겹친 연출은 더 늦게 끝나는 시각을 쓴다. 짧은 피격·격추·서지가 진화 정지를 끊거나 시간을 누적하지 않는다.
 function freezeThrough(until){S.freezeUntil=Math.max(S.freezeUntil,until)}
 let lastCharge=-1,lastCue='',heldAt=null
+let victoryTimer
+function hideVictory(){
+ clearTimeout(victoryTimer)
+ $('victory').classList.add('off')
+}
 // 성장 선택·보급 제안·일시정지 중에는 남은 효과 시간을 보존한다. 다시 뽑아도 한 번만 멈춘다.
 function holdEffects(){
+ hideVictory()
  // 카드나 보급 화면에서 놓은 손가락이 복귀 후 기체를 옛 목표로 끌지 않게 한다.
  resetInput()
  if(heldAt===null)heldAt=performance.now()
@@ -6116,7 +6120,7 @@ function setUI(){$('hpb').style.width=Math.max(0,S.hp/S.maxhp*100)+'%'
  $('wtag').textContent='WAVE '+S.wave
  $('wlap').textContent=S.wave>40?'LOOP '+Math.ceil(S.wave/40):''
  $('wrem').textContent=S.elite?'BOSS':Math.max(0,Math.ceil(WD-wt))+'s'
- const s=S.t|0;$('time').textContent=(s/60|0)+':'+('0'+(s%60)).slice(-2)
+ $('time').textContent=flightTime()
  $('salv').textContent='◆'+S.salvRun
  defenseHUD()
  // 99.9에서 준비 표시가 먼저 뜨지 않게 실제 발동 기준에 맞춘다.
@@ -6615,9 +6619,11 @@ function kill(f,byNova){const c=FOE[f.type],x=f.m.position.x,z=f.m.position.z,no
   ring(x,z,0xffffff,7,.6);S.hp=Math.min(S.maxhp,S.hp+20)
   spawnCrate(clamp(x,-FW*.7,FW*.7),Math.min(z,TOPZ-2)) // 보스 처치 보상 = 보급 크레이트 투하
   if(f.type==='gatekeeper'&&!S.sectorCleared){S.sectorCleared=true;S.clearBonus=25000 // 1주회 클리어 — SECTOR CLEARED 세리머니(런 계속)
-   S.lullUntil=S.t+4.2;$('victory').classList.remove('off')
+   S.lullUntil=S.t+4.2
+   $('clearReward').textContent=clearRewardText()
+   $('victory').classList.remove('off')
    AU.epic();AU.lvl();buzz(80);cgEvt('happytime')
-   setTimeout(()=>{$('victory').classList.add('off')},3600)}
+   victoryTimer=setTimeout(hideVictory,3600)}
   if(window.__wbeam)window.__wbeam.visible=false}
  releaseFoe(f)}
 function shieldAbsorb(f,d,hx,hz){if(f.type!=='aegis'||!f.segsAlive)return false // AEGIS — 실드 세그가 모든 피해 흡수(RAIL 관통 제외)
@@ -6661,15 +6667,18 @@ function hitFX(f,dmg,now){flashImpact(f,now+70);AU.hit(f.m.position.x,f.boss)
  }}
 // 부활하면 같은 판이 이어진다. 잔액은 새 수집분만 지급하고 점수는 한 판의 실수집량으로 계산한다.
 // 광고로 추가 지급된 자원은 수집량에 넣지 않는다.
+// 점수 집계와 두 화면에서 같은 난이도 배율을 적용한다. 저장된 보너스는 원점수다.
+function weightedScore(raw){return Math.round(Math.max(0,raw)*(S.diffRk||1))}
+function clearRewardText(){return 'CLEAR BONUS +'+fmt(weightedScore(S.clearBonus))}
 function settleScore(){
  S.collected+=S.salvRun
  META.salv+=S.salvRun;S.salvRun=0;saveMeta()
  const raw=S.kills*10+(S.wave-1)*1000+S.comboMax*40+Math.round(S.collected)+(S.clearBonus||0)
- return Math.round(Math.max(0,raw)*(S.diffRk||1))
+ return weightedScore(raw)
 }
 function die(){if(S.phoenix===1&&ST==='play'){S.phoenix=2;S.hp=Math.round(S.maxhp*.4);const n2=performance.now() // SECOND WIND: 한 판 1회 치명타 생존
   S.invUntil=S.leakIf=n2+2500;S.blinkUntil=S.invUntil;S.novaT=0;for(const o of foes)o.novaHit=0;FLASH.w=1;banner('✦ SECOND WIND','#ffcf4a','',true);AU.epic();buzz(80);renderLoadout();return}
- S.hp=0;ST='over';resetInput();$('ui').classList.remove('playing');AU.death();cgEvt('gameplayStop') // CG 게임플레이 종료
+ hideVictory();S.hp=0;ST='over';resetInput();$('ui').classList.remove('playing');AU.death();cgEvt('gameplayStop') // CG 게임플레이 종료
  if(window.__beam)window.__beam.visible=false // 사망 시 빔 잔상 제거(레이저 장착 사망 시 게임오버 위에 빔이 남던 버그)
  if(window.__beam2)window.__beam2.visible=false
  if(window.__wbeam)window.__wbeam.visible=false
@@ -6679,15 +6688,15 @@ function die(){if(S.phoenix===1&&ST==='play'){S.phoenix=2;S.hp=Math.round(S.maxh
  const newBest=score>PBEST&&PBEST>0;if(newBest)AU.best()
  if(score>PBEST){PBEST=score;pSet('ns2_best',''+PBEST)}
  submitScore(score,S.wave,META.diff,Math.round(S.t))
- $('overStats').innerHTML='<div class="result-cause">'+(S.sectorCleared?'':(S.lastDmg==='leak-drone'?'Breach — intercept marked drones first':
+ $('overStats').innerHTML='<div class="result-cause">'+(S.lastDmg==='leak-drone'?'Breach — intercept marked drones first':
   S.lastDmg?.startsWith('leak-')?'Defense line broken — enemies slipped past':
   S.lastDmg==='ram'?'Collision — dodge past the flanks':
   S.lastDmg==='curve'?'Curved shot — dodge the dotted arc':
   S.lastDmg==='beam'?'Beam strike — exit the lit lane':
   S.lastDmg==='wall'?'Bullet wall — aim for the gap':
-  S.lastDmg==='cargo'?'Cargo strike — exit the marked lane':'Hull destroyed by enemy fire'))+'</div><div class="result-label">SCORE'+(newBest?'<b class="result-best">NEW BEST</b>':'')+'</div><div class="result-score">'+fmt(score)+'</div><div class="result-metrics"><div><span>Wave</span><strong>'+S.wave+'</strong></div><div><span>Kills</span><strong>'+S.kills+'</strong></div><div><span>Max combo</span><strong>×'+S.comboMax+'</strong></div><div><span>Time</span><strong>'+$('time').textContent+'</strong></div>'
+  S.lastDmg==='cargo'?'Cargo strike — exit the marked lane':'Hull destroyed by enemy fire')+'</div><div class="result-label">SCORE'+(newBest?'<b class="result-best">NEW BEST</b>':'')+'</div><div class="result-score">'+fmt(score)+'</div><div class="result-metrics"><div><span>Wave</span><strong>'+S.wave+'</strong></div><div><span>Kills</span><strong>'+S.kills+'</strong></div><div><span>Max combo</span><strong>×'+S.comboMax+'</strong></div><div><span>Time</span><strong>'+flightTime()+'</strong></div>'
   +'<div><span>Grazes</span><strong>'+S.grazes+'</strong></div><div><span>Surges</span><strong>'+S.surgeFired+'</strong></div></div>'
-  +(S.sectorCleared?'<div class="result-clear">SECTOR CLEARED ✦ CLEAR BONUS +25,000</div>':'')
+  +(S.sectorCleared?'<div class="result-clear">SECTOR CLEARED ✦ '+clearRewardText()+'</div>':'')
   +'<div class="result-salvage"><span>SALVAGE</span><b>◆ +'+earned+'</b><span>Balance</span><strong>◆ '+fmt(META.salv)+'</strong></div>'
  $('reviveAd').style.display=S.revived?'none':'block'
  $('salvAd').style.display=(earned>0&&!S.adSalvUsed)?'block':'none'
@@ -7546,11 +7555,11 @@ function applyShip(){const sel=META.ships.sel||'A'
  S.dmgMult=sh.mods.dmg;S.shipK=sel
  const dd=DIFF[META.diff]||DIFF[1];S.diffSpawn=dd.sp;S.diffLeak=dd.lk;S.diffRk=dd.rk;S.diffEb=dd.eb;S.diffDmg=dd.ed} // 난이도 배율(스폰·누수·랭킹가중)
 function begin(){
- const droneRetry=ST==='over'&&S.lastDmg==='leak-drone'&&!S.sectorCleared
+ const droneRetry=ST==='over'&&S.lastDmg==='leak-drone'
  AU.unlock();AU.flush();reset();applyShip()
  if(window.__hangarClose)window.__hangarClose()
  window.__setZone&&window.__setZone(0,true) // ⑥ 새 런 = 존1(딥 스페이스)로 즉시 리셋
- $('start').classList.add('off');$('over').classList.add('off');$('victory').classList.add('off');ST='play';renderLoadout();renderWeaponSel()
+ $('start').classList.add('off');$('over').classList.add('off');hideVictory();ST='play';renderLoadout();renderWeaponSel()
  $('wlap').textContent=''
  $('wtag').textContent='WAVE 1' // 재시작 시 스테일 라벨(이전 런 WAVE n·LOOP) 제거
  banner('◆ WAVE 1','#35e6ff',droneRetry?'Line up with marked drones to shoot':'Escort the convoy through eight gates');S.lullUntil=S.t+1.8;cgEvt('gameplayStart')} // ③ WAVE1 먼저 → 적 소강 후 · CG 게임플레이 시작
@@ -7616,7 +7625,7 @@ function quitToMenu(){
  const score=settleScore()
  if(score>PBEST){PBEST=score;pSet('ns2_best',''+PBEST)}
  submitScore(score,S.wave,META.diff,Math.round(S.t));cgEvt('gameplayStop')
- reset();$('pause').classList.add('off');$('victory').classList.add('off');$('start').classList.remove('off');ST='start';$('playBtn').focus({preventScroll:true})}
+ reset();$('pause').classList.add('off');hideVictory();$('start').classList.remove('off');ST='start';$('playBtn').focus({preventScroll:true})}
 let quitArm=null
 function quitDisarm(){if(!quitArm)return;clearTimeout(quitArm);quitArm=null;$('quitBtn').textContent='← Quit to Menu';$('quitBtn').classList.remove('arm')}
 $('pauseBtn').onclick=pauseGame;$('resumeBtn').onclick=resumeGame
@@ -7625,6 +7634,7 @@ $('quitBtn').onclick=()=>{if(ST!=='pause'||$('ui').inert||document.hidden)return
  $('quitBtn').textContent='Tap again to end this run';$('quitBtn').classList.add('arm');quitArm=setTimeout(quitDisarm,3000)}
 /* ============ 행어(함대) ============ */
 const HG={yaw:0,pending:new Set(),cur:'A',ready:false,cache:{},r:null,sc:null,cam:null,grp:null}
+function flightTime(){const s=S.t|0;return (s/60|0)+':'+('0'+(s%60)).slice(-2)}
 function fmt(n){return n.toLocaleString('en-US')}
 function hgInit(){if(HG.r)return
  const cv2=$('hcv')
