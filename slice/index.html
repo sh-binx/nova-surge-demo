@@ -4544,7 +4544,13 @@ function sampleFlightScale(ms,playing){
  if(a.slow>=2){a.cap=1.5;a.slow=0}
  else if(a.steady>=8){a.cap=2;a.steady=0}
 }
-let fieldFov=0
+let fieldFov=0,flightInset=0
+function updateFieldFov(){
+ const depth=(CAMP.y**2+(CAMP.z+6)*(CAMP.z-PZ))/Math.hypot(CAMP.y,CAMP.z+6)
+ const gutter=(VH<=540?80:130)+VH*.1+flightInset
+ const half=Math.max(VW*.21,VW*.5-gutter)
+ fieldFov=2*Math.atan(FW*VH/(2*depth*half))*180/Math.PI
+}
 function resize(){
  // WKWebView 회전 알림이 누락/지연되어도 CSS가 채운 실제 크기를 기준으로 복구한다.
  // setSize의 인라인 px 스타일은 세로 크기를 고정하므로 생성하지 않는다.
@@ -4558,10 +4564,7 @@ function resize(){
  VW=w;VH=h;renderDpr=d
  renderer.setPixelRatio(ratio);renderer.setSize(VW,VH,false)
  cam.aspect=VW/VH;cam.updateProjectionMatrix()
- const depth=(CAMP.y**2+(CAMP.z+6)*(CAMP.z-PZ))/Math.hypot(CAMP.y,CAMP.z+6)
- const gutter=(VH<=540?80:130)+VH*.1
- const half=Math.max(VW*.24,VW*.5-gutter)
- fieldFov=2*Math.atan(FW*VH/(2*depth*half))*180/Math.PI
+ updateFieldFov()
  if(ST==='play')renderLoadout()
  fx.width=Math.floor(VW*d);fx.height=Math.floor(VH*d);fctx.setTransform(d,0,0,d,0,0)
 }
@@ -5510,6 +5513,14 @@ function gateWalls(){
   gateSignal(last.gap,b.m.position.z,false)
  }
 }
+// 돌진·광선 경고를 좌우 조작 영역에서 떼되 실제 공격 좌표는 유지한다.
+function measureFlightInset(){
+ const box=$('ui').getBoundingClientRect()
+ const inset=Math.max(0,box.left,innerWidth-box.right)
+ if(inset!==flightInset){flightInset=inset;updateFieldFov()}
+}
+if(window.ResizeObserver)new ResizeObserver(measureFlightInset).observe(document.getElementById('ui'))
+addEventListener('resize',measureFlightInset)
 function bossSignals(f){
  const c=fctx,pos=f.m.position
  const p=toScr(pos.x,0,pos.z)
@@ -5542,7 +5553,7 @@ function bossSignals(f){
    const outside=dir*(player.position.x-end)<=-beamRadius
    const label=outside?T('Outside beam'):dir>0?'← '+T('Dodge'):T('Dodge')+' →'
    const left=signalSeconds(1.25-f.pt)
-   const edge=VW>VH?Math.min(VW*.5,VH<=540?214:254):88
+   const edge=VW>VH?Math.min(VW*.5,flightInset+(VH<=540?214:254)):88
    const x=clamp((source.x+border.x)/2,edge,VW-edge)
    flightLabel(x,border.y-Math.max(68,VH*.19),label+'  '+left,outside?'#95f3dc':color)
   }
@@ -5555,7 +5566,7 @@ function bossSignals(f){
    // 붉은 피격 범위는 끝까지 실제 돌진 위치를 따라간다.
    const both=Math.abs(f.dx)+f.r+1<=FW
    const arrow=Math.max(52,width+12)
-   const inset=VW>VH?Math.min(VW*.5,(VH<=540?144:215)+(both?arrow+16:46)):0
+   const inset=VW>VH?Math.min(VW*.5,flightInset+(VH<=540?144:215)+(both?arrow+16:46)):0
    const center=clamp(target.x,inset,VW-inset)
    c.save();c.translate(center,y)
    for(const side of [-1,1]){
@@ -6178,6 +6189,16 @@ function resumeEffects(){
  }
  heldAt=null
 }
+// 마지막 보상 창을 닫은 뒤 조향할 시간을 준다. 진화 정지와 겹쳐도 조작 가능한 0.4초를 남긴다.
+// 수동 일시정지·리롤로는 갱신하지 않으며, 남은 서지나 방어 시간이 더 길면 그대로 둔다.
+function returnFromChoice(){
+ if(ST!=='play')return
+ const until=Math.max(performance.now(),S.freezeUntil)+400
+ if(S.invUntil<until){
+  S.invUntil=until
+  S.blinkUntil=Math.max(S.blinkUntil,until)
+ }
+}
 function chargeSurge(amount){
  const was=S.surge
  S.surge=clamp(was+amount,0,100)
@@ -6521,7 +6542,8 @@ function offer(label){holdEffects();ST='levelup';if(!offer.q)AU.lvl();buzz(30);c
    if(!combined&&!milestone){const lvl=u.wpn?S.plvs[u.wpn]:(u.supp?W[u.id]:(u.max?ULV[u.id]:null));banner('✦ '+(u.wpn?WNAMES[u.wpn]:u.nm)+(lvl!=null?' · LV'+lvl:'')+(times===2?' ×2':''),'#b4ff39','',true)} // 획득 피드백
    renderLoadout();renderWeaponSel() // 로드아웃·무기 셀렉터(마스터리) 갱신
    $('modal').classList.remove('on');ST='play';maybeOffer()
-   if(ST==='play'&&S.crateBonusPending){S.crateBonusPending=false;offerBonusPrompt()}} // 크레이트 픽 전부 소진 → 보너스 광고 프롬프트
+   if(ST==='play'&&S.crateBonusPending){S.crateBonusPending=false;offerBonusPrompt()}
+   returnFromChoice()} // 크레이트 픽 전부 소진 → 보너스 광고 프롬프트
   el.appendChild(c)}
  {const rb=$('rerollBtn');if(rb){rb.textContent='REROLL · '+S.rerolls;rb.disabled=S.rerolls<=0
    rb.onclick=()=>{if(GLG.lost||ST!=='levelup'||S.rerolls<=0)return;S.rerolls--;offer.q=1;offer(label);offer.q=0;AU.reroll()}}}
@@ -6540,7 +6562,7 @@ function grabCrate(){claimBase();AU.pick() // 보너스 광고 제안은 몰입 
 function offerBonusPrompt(){holdEffects();ST='reward';$('reward').classList.add('on');focusChoice($('rwCont'));cgEvt('gameplayStop')} // 픽 완료 후: 광고 보고 +1 보너스 픽
 function claimBase(){S.hp=Math.min(S.maxhp,S.hp+30);queueOffer('SUPPLY DROP')} // 기본: 수리 + 픽 1(SUPPLY DROP)
 function grantBonus(){S.hp=Math.min(S.maxhp,S.hp+20);queueOffer('BONUS')} // 광고: 추가 픽 1(BONUS)
-function closeReward(){resumeEffects();$('reward').classList.remove('on');ST='play';cgEvt('gameplayStart');maybeOffer()} // 큐된 픽 표시
+function closeReward(){resumeEffects();$('reward').classList.remove('on');ST='play';cgEvt('gameplayStart');maybeOffer();returnFromChoice()} // 큐된 픽 표시
 function mockAd(then){ST='adplay';const el=$('adplay');el.classList.add('on');let n=3
  AU.muted=true // 목업 광고도 음소거(CG 경로와 동일 거동)
  $('adTxt').textContent='AD · '+n
@@ -6996,7 +7018,11 @@ function frame(now){if(!DEV||!window.__manual)requestAnimationFrame(frame)
   for(let i=0;i<arr.length;i+=6){arr[i+2]+=v;arr[i+5]+=v;if(arr[i+2]>14){arr[i+2]-=74;arr[i+5]-=74}}
   window.__streaks.geometry.attributes.position.needsUpdate=true}
  player.visible=SHIP_READY // 피격 직후에도 기체를 보존하고 무적 시간은 외곽 호로 표시한다.
- $('ui').classList.toggle('playing',ST==='play'||ST==='levelup'||ST==='reward') // 인게임 HUD는 인런(플레이·레벨업·보급) 상태에만 — 행어/타이틀/광고엔 숨김(startBal은 스코프 문제로 saveMeta/startup에서 갱신)
+ const inFlight=ST==='play'||ST==='levelup'||ST==='reward'
+ if(inFlight!==$('ui').classList.contains('playing')){
+  $('ui').classList.toggle('playing',inFlight)
+  if(inFlight)measureFlightInset()
+ }
  for(const r of window.__roids){r.position.z+=r.userData.vz*rdt;r.rotation.x+=r.userData.vr*rdt;r.rotation.y+=r.userData.vr*.7*rdt
   if(r.position.z>12)r.position.z=-42}
  for(const e of player.userData.engs)e.material.opacity=.55+Math.abs(Math.sin(now*.012))*.4

@@ -634,6 +634,7 @@ body:has(#over:not(.off),#modal.on,#reward.on,#pause:not(.off)) #fx{visibility:h
  #ui.playing #loadout.cmp .lolv{min-width:8px}
 }
 @media(orientation:landscape) and (max-height:360px){
+ #ui.playing #sideL .wselrow{display:none}
  #ui.playing #sideL{gap:5px;padding-bottom:8px}
  /* 3열 장비의 오른쪽 숫자와 왼쪽 회피 한계 사이를 확보한다. */
  #ui.playing #loadout.cmp:has(>:nth-child(5)){column-gap:1px}
@@ -641,7 +642,7 @@ body:has(#over:not(.off),#modal.on,#reward.on,#pause:not(.off)) #fx{visibility:h
 }
 /* 짧은 가로 화면에서 오른쪽 한계까지 회피해도 엄지와 날개가 포개지지 않게 한다. */
 @media(orientation:landscape) and (max-aspect-ratio:2/1) and (max-height:540px){
- #ui.playing #sbtn{align-self:flex-end;margin-right:max(0px,calc(env(safe-area-inset-right) - 12px));width:66px;height:66px;flex-shrink:0}
+ #ui.playing #sbtn{align-self:flex-end;margin-right:0;width:66px;height:66px;flex-shrink:0}
  #ui.playing #sbtn #surgeCue{left:auto;right:0;transform:none;font-size:12px}
 }
 @media(orientation:portrait){#ui #ebar{left:12%;right:12%;top:91px}}
@@ -655,4 +656,13 @@ body:has(#modal.on,#reward.on) #toast{visibility:hidden}
 #cards .card .evo .unlock+small{color:#8afaea}
 @media (orientation:landscape) and (max-width:710px){
  #cards .card .evo .recipe{font-size:11px;gap:5px;letter-spacing:-.2px}
+}
+
+/* 게임 시야는 화면 끝까지, 조작 영역만 기기 여백 안에 둔다. 웹뷰 여백과 브라우저 여백은 중복하지 않는다. */
+@media(orientation:landscape){
+ #ui.playing{
+  left:max(var(--sa-l,0px),env(safe-area-inset-left,0px));
+  right:max(var(--sa-r,0px),env(safe-area-inset-right,0px));
+ }
+ #ui.playing #pauseBtn{left:12px}
 }

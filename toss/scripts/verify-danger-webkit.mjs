@@ -39,13 +39,17 @@ if(DEV)window.dual=(type,dir,block,edge)=>{
  const feedback=NUM.find(n=>n.txt===T('BLOCK')||n.txt==='−'+(hp-S.hp))
  const limit=document.querySelector('#wsel').getBoundingClientRect().right
  const right=document.querySelector('#sbtn').getBoundingClientRect().left
- return {damage:hp-S.hp,silent:!AU._on(),cue,half,arrows,p,feedback,limit,right,shield:S.barrier}
+ const clear=[...document.querySelectorAll('#wsel .wchip,#time,#kills,#sbtn')].every(el=>{
+  const r=el.getBoundingClientRect()
+  return p.x+24<r.left||p.x-24>r.right||p.y-22>r.bottom||p.y+22<r.top
+ })
+ return {clear,damage:hp-S.hp,silent:!AU._on(),cue,half,arrows,p,feedback,limit,right,shield:S.barrier}
 }
 if(DEV)window.__test={`)
 const browser=await webkit.launch()
 try{
  let checked=0
- for(const [width,height] of [[568,320],[844,390],[1280,720]]){
+ for(const [width,height,cut=0] of [[568,320,44],[844,390,44],[568,320],[844,390],[1280,720]]){
   const page=await browser.newPage({viewport:{width,height},reducedMotion:width===568?'reduce':'no-preference'})
   const errors=[]
   page.on('pageerror',e=>errors.push(e.message))
@@ -68,6 +72,9 @@ try{
   for(const [type,edge] of [['elite',8.5],['elite',5.4],['warden',0]])for(const dir of [-1,1])for(const block of [true,false]){
    await page.goto(base+'?dev')
    await page.waitForFunction(()=>!!window.tick&&!!window.dual)
+   await page.evaluate(([cut,dir])=>{
+    document.documentElement.style.setProperty(dir<0?'--sa-l':'--sa-r',cut+'px')
+   },[cut,dir])
    await page.evaluate(()=>{document.querySelector('#playBtn').click();tick(window.time+=25)})
    const lang=block?'ko':'en'
    await page.evaluate(words=>window.words=words,block?ko:{})
@@ -78,6 +85,7 @@ try{
    const {damage,shield,silent,cue,half,arrows,p,feedback,limit,right}=result
    const tag=JSON.stringify({type,edge,width,dir,block,lang,...result})
    assert.ok(silent&&shield===0&&(block?damage===0:damage>0),tag)
+   if(edge===8.5)assert.ok(result.clear,tag)
    assert.ok(cue.x-half>=limit+4&&cue.x+half<=right-4,tag)
    assert.ok(feedback&&feedback.y>p.y&&feedback.y<height-6,tag)
    if(type==='elite'){
@@ -89,7 +97,7 @@ try{
     }
    }else assert.ok(cue.label.includes(dir===1?'←':'→'),tag)
    console.log(type,edge,dir,lang,width,Math.round(cue.x-half-limit),Math.round(right-cue.x-half))
-   if(process.env.NOVA_SHOTS)await page.screenshot({path:process.env.NOVA_SHOTS+'/'+[type,edge,width,dir,+block].join('-')+'.png'})
+   if(process.env.NOVA_SHOTS)await page.screenshot({path:process.env.NOVA_SHOTS+'/'+[type,edge,width,dir,+block,cut].join('-')+'.png'})
    checked++
   }
   assert.deepEqual(errors,[])
