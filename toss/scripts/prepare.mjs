@@ -23,7 +23,7 @@ function strip(re, label, expect) {
   if (n !== expect) throw new Error(`${label}: 영역 ${n}개(기대 ${expect}) — slice/index.html 마커를 확인`)
   html = html.replace(re, '')
 }
-strip(/<!--@portal\{-->[\s\S]*?<!--@portal\}-->\n?/g, 'HTML 포털 영역', 2)
+strip(/<!--@portal\{-->[\s\S]*?<!--@portal\}-->\n?/g, 'HTML 포털 영역', 3)
 strip(/^\/\/@portal\{\n[\s\S]*?^\/\/@portal\}\n/gm, 'JS 포털 영역', 2)
 
 function rep(from, to, label, min = 1) {

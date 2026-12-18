@@ -195,6 +195,12 @@ button.card{display:flex;flex-direction:column;align-items:flex-start;justify-co
 .holdActions{width:clamp(224px,35vw,290px);flex-shrink:0}
 #pause :is(#resumeBtn,#quitBtn){min-width:0;min-height:48px;border-radius:0;display:flex;align-items:center;justify-content:center;clip-path:polygon(0 0,calc(100% - 11px) 0,100% 11px,100% 100%,11px 100%,0 calc(100% - 11px));padding:10px 12px}
 #pause #resumeBtn{background:#7cedff;min-height:56px;font-weight:850;box-shadow:inset 0 -3px #1798b6}
+.flightMix{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.flightMix button{display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0 10px;border:1px solid #39536d;background:#0a192b;color:#e4f5ff;font:700 14px system-ui;cursor:pointer}
+.flightMix b{font:800 12px ui-monospace,monospace;color:#b8c5d3}
+.flightMix [aria-pressed=true] b{color:#77ffe0}
+.flightMix [aria-pressed=true]{border-bottom:2px solid #51ccb9}
+.flightMix button:is(:hover,:focus-visible){outline:2px solid white;outline-offset:-2px}
 #pause #quitBtn{background:#1b3149!important;margin-top:12px!important}
 #pause :is(#resumeBtn,#quitBtn):is(:hover,:focus-visible){box-shadow:inset 0 0 0 3px white;outline:none}
 @media(max-height:410px){#ui:has(#aitSnd) .flightHold{padding-top:44px}}

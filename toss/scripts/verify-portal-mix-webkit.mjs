@@ -1,0 +1,85 @@
+// 포털판에서 음악과 경고음을 따로 끄고 복귀·재시작 뒤 선택을 확인한다.
+import { webkit } from 'playwright'
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import assert from 'node:assert/strict'
+
+const root=new URL('../../slice/',import.meta.url)
+const base='http://127.0.0.1:3030/slice/'
+const browser=await webkit.launch()
+try{
+ for(const [width,height] of [[568,320],[320,568],[844,390],[1440,900]]){
+  const page=await browser.newPage({viewport:{width,height},hasTouch:true})
+  const errors=[]
+  page.on('pageerror',e=>errors.push(e.message))
+  await page.route('**/*',r=>{
+   const url=new URL(r.request().url())
+   if(url.hostname==='sdk.crazygames.com')return r.fulfill({contentType:'text/javascript',body:
+    'window.CrazyGames={SDK:{init:async()=>{},environment:"local",game:{addSettingsChangeListener:fn=>window.settings=fn},data:{getItem:k=>k==="ns2_sfx"?"0":null}}}'})
+   if(!url.href.startsWith(base))return r.abort()
+   const name=url.pathname.slice('/slice/'.length)||'index.html'
+   if(!/^[\w-]+\.\w+$/.test(name))return r.abort()
+   if(name==='index.html')return r.fulfill({contentType:'text/html',body:readFileSync(new URL(name,root),'utf8')
+    .replace('if(DEV)window.__test={','if(DEV)window.__test={audio:AU,')})
+   return r.fulfill({path:fileURLToPath(new URL(name,root))})
+  })
+  await page.addInitScript(()=>{
+   const connect=AudioNode.prototype.connect
+   AudioNode.prototype.connect=function(dst,...args){
+    if(!(dst instanceof AudioDestinationNode))return connect.call(this,dst,...args)
+    const silent=this.context.createGain()
+    silent.gain.value=0
+    connect.call(this,silent)
+    connect.call(silent,dst)
+    return dst
+   }
+  })
+  const start=async()=>{
+   await page.goto(base+'?dev')
+   await page.tap('#playBtn')
+   await page.waitForFunction(()=>window.settings&&window.__test?.audio?.ac?.state==='running')
+   await page.tap('#pauseBtn')
+   await page.waitForSelector('#pause:not(.off)')
+  }
+  const choice=()=>page.evaluate(()=>[...document.querySelectorAll('.flightMix button')].map(b=>b.getAttribute('aria-pressed')))
+  await start()
+  assert.deepEqual(await choice(),['true','false'])
+  await page.keyboard.press('Tab')
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'holdMusic')
+  await page.keyboard.press('Space')
+  await page.tap('#holdEffects')
+  assert.deepEqual(await choice(),['false','true'])
+  const boxes=await page.locator('#resumeBtn,.flightMix button,#quitBtn').evaluateAll(bs=>bs.map(b=>{
+   const r=b.getBoundingClientRect()
+   return [r.x,r.y,r.right,r.bottom,r.height,document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('[id]')?.id===b.id]
+  }))
+  assert.ok(boxes.length===4&&boxes.every(([x,y,r,b,h,hit])=>x>=0&&y>=0&&r<=width&&b<=height&&h>=44&&hit),JSON.stringify(boxes))
+  if(process.env.NOVA_MIX_SHOTS)await page.screenshot({path:process.env.NOVA_MIX_SHOTS+'/'+width+'.png'})
+  await page.tap('#resumeBtn')
+  await page.waitForFunction(()=>__test.audio.mus.gain.value<.001&&__test.audio.sfx.gain.value>.99)
+  const level=await page.evaluate(async()=>{
+   const a=__test.audio
+   const meter=a.ac.createAnalyser()
+   a.sfx.connect(meter)
+   a.warn(0)
+   await new Promise(r=>setTimeout(r,110))
+   const data=new Float32Array(meter.fftSize)
+   meter.getFloatTimeDomainData(data)
+   a.sfx.disconnect(meter)
+   return Math.max(...data.map(Math.abs))
+  })
+  assert.ok(level>.001,level)
+  await start()
+  assert.deepEqual(await choice(),['false','true'])
+  await page.evaluate(()=>settings({muteAudio:true}))
+  await page.tap('#holdMusic')
+  await page.tap('#holdEffects')
+  await page.waitForFunction(()=>__test.audio.master.gain.value<.001&&__test.audio.sfx.gain.value<.001)
+  await page.evaluate(()=>settings({muteAudio:false}))
+  await page.waitForFunction(()=>__test.audio.master.gain.value>.1&&__test.audio.mus.gain.value>.1)
+  assert.deepEqual(await choice(),['true','false'])
+  assert.deepEqual(errors,[])
+  console.log(width,height,'경고 채널 최대',level)
+  await page.close()
+ }
+}finally{await browser.close()}

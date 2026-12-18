@@ -353,6 +353,12 @@ THE SOFTWARE.
       </div>
       <div class="holdActions">
         <div class="play" id="resumeBtn">▶ Resume</div>
+        <!--@portal{-->
+        <div class="flightMix" role="group" aria-label="Flight audio">
+          <button type="button" id="holdMusic" aria-label="Music">Music <b aria-hidden="true"></b></button>
+          <button type="button" id="holdEffects" aria-label="Sound effects">SFX <b aria-hidden="true"></b></button>
+        </div>
+        <!--@portal}-->
         <div class="hbtn" id="quitBtn" aria-live="polite">← Quit to Menu</div>
       </div>
     </div>
@@ -5834,6 +5840,23 @@ function fetchBoard(){if(PF)return Promise.resolve(null);return fetch(SB_URL+'/r
 // ── CrazyGames SDK v3 (광고·게임플레이 이벤트 · 오프플랫폼은 목업 폴백) ──
 let CG=null,CG_READY=false,requestPortalAd
 //@portal{
+// 토스판의 소리 제어는 플랫폼이 맡는다. 포털의 전체 음소거와 광고 상태는 바꾸지 않는다.
+const flightMix=new Map()
+for(const [id,key,channel] of [['holdMusic','ns2_mus','musOff'],['holdEffects','ns2_sfx','sfxOff']]){
+ const button=document.getElementById(id)
+ const set=on=>{
+  AU[channel]=!on
+  button.setAttribute('aria-pressed',String(on))
+  button.querySelector('b').textContent=on?'ON':'OFF'
+ }
+ flightMix.set(key,set)
+ set(savedValue(key)!=='0')
+ button.addEventListener('click',()=>{
+  const on=AU[channel]
+  set(on)
+  pSet(key,on?'1':'0')
+ })
+}
 // 응답이 끊겨도 시간을 근거로 보상을 확정하거나 전투를 재개하지 않는다.
 // 게임으로 돌아온 사용자가 대기를 직접 취소할 수 있게 한다.
 requestPortalAd=(ticket,kind,accept,cancel)=>{
@@ -5880,6 +5903,10 @@ requestPortalAd=(ticket,kind,accept,cancel)=>{
     if(CG.game&&CG.game.addSettingsChangeListener)CG.game.addSettingsChangeListener(s=>{AU.sysMuted=!!(s&&s.muteAudio)})}catch(e){}
    try{ // CG data → 로컬 복원(iframe localStorage 유실 대비, 로컬이 비어있을 때만 — v1 QA 전례)
     const backup=k=>{try{return changedKeys.has(k)?null:CG.data?.getItem(k)}catch{return null}}
+    for(const [key,set] of flightMix){
+     const value=savedValue(key)==null?backup(key):null
+     if(value==='0'||value==='1'){writeLocal(key,value);set(value==='1')}
+    }
     if(!readFleet(savedValue('ns2_meta'))){
      const fleet=readFleet(backup('ns2_meta'))
      if(fleet){Object.assign(META,fleet);writeLocal('ns2_meta',JSON.stringify(META))
@@ -7634,7 +7661,7 @@ function resumeGame(){
 // 토스판은 소리 설정이 대화상자와 같은 층에 있다. 앱 종료창의 키 입력은 가로채지 않는다.
 document.addEventListener('keydown',e=>{
  if(ST!=='pause'||e.key!=='Tab'||e.altKey||e.ctrlKey||e.metaKey||$('ui').inert)return
- const controls=[...document.querySelectorAll('#pause [role="button"],#aitSnd button:enabled')].filter(el=>el.getClientRects().length)
+ const controls=[...document.querySelectorAll('#pause [role="button"],#pause button:enabled,#aitSnd button:enabled')].filter(el=>el.getClientRects().length)
  if(!controls.length)return
  e.preventDefault()
  const i=controls.indexOf(document.activeElement)
