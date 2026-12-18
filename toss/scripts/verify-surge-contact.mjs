@@ -8,6 +8,7 @@ const base='http://127.0.0.1:3030/slice/'
 const html=readFileSync(new URL('index.html',root),'utf8').replace('if(DEV)window.__test={',`
 if(DEV)window.interruptFlight=action=>{
  if(action==='advance')tick(time+=25)
+ if(action==='pair'){S.nextOfferAt=Infinity;gainXP(S.xpNext);grabCrate()}
  if(action==='pause')pauseGame()
  if(action==='supply'){S.nextOfferAt=Infinity;grabCrate()}
  if(action==='level')gainXP(S.xpNext)
@@ -76,8 +77,8 @@ if(DEV)window.__test={`)
 const browser=await webkit.launch()
 try{
  const results=[],errors=[],steering=[]
- for(const order of ['level','pause','supply','evo','surge','queue-block','queue-surge']){
-  const page=await browser.newPage({viewport:{width:844,height:390},isMobile:true,hasTouch:true})
+ for(const order of ['cards','cards-portrait','level','pause','supply','evo','surge','queue-block','queue-surge']){
+  const page=await browser.newPage({viewport:order==='cards-portrait'?{width:390,height:844}:{width:844,height:390},isMobile:true,hasTouch:true})
   page.on('pageerror',e=>errors.push(e.message))
   await page.route('**/*',r=>{
    const u=new URL(r.request().url()),name=u.pathname.slice('/slice/'.length)
@@ -94,7 +95,33 @@ try{
   })
   await page.goto(base+'?dev')
   await page.click('#playBtn')
-  if(['level','pause','supply'].includes(order)){
+  if(order.startsWith('cards')){
+   await page.evaluate(()=>{interruptFlight('advance');interruptFlight('pair')})
+   const title=page.locator('#choiceTitle'),first=page.locator('#cards button.card').first()
+   assert.equal(await title.innerText(),'LEVEL UP')
+   await first.evaluate(card=>{
+    const {left,top}=card.getBoundingClientRect()
+    const send=(type,x,multi=false)=>{
+     const point={identifier:9,clientX:left+x,clientY:top+34}
+     const e=new Event(type,{bubbles:true,cancelable:true})
+     Object.assign(e,{touches:type==='touchend'?[]:multi?[point,{...point,identifier:10}]:[point],changedTouches:[point]})
+     const target=multi?card.nextElementSibling:card
+     target.dispatchEvent(e)
+    }
+    send('touchstart',20);send('touchmove',58);send('touchend',20)
+    send('touchstart',20);send('touchcancel',20);send('touchend',20)
+    send('touchstart',20);send('touchend',-30)
+    send('touchstart',20);send('touchstart',20,true);send('touchend',20)
+   })
+   assert.equal(await title.innerText(),'LEVEL UP')
+   await first.tap()
+   await page.waitForTimeout(360)
+   assert.equal(await title.innerText(),'SUPPLY DROP')
+   assert.equal((await page.evaluate(()=>interruptFlight('advance')))[0],'levelup')
+   await first.tap()
+   assert.equal((await page.evaluate(()=>interruptFlight('advance')))[0],'play')
+   console.log(order,'두 번의 탭으로 두 카드 선택')
+  }else if(['level','pause','supply'].includes(order)){
    const input=key=>page.evaluate(k=>interruptFlight(k),key)
    await input('advance')
    await page.mouse.move(670,200)

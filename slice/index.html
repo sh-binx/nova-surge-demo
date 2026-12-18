@@ -6336,6 +6336,37 @@ function suggestPartner(pool){
 function queueOffer(label){(S.offerLabels||(S.offerLabels=[])).push(label||'LEVEL UP');S.pendingOffers++} // 라벨별 픽 큐잉
 function maybeOffer(){if(ST!=='play'||S.pendingOffers<=0)return
  S.pendingOffers--;offer((S.offerLabels&&S.offerLabels.shift())||'LEVEL UP')}
+// Android WebView에서 비행 드래그가 선택 창에서 끝나면 다음 탭의 click만 빠질 수 있다.
+// 같은 카드에서 시작하고 끝난 단일 탭만 보완한다. 스크롤, 다른 손가락, 창 전환은 제외한다.
+{
+ const cards=$('cards')
+ let tap=null
+ const clear=()=>{tap=null}
+ document.addEventListener('touchstart',e=>{
+  clear()
+  if(e.touches.length!==1||ST!=='levelup'||!cards.contains(e.target))return
+  const card=e.target.closest('button.card'),t=e.touches[0]
+  if(card)tap={card,id:t.identifier,x:t.clientX,y:t.clientY,time:e.timeStamp}
+ },{passive:true,capture:true})
+ function still(t){
+  return tap&&t&&tap.id===t.identifier&&Math.hypot(t.clientX-tap.x,t.clientY-tap.y)<=10
+ }
+ cards.addEventListener('touchmove',e=>{
+  if(e.touches.length!==1||!still(e.touches[0]))clear()
+ },{passive:true})
+ cards.addEventListener('touchcancel',clear)
+ cards.addEventListener('touchend',e=>{
+  if(!tap)return
+  const {card,time}=tap,t=e.changedTouches[0]
+  const valid=!e.touches.length&&still(t)&&e.timeStamp-time<500
+  clear()
+  if(!valid||!e.cancelable||document.hidden||GLG.lost||pendingAd||ST!=='levelup'||
+     !card.contains(document.elementFromPoint(t.clientX,t.clientY)))return
+  // 후속 합성 클릭이 다음 보급 카드에 넘어가지 않게 이 탭에서만 기본 동작을 대체한다.
+  e.preventDefault()
+  card.click()
+ },{passive:false})
+}
 function offer(label){holdEffects();ST='levelup';if(!offer.q)AU.lvl();buzz(30);const _h=$('modal').querySelector('h2');if(_h)_h.textContent=label||'LEVEL UP'
  // 카드 = 무기별 레벨업(PULSE/SPREAD/LASER/RAIL +1) + 스탯·보조. 전환은 온디맨드(셀렉터/1~4키).
  const maxOf=u=>u.wpn?MAXPLV:u.max
