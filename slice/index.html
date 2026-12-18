@@ -6274,7 +6274,7 @@ function toast(txt,ms,type){clearTimeout(toastQ);if(BANNER){toastQ=setTimeout(()
 /* ============ 입력 ============ */
 let tx=0
 function toField(cx){return ((cx/VW)*2-1)*FW*1.18} // 창 기준 → 필드 x(가로 드래그로 조종)
-let steeringPointer=null,dragX=0
+let steeringPointer=null,dragX=0,controlTouch=null
 cv.addEventListener('pointerdown',e=>{
  if(ST!=='play'||steeringPointer!==null)return
  AU.unlock()
@@ -6284,7 +6284,7 @@ cv.addEventListener('pointerdown',e=>{
  // 엄지를 다시 놓은 곳이 곧 출발점이다. 마우스와 펜은 찍은 지점을 향한다.
  tx=e.pointerType==='touch'?player.position.x:toField(e.clientX)
 })
-cv.addEventListener('pointermove',e=>{
+function steer(e){
  if(e.pointerId!==steeringPointer||ST!=='play')return
  if(e.pointerType==='touch'){
   // 가장자리에서 넘친 거리를 버려 반대 방향으로 밀 때 바로 돌아서게 한다.
@@ -6292,7 +6292,8 @@ cv.addEventListener('pointermove',e=>{
   dragX=e.clientX
   tx=clamp(tx+dx*2*FW*1.18/Math.min(VW,560),-FW,FW)
  }else tx=toField(e.clientX)
-})
+}
+cv.addEventListener('pointermove',steer)
 function endSteering(e){
  if(e.pointerId!==steeringPointer)return
  if(e.type!=='pointerup'&&ST==='play')tx=player.position.x
@@ -6302,6 +6303,11 @@ cv.addEventListener('pointerup',endSteering);cv.addEventListener('pointercancel'
 // 키보드 조작(데스크톱) — ←→ / A·D 좌우 이동 + Space 서지
 const keyMove={l:false,r:false,surge:false}
 function resetInput(){
+ if(controlTouch){
+  const {el,id}=controlTouch
+  controlTouch=null
+  if(el.hasPointerCapture(id))el.releasePointerCapture(id)
+ }
  keyMove.l=false;keyMove.r=false;keyMove.surge=false
  const id=steeringPointer
  steeringPointer=null
@@ -6338,8 +6344,49 @@ addEventListener('keyup',e=>{const k=e.code
  if(k==='Space')keyMove.surge=false
  if(k==='ArrowLeft'||k==='KeyA')keyMove.l=false
  else if(k==='ArrowRight'||k==='KeyD')keyMove.r=false})
-sbtn.addEventListener('pointerdown',e=>{e.stopPropagation();AU.unlock();fireSurge()})
-{const wselEl=document.getElementById('wsel');if(wselEl)wselEl.addEventListener('click',e=>{const chip=e.target.closest('.wchip');if(chip)setPrimary(chip.dataset.w)})} // 무기 아이콘 클릭 전환
+// 한 손으로 보상에서 돌아올 때 버튼 위에서 시작한 가로 스와이프도 조향한다.
+// 이미 다른 손으로 조향하고 있으면 서지는 누른 순간 발동한다.
+const weaponRow=$('wsel')
+for(const el of [sbtn,weaponRow]){
+ el.addEventListener('pointerdown',e=>{
+  if(ST!=='play')return
+  AU.unlock()
+  if(e.pointerType!=='touch'||steeringPointer!==null){
+   if(el===sbtn)fireSurge()
+   return
+  }
+  if(controlTouch)return
+  const button=el===sbtn?el:e.target.closest('.wchip')
+  if(!button)return
+  el.setPointerCapture(e.pointerId)
+  controlTouch={id:e.pointerId,el,button,x:e.clientX,y:e.clientY,charged:S.surge>=100}
+ })
+ el.addEventListener('pointermove',e=>{
+  const c=controlTouch
+  if(!c||c.id!==e.pointerId||ST!=='play')return
+  if(steeringPointer===null&&Math.abs(e.clientX-c.x)>8){
+   steeringPointer=c.id
+   dragX=c.x
+   tx=player.position.x
+  }
+  steer(e)
+ })
+ const finish=e=>{
+  const c=controlTouch
+  if(!c||c.id!==e.pointerId)return
+  controlTouch=null
+  if(steeringPointer===c.id){endSteering(e);return}
+  if(ST!=='play'||e.type!=='pointerup'||Math.hypot(e.clientX-c.x,e.clientY-c.y)>10)return
+  if(!c.button.contains(document.elementFromPoint(e.clientX,e.clientY)))return
+  if(el===sbtn){if(c.charged)fireSurge()}
+  else setPrimary(c.button.dataset.w)
+ }
+ for(const name of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(name,finish)
+}
+weaponRow.addEventListener('click',e=>{
+ const chip=e.target.closest('.wchip')
+ if(ST==='play'&&chip)setPrimary(chip.dataset.w)
+})
 
 /* ============ 업그레이드(무기 4 + 스탯 6) + 희귀도 ============ */
 const EVONM={vulcan:'VULCAN STORM',maelstrom:'MAELSTROM',hydra:'HYDRA',prism:'PRISM',judgment:'JUDGMENT LASER'}

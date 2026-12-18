@@ -26,6 +26,10 @@ if(DEV)window.crossing=(mode)=>{
  else if(mode==='level')gainXP(S.xpNext)
  else grabCrate()
  tick(window.time+=3300)
+ window.grip=charge=>{
+  if(charge){S.surge=100;tick(window.time+=25);tx=player.position.x=0;renderWeaponSel()}
+  return [S.primary,S.surgeFired,tx,steeringPointer]
+ }
  window.watch=()=>[ST,S.hp,S.barrier,player.position.x,S.invUntil-window.time,S.blinkUntil-window.time]
 }
 if(DEV)window.__test={`)
@@ -86,6 +90,56 @@ try{
    const expected=paused?hp-12:turn?hp:hp-6
    if(data.first[0]!=='play'||result[1]!==hp-(paused?6:0)||end[1]!==expected||
     data.left<left||data.right<right||data.pause<left||(!paused&&(initial[4]!==400||initial[5]!==400||result[4]!==100)))failures.push(record)
+  }
+  // 보급 직후 양쪽 버튼에서 조향한다. 드래그는 포인터 이벤트, 탭은 WebKit 터치로 확인.
+  for(const [selector,dir] of [['#sbtn',-1],['.wchip:not(.cur)',1]]){
+   await page.goto(base+'?dev')
+   await page.waitForFunction(()=>!!window.tick&&!!window.crossing)
+   await page.evaluate(()=>crossing('supply'))
+   await page.locator('#modal .card').first().tap()
+   const data=await page.evaluate(({selector,dir})=>{
+    const before=grip(true)
+    const button=document.querySelector(selector)
+    const el=button.closest('#wsel')||button
+    const b=button.getBoundingClientRect(),x=b.x+b.width/2,y=b.y+b.height/2
+    // 합성 포인터에는 브라우저의 캡처 상태가 없어 실제 캡처는 단말에서 따로 확인한다.
+    const capture=el.setPointerCapture
+    el.setPointerCapture=()=>{}
+    const send=(type,dx)=>button.dispatchEvent(new PointerEvent('pointer'+type,{
+     bubbles:true,pointerId:731,pointerType:'touch',clientX:x+dx,clientY:y}))
+    try{
+     send('down',0);send('move',dir*94);send('move',0);send('move',dir*65);send('up',dir*65)
+     const drag=grip(false)
+     send('down',0);send('cancel',0);send('up',0)
+     const cancel=grip(false)
+     let chord
+     if(dir>0){
+      send('down',0);send('move',dir*42)
+      const second=type=>document.querySelector('#sbtn').dispatchEvent(new PointerEvent('pointer'+type,{
+       bubbles:true,pointerId:732,pointerType:'touch'}))
+      second('down')
+      const pressed=grip(false)
+      second('up')
+      send('up',dir*42)
+      chord=[pressed,grip(false)]
+     }
+     return {before,drag,cancel,chord,want:button.dataset.w}
+    }finally{el.setPointerCapture=capture}
+   },{selector,dir})
+   assert.deepEqual(data.drag.slice(0,2),data.before.slice(0,2),selector)
+   assert.ok(data.drag[2]*dir>1&&data.drag[3]===null,selector+' 조향')
+   assert.deepEqual(data.cancel,data.drag)
+   if(data.chord){
+    const [held,released]=data.chord
+    assert.equal(held[3],731)
+    assert.equal(held[1],data.before[1]+1)
+    assert.equal(released[1],held[1])
+    assert.equal(released[3],null)
+   }
+   await page.locator(selector).first().tap()
+   const after=await page.evaluate(()=>grip(false))
+   assert.deepEqual(after.slice(0,2),dir<0?[data.before[0],data.before[1]+1]:[data.want,data.chord[1][1]])
+   console.log('보급 후 조향·취소·탭',width,selector)
   }
   // 연속 선택 첫 장에서 진화하고 두 번째를 다시 뽑아도 정지와 보호 시간을 더하지 않는다.
   for(const mode of ['chain','long']){
