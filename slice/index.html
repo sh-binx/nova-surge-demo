@@ -4080,7 +4080,7 @@ const AU={ac:null,_adMute:false,_platformMute:false,musOff:false,sfxOff:false, /
   const out=ac.createGain();out.gain.value=1.3;m.connect(c);c.connect(out);out.connect(ac.destination)
   this._newSfx()
   this.mus=ac.createGain();this.mus.gain.value=0
-  this.duckG=ac.createGain();this.duckG.gain.value=1
+  this.duckG=ac.createGain();this.duckG.gain.value=1;this._ducks=[]
   this.musF=ac.createBiquadFilter();this.musF.type='lowpass';this.musF.frequency.value=16000;this.musF.Q.value=.4
   this.mus.connect(this.duckG);this.duckG.connect(this.musF);this.musF.connect(m)
   const d=ac.createDelay(1);d.delayTime.value=this.SD*3;const fb=ac.createGain();fb.gain.value=.25;const wet=ac.createGain();wet.gain.value=.42
@@ -4131,7 +4131,21 @@ const AU={ac:null,_adMute:false,_platformMute:false,musOff:false,sfxOff:false, /
    if(sl)fl.frequency.exponentialRampToValueAtTime(sl,t0+d);s.connect(fl);src=fl}
   src.connect(g);g.connect(dst||this._out(pan));s.loop=true;s.start(t0,this._random()*1.4);s.stop(t0+d+.06)}catch(e){}},
  _r(a){return 1+(this._random()*2-1)*a},
- duck(a,d){if(!this._on())return;const p=this.duckG.gain,t=this.ac.currentTime;if(p.cancelAndHoldAtTime)p.cancelAndHoldAtTime(t);else{const v=p.value;p.cancelScheduledValues(t);p.setValueAtTime(v,t)}p.setTargetAtTime(a,t,.012);p.setTargetAtTime(1,t+d,.3)},
+ // 겹친 경고마다 끝나는 시점이 다르다. 더 강하고 오래가는 신호에 가려진 예약은 버린다.
+ duck(a,d){
+  if(!this._on())return
+  const p=this.duckG.gain,t=this.ac.currentTime,end=t+d
+  const active=this._ducks.filter(c=>c.end>t)
+  if(active.some(c=>c.level<=a&&c.end>=end))return
+  const cues=this._ducks=active.filter(c=>c.level<a||c.end>end)
+  cues.push({level:a,end})
+  cues.sort((x,y)=>x.end-y.end)
+  if(p.cancelAndHoldAtTime)p.cancelAndHoldAtTime(t)
+  else{const v=p.value;p.cancelScheduledValues(t);p.setValueAtTime(v,t)}
+  // 남은 신호는 가장 깊은 감쇠부터 차례로 풀린다.
+  p.setTargetAtTime(cues[0].level,t,.012)
+  for(let i=0;i<cues.length;i++)p.setTargetAtTime(cues[i+1]?.level??1,cues[i].end,.3)
+ },
  // 판마다 하위 출력까지 교체해야 지난 판의 예약음은 끊기고 새 판의 진화음은 살아난다.
  _newSfx(){
   const ac=this.ac
@@ -4145,6 +4159,9 @@ const AU={ac:null,_adMute:false,_platformMute:false,musOff:false,sfxOff:false, /
   if(!this.ac)return
   if(!this._sb)this._ls()
   this.sfx.disconnect()
+  this._ducks=[]
+  const p=this.duckG.gain,t=this.ac.currentTime
+  p.cancelScheduledValues(t);p.setTargetAtTime(1,t,.03)
   this._newSfx()
   this._t={};this._passing=-1
  },
@@ -7855,9 +7872,10 @@ if(DEV)window.__test={ // 하네스 전용 검증 레버 (DEV 게이트 — 공�
  spawnAt:(type,x,z)=>{const f=spawnFoe(type,x,z);return !!f}, feature:w=>waveFeature(w), lineOp:()=>Math.round(defLine.material.opacity*100)/100, // 3차 검증: 위치 지정 스폰·웨이브 특집·방어선 농도
  drop:(k,x,z)=>!!spawnDrop(k,x==null?0:x,z==null?-6:z), dropKinds:()=>drops.map(d=>d.k), b3:()=>({barrier:S.barrier,rerolls:S.rerolls,phoenix:S.phoenix,evo:Object.keys(E).filter(k=>E[k]),mag:performance.now()<S.magUntil,ulv:{...ULV}}), offerNow:()=>offer('LEVEL UP'), auMusic:b=>{AU.musOff=!b}, auNoSmp:b=>{AU.noSmp=!!b}, auState:()=>({smp:!!AU._sb,smpN:AU._sn||0,musOff:AU.musOff,sfxOff:AU.sfxOff,track:AU._tr?AU._tr.k:null,bgm:Object.keys(AU._bg||{}).filter(k=>AU._bg[k].buf).map(k=>k+':'+AU._bg[k].st.toFixed(3)+':'+(AU._bg[k].buf.duration-AU._bg[k].en).toFixed(3)).join(),ctx:AU.ac?AU.ac.state:'none',on:AU._on()&&!AU._hid,mode:AU.M?AU.M.mode:'off',int:AU.M?AU.M.int:0,step:AU.M?AU.M.step:0,master:AU.master?Math.round(AU.master.gain.value*100)/100:null}),
  auNames:()=>Object.keys(AU).filter(k=>typeof AU[k]==='function'&&k[0]!=='_'&&!['unlock','tone','noise','duck','frame','laser','beam','flush','drop'].includes(k)),
- auRender:async spec=>{const sr=44100,n=sr*spec.secs|0,off=new OfflineAudioContext(2,n,sr),K=['_audioSeed','ac','master','comp','sfx','evoG','powerG','_powerUntil','_evoUntil','mus','duckG','musF','dly','nb','lzG','bmG','bmPan','bmArc','_bm','M','_t','_k','_vw','_vn','_sh','_passing','muted','sysMuted'],keep={};for(const k of K)keep[k]=AU[k]
+ auRender:async spec=>{const sr=44100,n=sr*spec.secs|0,off=new OfflineAudioContext(2,n,sr),K=['_audioSeed','ac','master','comp','sfx','evoG','powerG','_powerUntil','_evoUntil','mus','duckG','_ducks','musF','dly','nb','lzG','bmG','bmPan','bmArc','_bm','M','_t','_k','_vw','_vn','_sh','_passing','muted','sysMuted'],keep={};for(const k of K)keep[k]=AU[k]
   AU._off=true;let buf;try{AU._audioSeed=2045;AU._init(off);AU.muted=AU.sysMuted=false
    if(spec.freshRun)AU.flush()
+   if(spec.musicOnly)AU.sfx.gain.value=0
    AU._sh=false;AU._passing=-1;if(spec.bgm){const o=AU._bg&&AU._bg[spec.bgm.k];if(o&&o.buf){const s=off.createBufferSource(),g=off.createGain();g.gain.value=AU.BGM[spec.bgm.k][2];s.buffer=o.buf;s.loop=true;s.loopStart=o.st;s.loopEnd=o.en;s.connect(g);g.connect(AU.mus);AU.mus.gain.value=spec.bgm.gain==null?.85:spec.bgm.gain;s.start(0,o.st)}} // 실제 음악 파일을 게임과 같은 경로로(압축기 포함) 렌더
    if(spec.music){AU.M.mode=spec.music.mode;AU.M.int=spec.music.int;AU.M.next=.05;AU.mus.gain.value=spec.music.gain==null?1:spec.music.gain;if(spec.music.cut)AU.musF.frequency.value=spec.music.cut;AU._sched(spec.secs-.1)}
    if(spec.beam){

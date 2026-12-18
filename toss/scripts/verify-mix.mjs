@@ -38,7 +38,7 @@ try{
    ['_streak',4.6,2,3],['ready',6.1],['surge',6.9],['heart',9.5],['heart',10.55]]
  for(let i=0;i<23;i++)pickups.push(['xp',.82+i*.088,i])
  const cues=[['warn',3.5,6],['graze',5.4,0,-1],['_sweep',8,-1],['leak',9.08,6],['hurt',10.2,1,-.6]]
- async function render(name,track,sfx){
+ async function render(name,track,sfx,musicOnly=false){
    const {result,draws}=await page.evaluate(async spec=>{
      let draws=0
      const random=Math.random
@@ -47,7 +47,7 @@ try{
        const result=await __test.auRender(spec)
        return {result,draws}
      }finally{Math.random=random}
-   },{secs:12,bgm:track?{k:track}:null,sfx:[...sfx].sort((a,b)=>a[1]-b[1]),wav:true})
+   },{secs:12,musicOnly,bgm:track?{k:track}:null,sfx:[...sfx].sort((a,b)=>a[1]-b[1]),wav:true})
    assert.equal(draws,0,'전투용 난수 호출 '+name)
    assert.equal(result.clip,0,name)
    assert(result.peakDb<-.5&&result.peakDb> -38,name)
@@ -56,6 +56,38 @@ try{
    if(stage)await fs.writeFile(stage+'-'+name+'.wav',data)
    return data
  }
+ // 같은 보스 음악의 리미터 뒤 출력을 대조한다. 효과음 소리만 끄고 실제 볼륨 제어는 유지한다.
+ const main=[['hurt',1,0],['bomb',4],['_sweep',7,1],['warn',10,2]]
+ const short=[['leak',1.05,4],['warn',4.12,1],['leak',7.06,5],['hurt',10.05,0]]
+ const ref=await render('cue-bed','boss',main,true)
+ const overlap=await render('cue-overlap','boss',main.concat(short),true)
+ const gainDelta=(t,test=overlap,base=ref)=>{
+   const begin=44+Math.round(t*44100)*4
+   const energy=b=>{
+     let sum=0
+     for(let i=begin;i<begin+4*5512;i+=2)sum+=b.readInt16LE(i)**2
+     assert(sum>0)
+     return sum
+   }
+   return 10*Math.log10(energy(test)/energy(base))
+ }
+ const shifts=[1.23,4.57,7.33,10.15,11.75].map(t=>gainDelta(t))
+ console.log('위험 신호가 겹친 구간의 반주 차이 dB',shifts.map(x=>x.toFixed(2)))
+ assert(shifts.slice(0,2).every(x=>Math.abs(x)<.15),'약한 후속 효과가 기존 감쇠를 끊음')
+ // 돌파(.49)는 충전(.54)보다 짧고 강하다. 충전 중에는 그 두 음량 사이로만 복귀한다.
+ assert(shifts[2]>20*Math.log10(.49/.54)-.1 && shifts[2]<0,'충전 도중 돌파 후 음악이 과하게 복귀함')
+ assert(shifts[3]<-2 && Math.abs(shifts[4])<.15,'더 강한 피격과 이후 음악 복원')
+ // 실제 효과음과 사격을 모두 섞은 같은 순서에서도 방향과 출력 한계를 확인한다.
+ const combat=await render('combat-overlap','boss',[...bed,...main,...short])
+ const side=balance(combat,7.06)
+ console.log('충전과 돌파가 겹친 방향 차이 dB',side.toFixed(2))
+ assert(side>1,'오른쪽 충전과 돌파의 방향')
+ // 새 판에서는 이전 폭발 예약을 버려야 한다. 효과음 없이 동일 배경 음악만 대조한다.
+ const reset=await render('cue-reset','boss',[['duck',1,.2,.9],['flush',1.12]],true)
+ const clean=await render('cue-clean','boss',[],true)
+ const resetDelta=gainDelta(1.45,reset,clean)
+ console.log('재시작 후 반주 차이 dB',resetDelta.toFixed(2))
+ assert(Math.abs(resetDelta)<.15,'재시작 후 이전 감쇠가 남음')
  for(const track of [null,'play','boss']){
    const key=track||'dry'
    if(track)await render(key+'-music',track,[])
