@@ -36,6 +36,24 @@ try {
   if(!missing)await page.waitForFunction(()=>__test.auState().smp)
   assert(requests>0)
   assert.equal(await page.evaluate(()=>__test.auState().smp),!missing)
+  // 샘플 도착 전에도 중앙 방어음을 경고에서 분리한다. 다음 방어까지 감쇠가 남으면 안 된다.
+  const guard=await page.evaluate(async()=>{
+   const play=sfx=>__test.auRender({secs:1.5,sfx,wav:true})
+   const block=await play([['block',1]])
+   const baseline=window.__wav
+   const mix=await play([['warn',.12,-6],['block',.12],['block',1]])
+   return {block,mix,baseline,warning:window.__wav}
+  })
+  assert.ok(guard.block.peakDb>-42 && guard.block.clip===0 && guard.mix.clip===0)
+  const a=Buffer.from(guard.baseline,'base64'),b=Buffer.from(guard.warning,'base64')
+  const energy=data=>{
+   let v=0
+   for(let i=44+44100*4;i<data.length;i+=2)v+=data.readInt16LE(i)**2
+   return v
+  }
+  const recovery=10*Math.log10(energy(b)/energy(a))
+  console.log('방어음 복귀 dB',missing?'대체음':'원음',recovery)
+  assert.ok(Math.abs(recovery)<1,'다음 방어음 감쇠 잔류')
   const combat=[]
   for(let i=0;i<42;i++){
    const t=.1+i*.09
