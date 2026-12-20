@@ -51,6 +51,7 @@ export function verifyAit(bytes, receipt, channel) {
     assert(sha(data(name)) === sha(read('node_modules/' + path)), '고지 내용 불일치 ' + name)
   }
   console.log('[AIT]', channel, paths.length, '개 파일과 음원 4개, 고지 3개 확인')
+  return files
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

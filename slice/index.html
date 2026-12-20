@@ -5964,7 +5964,7 @@ paintVolume()
 // 입력은 즉시 적용하고 드래그 중의 연속 저장만 합친다.
 let volumeTimer,dragLevel
 function saveLevel(){
- clearTimeout(volumeTimer)
+ clearTimeout(volumeTimer);volumeTimer=null
  if(lastLevel!==Number(savedValue(volumeKey)))pSet(volumeKey,String(lastLevel))
 }
 musicSlider.addEventListener('pointerdown',()=>{dragLevel=lastLevel})
@@ -5985,7 +5985,13 @@ musicSlider.addEventListener('input',()=>{
  volumeTimer=setTimeout(saveLevel,180)
 })
 musicSlider.addEventListener('change',saveLevel)
-window.addEventListener('pagehide',()=>{if(changedKeys.has(volumeKey))saveLevel()})
+// 모바일에서는 change나 pagehide 없이 타이머와 오디오 시계가 함께 멎을 수 있다.
+function finishVolumeEdit(){
+ endVolumeDrag()
+ AU._listenUntil=0
+ if(volumeTimer!=null)saveLevel()
+}
+window.addEventListener('pagehide',finishVolumeEdit)
 //@portal{
 // 토스판의 소리 제어는 플랫폼이 맡는다. 포털의 전체 음소거와 광고 상태는 바꾸지 않는다.
 const flightMix=new Map()
@@ -6407,6 +6413,7 @@ function resetInput(){
  if(id!==null&&cv.hasPointerCapture(id))cv.releasePointerCapture(id)
 }
 function suspendPlay(){
+ finishVolumeEdit()
  resetInput()
  if(ST==='play')pauseGame()
  else if(ST==='pause')quitDisarm()
