@@ -536,6 +536,8 @@ test('소리 — 음악 모드 전환 · 효과음 전 종이 들리고 넘치�
   for (const e of (await T<{ bgm: string }>('__test.auState()')).bgm.split(',')) { const [k, st, tail] = e.split(':'); expect(+st, k + ' 루프 시작').toBeLessThan(0.03); expect(+tail, k + ' 루프 끝이 파일 안').toBeGreaterThan(-0.0015) }
   await expect.poll(async () => (await T<{ track: string }>('__test.auState()')).track).toBe('play')
   await expect.poll(async () => (await T<{ smp: boolean }>('__test.auState()')).smp, { timeout: 15000 }).toBe(true) // 제작 효과음 묶음 로드
+  // 실제 전투의 자동 사격이 오프라인 렌더와 샘플 카운터에 끼어들지 않도록 한다.
+  await page.click('#pauseBtn')
   const names = await T<string[]>('__test.auNames()')
   expect(names.length, '효과음 종류').toBeGreaterThanOrEqual(30)
   const n0 = (await T<{ smpN: number }>('__test.auState()')).smpN
@@ -549,6 +551,16 @@ test('소리 — 음악 모드 전환 · 효과음 전 종이 들리고 넘치�
     expect(audio.peakDb).toBeGreaterThan(-40)
     expect(audio.peakDb).toBeLessThan(-1.5)
   }
+  // 예전 묶음이 캐시에 남아 새 전환음이 전부 합성 폴백으로 바뀌어도 총 발음 수 검사는 통과한다.
+  for (const cue of ['wave', 'mine', 'hatch', 'boss', 'bossP2', 'best']) {
+    const played = await page.evaluate(async name => {
+      const engine = (window as any).__test
+      const before = engine.auState().smpN
+      await engine.auRender({secs: 3, sfx: [[name, .1]]})
+      return engine.auState().smpN - before
+    }, cue)
+    expect(played, cue + ' 전환음 파일 재생').toBe(1)
+  }
   // 파일을 못 읽은 경우의 합성음 폴백도 전 종이 들린다
   await T('__test.auNoSmp(true)')
   const fb = await T<[string, number, number][]>(`(async()=>{const o=[];for(const n of __test.auNames()){const r=await __test.auRender({secs:3.2,sfx:[[n,.1,4,0]]});o.push([n,r.peakDb,r.clip])}return o})()`)
@@ -560,6 +572,7 @@ test('소리 — 음악 모드 전환 · 효과음 전 종이 들리고 넘치�
     const r = await T<{ rmsDb: number; peakDb: number }>(`__test.auRender({secs:8,music:{mode:'${m}',int:2}})`)
     expect(r.rmsDb, m + ' 음악이 들림').toBeGreaterThan(-45); expect(r.peakDb, m + ' 음악 과대').toBeLessThan(-3)
   }
+  await page.click('#resumeBtn')
   await T(`__test.spawnBoss('warden')`)
   await expect.poll(async () => (await T<{ mode: string }>('__test.auState()')).mode).toBe('boss')
   await expect.poll(async () => (await T<{ track: string }>('__test.auState()')).track).toBe('boss')

@@ -5,7 +5,9 @@ import assert from 'node:assert/strict'
 
 const base='http://127.0.0.1:3030/slice/'
 const browser=await webkit.launch()
-const stage=process.argv[2]
+// --laser로 같은 조건에서 연속 주포가 경고와 방어음을 덮는지 확인한다.
+const laser=process.argv.includes('--laser')
+const stage=process.argv.slice(2).find(arg=>arg!=='--laser')
 const page=await browser.newPage()
 try{
  const errors=[]
@@ -38,7 +40,10 @@ try{
    for(let i=-2;i<=5;i++)bed.push(['shot',at+i*.118,0],['hit',at+i*.118+.053,-sign*4,false])
  }
  async function render(label,events){
-   const result=await page.evaluate(async sfx=>__test.auRender({secs:9,bgm:{k:'boss'},sfx,wav:true}),events.sort((a,b)=>a[1]-b[1]))
+   const result=await page.evaluate(spec=>__test.auRender(spec),{
+     secs:9,bgm:{k:'boss'},sfx:events.sort((a,b)=>a[1]-b[1]),wav:true,
+     laser:laser?[.08,8.94]:undefined
+   })
    assert.equal(result.clip,0,label)
    const wav=Buffer.from(await page.evaluate(()=>window.__wav),'base64')
    if(stage)await fs.writeFile(stage+'-'+label+'.wav',wav)
