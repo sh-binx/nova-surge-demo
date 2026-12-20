@@ -298,7 +298,7 @@ THE SOFTWARE.
   <div class="center off" id="hangar">
     <div class="hwrap">
       <div id="bay">
-        <div class="hback" id="hBack">← Back</div>
+        <button type="button" class="hback" id="hBack">← Back</button>
         <div class="hnav">
           <button id="hPrev" aria-label="Previous ship"></button>
           <div aria-live="polite"><div class="hrole" id="hRole"></div><div class="hname" id="hName"></div></div>
@@ -8071,8 +8071,15 @@ function hgFrame(now){
  const angle=launch?2.48:.86
  for(let i=1;i<HG.grp.children.length;i++)HG.grp.children[i].visible=launch
  HG.grp.rotation.set(0,angle+(HG.cur==='A'?0:Math.PI)+HG.yaw+idle*.11+t*.35,launch?-.05:.12,'YXZ')
- HG.grp.position.set((launch?0:.08)-.1*t,.032*idle,0)
- HG.grp.scale.setScalar(Math.min(1,HG.cam.aspect/1.4)*((HG.cur==='A'?1.16:1.03)-.23*t))
+ // 기수를 가까이 두는 제목 자세와 한 바퀴 돌려 보는 격납고의 투영 여백은 다르다.
+ const fit=Math.min(1,HG.cam.aspect/1.4)
+ const racer=HG.cur==='A'
+ const size=racer ? (launch ? 1.16 : 1) : 1.03
+ // 좁은 격납고는 기체 아래 남는 공간을 써서 왼쪽 위 버튼을 피한다.
+ const narrow=clamp((1.4-HG.cam.aspect)/.25,0,1)
+ const lift=launch ? 0 : .19*((HG.cur==='B'?0:fit)-narrow)
+ HG.grp.position.set((launch?0:.08)-.1*t,lift+.032*idle,0)
+ HG.grp.scale.setScalar(fit*(size-.23*t))
  HG.r.render(HG.sc,HG.cam)
 }
 $('hcv').addEventListener('pointerdown',e=>{
@@ -8083,7 +8090,11 @@ $('hcv').addEventListener('pointerdown',e=>{
 $('hcv').addEventListener('pointermove',e=>{
  if(HG.drag?.id===e.pointerId)HG.yaw=HG.drag.yaw+(e.clientX-HG.drag.x)*6/e.currentTarget.clientWidth
 })
-$('hcv').addEventListener('lostpointercapture',()=>{HG.drag=null})
+// 터치 화면은 두 번째 손가락에도 암묵적으로 캡처를 준다. 회전을 시작한 손만 해제한다.
+function endHangarDrag(e){
+ if(HG.drag?.id===e.pointerId)HG.drag=null
+}
+for(const event of ['pointerup','pointercancel','lostpointercapture'])$('hcv').addEventListener(event,endHangarDrag)
 function hgRefresh(){const key=HG.cur,sh=SHIPS[key]
  const owned=META.ships.owned.includes(key)
  const up=META.ships.up[key]||(META.ships.up[key]={hull:0,thr:0,ars:0,srg:0})

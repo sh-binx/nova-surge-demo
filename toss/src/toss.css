@@ -183,3 +183,15 @@ body:has(#modal.on) #fx,body:has(#reward.on) #fx{visibility:hidden}
 #aitExit [data-a="retry"]{flex:none;width:100%}
 #aitExit [data-a="retry"][hidden]{display:none}
 #aitExit .ait-btn:focus-visible{outline:2px solid #fff;outline-offset:2px}
+
+/* 격납고에서만 뒤로·음악·효과음을 한 줄에 두어 회전하는 날개와 기체 능력 설명을 비운다. */
+#ui #hangar:not(.off) #hBack{top:10px;left:10px;width:68px;min-width:0;height:44px;justify-content:center;padding:0}
+#ui #hangar:not(.off) ~ #aitSnd{left:86px}
+#ui #hangar:not(.off) ~ #aitSnd .ait-snd{width:44px;min-width:44px;justify-content:center;padding:0}
+#ui #hangar:not(.off) ~ #aitSnd span{display:none}
+@media(orientation:landscape) and (max-width:680px){
+ #ui #hangar #bay .hnav{gap:3px}
+ #ui #hangar #bay .hnav button{width:44px;min-width:44px}
+ #ui #hangar #bay .hname{word-break:keep-all;font-size:16px}
+ #ui #hangar #bay .hrole{letter-spacing:0;word-break:keep-all}
+}

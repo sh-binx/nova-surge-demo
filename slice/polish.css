@@ -674,3 +674,5 @@ body:has(#modal.on,#reward.on) #toast{visibility:hidden}
 #musicVolume::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:21px;border:2px solid #07172b;border-radius:3px;background:#d9fcff}
 #musicVolume::-moz-range-thumb{width:12px;height:17px;border:2px solid #07172b;border-radius:3px;background:#d9fcff}
 #musicVolume:focus-visible{outline:2px solid #e5fcff;outline-offset:-2px}
+#ui #hangar #hBack{border:0;cursor:pointer}
+#ui #hangar #hBack:focus-visible{outline:2px solid var(--ice);outline-offset:-3px}
