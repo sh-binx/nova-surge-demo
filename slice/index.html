@@ -4405,7 +4405,14 @@ const AU={ac:null,_adMute:false,_platformMute:false,_musOff:false,musicLevel:70,
    this.noise(.24,.18*v,.307,860,'bandpass',.75,245,pan)
   }
  },
- tele(x){const p=this._px(x);if(!this._s('charge',.88,1.19,p))this._air(p,480,1740,1.05,.023,.17,.23)},
+ tele(x){
+  if(!this._on()||this.sfxOff)return
+  // 급강하 출발 지점과 순간이동 도착 지점의 짧은 예고를 레이저·획득음보다 앞에 둔다.
+  this._clearCue(.2,true)
+  this.duck(.56,.16)
+  const p=clamp(this._px(x)*1.7,-.65,.65)
+  if(!this._s('charge',1,1.19,p))this._air(p,480,1740,1.05,.023,.17,.23)
+ },
  // 첫 입력에 WAV가 아직 없을 때도 같은 접점과 가압음 계열을 유지한다.
  _latch(weight=1,delay=0){
   this.noise(.065,.14*weight,delay,1720,'bandpass',.86,650)
