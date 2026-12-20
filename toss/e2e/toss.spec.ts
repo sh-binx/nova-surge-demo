@@ -939,3 +939,55 @@ test('무음 보스 진입 8종과 격추 원인별 대응, 재출격 초기화'
   }
   expect(errs).toEqual([])
 })
+
+test('배경음악 음량은 효과음과 분리하고 소리를 다시 켜면 이전 값으로 돌아간다',async ({page})=>{
+  const {errs}=await open(page)
+  const slider=page.locator('#musicVolume')
+  const gain=()=>page.evaluate(()=>(window as any).__test.auState().musicGain)
+  const pause=async()=>{
+    await page.tap('#playBtn')
+    await page.tap('#pauseBtn')
+    await expect(slider).toBeVisible()
+  }
+  await pause()
+  await expect(page.getByRole('slider',{name:'배경음악 음량'})).toHaveValue('70')
+  await koScan(page,'음량 조절')
+  for(const [width,height] of [[568,320],[844,390]]){
+    await page.setViewportSize({width,height})
+    await expect.poll(()=>slider.evaluate(el=>{
+      const r=el.getBoundingClientRect()
+      return r.left>=0&&r.right<=innerWidth&&r.height>=44&&document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===el
+    })).toBe(true)
+    if(process.env.NOVA_MIX_SHOTS)await page.screenshot({path:process.env.NOVA_MIX_SHOTS+'/toss-'+width+'.png'})
+  }
+  const rect=(await slider.boundingBox())!
+  await page.touchscreen.tap(rect.x+rect.width/2,rect.y+rect.height/2)
+  await expect(slider).toHaveValue('50')
+  await expect.poll(gain,{intervals:[50,100,150]}).toBeCloseTo(.85*.5,2)
+  await expect.poll(gain).toBeCloseTo(.85*.5*.55,2)
+  await slider.press('Home')
+  await expect(page.locator('#aitMus')).toHaveAttribute('aria-pressed','false')
+  await expect(page.locator('#aitSfx')).toHaveAttribute('aria-pressed','true')
+  await expect.poll(gain).toBeLessThan(.001)
+  await page.tap('#aitMus')
+  await expect(slider).toHaveValue('50')
+  await page.tap('#aitSfx')
+  await slider.press('ArrowRight')
+  await expect(slider).toHaveValue('55')
+  await expect(page.locator('#aitSfx')).toHaveAttribute('aria-pressed','false')
+  await slider.press('Escape')
+  expect((await st(page)).ST).toBe('play')
+  await expect.poll(gain).toBeCloseTo(.85*.55,2)
+  await expect.poll(async()=> (await mock<Record<string,string>>(page,'window.__mock.store()'))['u:mockUserHash01:ns2_music_level']).toBe('55')
+  await page.reload()
+  await pause()
+  await expect(slider).toHaveValue('55')
+  await page.tap('#aitMus')
+  await expect(slider).toHaveValue('0')
+  expect((await pf(page)).audio.sysMuted).toBe(true)
+  await slider.press('End')
+  await expect(slider).toHaveValue('100')
+  expect((await pf(page)).audio.sysMuted).toBe(false)
+  await expect(page.locator('#aitSfx')).toHaveAttribute('aria-pressed','false')
+  expect(errs).toEqual([])
+})

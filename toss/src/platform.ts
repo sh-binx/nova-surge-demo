@@ -27,7 +27,7 @@ export interface GameHooks {
 type Insets = { top: number; bottom: number; left: number; right: number }
 
 /** 영구 저장 키 — 게임 메타(샐비지·기체·강화·난이도) · 최고 점수 · 이름 · 사운드 설정. */
-export const PERSIST_KEYS = ['ns2_meta', 'ns2_best', 'ns2_name', 'ns2_snd', 'ns2_mus', 'ns2_sfx'] as const
+export const PERSIST_KEYS = ['ns2_meta', 'ns2_best', 'ns2_name', 'ns2_snd', 'ns2_mus', 'ns2_sfx', 'ns2_music_level'] as const
 type Pending = { base: string | null; value: string | null; writing?: string | null }
 const OWNER_KEY = 'ns2_toss_owner' // localStorage 미러의 주인(유저 식별키) — 같은 기기에서 토스 계정이 바뀌면 미러를 비운다
 

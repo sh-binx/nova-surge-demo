@@ -1,6 +1,7 @@
 {
   "_comment": "NOVA SURGE 한국어 표시 사전 — exact(완전 일치, 앞뒤 공백 보존) → patterns(정규식; $n=캡처 그대로, §n=캡처를 다시 사전 번역) 순으로 적용. 게임 로직은 영문 키를 그대로 쓰고 표시 계층에서만 바꾼다.",
   "exact": {
+    "Music volume": "배경음악 음량",
     "No breaches": "방어 목표",
     "Hold line": "방어 유지",
     "Line held": "방어 성공",

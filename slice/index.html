@@ -226,7 +226,7 @@ THE SOFTWARE.
   .hbal{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:#ffcf4a;margin-top:12px}
   .hback{pointer-events:auto;cursor:pointer;font-family:ui-monospace,Menlo,monospace;font-size:12.5px;color:#8b97b9;margin-top:8px;padding:15px 26px;display:inline-block} /* 모바일 터치 히트영역 ≥44 */
 </style>
-<link rel="stylesheet" href="polish.css?v=flight-20261218a">
+<link rel="stylesheet" href="polish.css?v=flight-20261220d">
 </head>
 <body>
 <canvas id="c" tabindex="-1" style="outline:none"></canvas>
@@ -359,6 +359,11 @@ THE SOFTWARE.
           <button type="button" id="holdEffects" aria-label="Sound effects">SFX <b aria-hidden="true"></b></button>
         </div>
         <!--@portal}-->
+        <div class="musicLevel">
+          <label for="musicVolume">Music volume</label>
+          <b id="musicPercent" aria-hidden="true"></b>
+          <input type="range" id="musicVolume" min="0" max="100" step="5" value="70">
+        </div>
         <div class="hbtn" id="quitBtn" aria-live="polite">← Quit to Menu</div>
       </div>
     </div>
@@ -4065,9 +4070,12 @@ const SVG={
 }
 
 /* ============ AUDIO ============ */
-const AU={ac:null,_adMute:false,_platformMute:false,musOff:false,_sfxOff:false, // musOff·sfxOff=플레이어가 음악·효과음을 따로 끈 상태
+const AU={ac:null,_adMute:false,_platformMute:false,_musOff:false,musicLevel:70,_sfxOff:false, // musOff·sfxOff=플레이어가 음악·효과음을 따로 끈 상태
   // muted=광고 중 음소거 · sysMuted=CG 플랫폼 뮤트 버튼(설정이 항상 우선)
  // 광고가 프레임을 멈춰도 이미 재생 중인 음악과 효과음은 오디오 시계로 끈다.
+ get musOff(){return this._musOff},
+ set musOff(v){this._musOff=!!v;this._onMusicChange?.()},
+ _musicGain(mode){return (mode==='menu'?1:mode==='over'?.8:.85)*this.musicLevel/100},
  get sfxOff(){return this._sfxOff},
  set sfxOff(v){
   if(v&&!this._sfxOff&&this.duckG)this._releaseMusic()
@@ -4482,16 +4490,18 @@ const AU={ac:null,_adMute:false,_platformMute:false,musOff:false,_sfxOff:false, 
   let g=0;while(M.next<end&&g++<4000){try{this._step(M.step,M.next)}catch(e){}M.next+=this.SD;M.step=(M.step+1)%256}},
  // 매 프레임: 게임 상태 → 음악 모드·세기·필터, 음소거, 레이저 지속음, 저체력 심장음
  frame(ST,S,slow){const ac=this.ac;if(!ac||this._off)return;const t=ac.currentTime,M=this.M
-  const menu=ST==='start'||ST==='hangar'||ST==='lb',dim=ST==='pause'||ST==='levelup'||ST==='reward'||ST==='adplay'
+  // 조절 직후에는 일시정지 필터를 잠시 걷어 실제 전투 음량을 들려준다.
+  const preview=ST==='pause'&&t<this._listenUntil
+  const menu=ST==='start'||ST==='hangar'||ST==='lb',dim=(ST==='pause'&&!preview)||ST==='levelup'||ST==='reward'||ST==='adplay'
   const mode=menu?'menu':ST==='over'?'over':S.elite?'boss':'play',it=S.wave<2?0:S.wave<4?1:S.wave<8?2:3
   if(M.mode==='off'){M.mode=mode;M.next=t+.08;M.step=0}
   if(mode!==M.mode){M.mode=mode;M.step=0;M.cur=null} // 모드가 바뀌면 진행 첫 마디부터
   M.int=mode==='boss'?3:it
   this._bgm(mode,t)
-  const on=this._on()&&!this._hid,k=[on,mode,dim,slow,this.musOff,this.sfxOff].join()
+  const on=this._on()&&!this._hid,k=[on,mode,dim,slow,this.musOff,this.sfxOff,this.musicLevel].join()
   if(k!==this._k){this._k=k
    this.master.gain.setTargetAtTime(on?1:0,t,.03)
-   this.mus.gain.setTargetAtTime(this.musOff?0:(mode==='menu'?1:mode==='over'?.8:.85)*(dim?.55:1),t,this.musOff?.05:.25)
+   this.mus.gain.setTargetAtTime(this.musOff?0:this._musicGain(mode)*(dim?.55:1),t,(this.musOff||preview)?.05:.25)
    this.sfx.gain.setTargetAtTime(this.sfxOff?0:1,t,.03)
    this.musF.frequency.setTargetAtTime(dim?520:slow?800:mode==='over'?1400:16000,t,slow?.05:.18)}
   const lz=t<this._lz&&ST==='play'&&!this.sfxOff;if(lz!==this._lzOn){this._lzOn=lz;this.lzG.gain.setTargetAtTime(lz?.03:0,t,.04)}
@@ -5932,6 +5942,50 @@ function submitScore(score,wave,diff,dur){if(requestedQA||!(score>0))return;if(P
 function fetchBoard(){if(PF)return Promise.resolve(null);return fetch(SB_URL+'/rest/v1/runs?select=name,score,wave,diff&order=score.desc&limit=100',{headers:_sbH}).then(r=>r.ok?r.json():null).catch(()=>null)}
 // ── CrazyGames SDK v3 (광고·게임플레이 이벤트 · 오프플랫폼은 목업 폴백) ──
 let CG=null,CG_READY=false,requestPortalAd
+// 음소거와 마지막 양수 음량을 별도로 저장한다. 100%는 기존 믹스의 상한이다.
+const musicSlider=document.getElementById('musicVolume')
+const musicPercent=document.getElementById('musicPercent')
+const volumeKey='ns2_music_level'
+function readLevel(raw){
+ const n=Number(raw)
+ return n>=5&&n<=100&&n%5===0?n:null
+}
+AU.musicLevel=readLevel(savedValue(volumeKey))??AU.musicLevel
+let lastLevel=AU.musicLevel
+function paintVolume(){
+ const v=AU.musOff?0:AU.musicLevel
+ if(musicSlider.valueAsNumber!==v)musicSlider.value=String(v)
+ musicSlider.style.setProperty('--level',v+'%')
+ musicPercent.textContent=v+'%'
+}
+AU._onMusicChange=paintVolume
+paintVolume()
+// WebKit에서는 터치로 눈금을 누르면 change가 생략되기도 한다.
+// 입력은 즉시 적용하고 드래그 중의 연속 저장만 합친다.
+let volumeTimer,dragLevel
+function saveLevel(){
+ clearTimeout(volumeTimer)
+ if(lastLevel!==Number(savedValue(volumeKey)))pSet(volumeKey,String(lastLevel))
+}
+musicSlider.addEventListener('pointerdown',()=>{dragLevel=lastLevel})
+function endVolumeDrag(){dragLevel=null}
+for(const event of ['pointerup','pointercancel','blur','keydown'])musicSlider.addEventListener(event,endVolumeDrag)
+musicSlider.addEventListener('input',()=>{
+ const value=musicSlider.valueAsNumber
+ lastLevel=value||dragLevel||lastLevel
+ AU.musicLevel=lastLevel
+ if(AU.ac)AU._listenUntil=AU.ac.currentTime+1.6
+ if(AU.musOff!==(value===0)){
+  if(PF)PF.setSound('music',value>0)
+  else document.getElementById('holdMusic').click()
+ }
+ paintVolume()
+ changedKeys.add(volumeKey)
+ clearTimeout(volumeTimer)
+ volumeTimer=setTimeout(saveLevel,180)
+})
+musicSlider.addEventListener('change',saveLevel)
+window.addEventListener('pagehide',()=>{if(changedKeys.has(volumeKey))saveLevel()})
 //@portal{
 // 토스판의 소리 제어는 플랫폼이 맡는다. 포털의 전체 음소거와 광고 상태는 바꾸지 않는다.
 const flightMix=new Map()
@@ -5995,6 +6049,16 @@ requestPortalAd=(ticket,kind,accept,cancel)=>{
     if(CG.game&&CG.game.addSettingsChangeListener)CG.game.addSettingsChangeListener(s=>{AU.sysMuted=!!(s&&s.muteAudio)})}catch(e){}
    try{ // CG data → 로컬 복원(iframe localStorage 유실 대비, 로컬이 비어있을 때만 — v1 QA 전례)
     const backup=k=>{try{return changedKeys.has(k)?null:CG.data?.getItem(k)}catch{return null}}
+    if(changedKeys.has(volumeKey)){
+     try{CG.data?.setItem(volumeKey,String(lastLevel))}catch{}
+    }else if(readLevel(savedValue(volumeKey))===null){
+     const level=readLevel(backup(volumeKey))
+     if(level!==null){
+      lastLevel=AU.musicLevel=level
+      writeLocal(volumeKey,String(level))
+      paintVolume()
+     }
+    }
     for(const [key,{set,read}] of flightMix){
      // 저장소가 막힌 프레임에서도 SDK가 준비되는 동안 직접 바꾼 값은 남긴다.
      if(changedKeys.has(key)){
@@ -6352,7 +6416,7 @@ document.addEventListener('visibilitychange',()=>{
  if(document.hidden)suspendPlay()
  else if(ST==='pause')$('resumeBtn').focus({preventScroll:true})
 })
-addEventListener('keydown',e=>{const k=e.code;if(e.target.matches('input,textarea,select'))return;AU.unlock()
+addEventListener('keydown',e=>{const k=e.code;if(e.target.matches('input,textarea,select')&&!(e.target===musicSlider&&k==='Escape'))return;AU.unlock()
  if((k==='ArrowLeft'||k==='KeyA'||k==='ArrowRight'||k==='KeyD')&&(ST!=='play'||e.repeat))return
  if(k==='ArrowLeft'||k==='KeyA'){keyMove.l=true;e.preventDefault()}
  else if(k==='ArrowRight'||k==='KeyD'){keyMove.r=true;e.preventDefault()}
@@ -7815,6 +7879,7 @@ $('lbName').addEventListener('change',e=>{PNAME=(e.target.value.trim()||PNAME).s
 $('retryBtn').onclick=()=>{if(ST==='over')requestAd('retryBtn',begin)} // 재시작 시 미드게임 인터스티셜(있으면)
 // ── 일시정지 ──
 function showFlightHold(){
+ AU._listenUntil=0
  const seconds=Math.floor(S.t),hp=Math.max(0,Math.ceil(S.hp)),charge=Math.floor(clamp(S.surge,0,100))
  $('holdWave').textContent='WAVE '+S.wave
  $('holdClock').textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')
@@ -7840,7 +7905,7 @@ function resumeGame(){
 // 토스판은 소리 설정이 대화상자와 같은 층에 있다. 앱 종료창의 키 입력은 가로채지 않는다.
 document.addEventListener('keydown',e=>{
  if(ST!=='pause'||e.key!=='Tab'||e.altKey||e.ctrlKey||e.metaKey||$('ui').inert)return
- const controls=[...document.querySelectorAll('#pause [role="button"],#pause button:enabled,#aitSnd button:enabled')].filter(el=>el.getClientRects().length)
+ const controls=[...document.querySelectorAll('#pause [role="button"],#pause button:enabled,#pause input:enabled,#aitSnd button:enabled')].filter(el=>el.getClientRects().length)
  if(!controls.length)return
  e.preventDefault()
  const i=controls.indexOf(document.activeElement)
@@ -8082,14 +8147,14 @@ if(DEV)window.__test={ // 하네스 전용 검증 레버 (DEV 게이트 — 공�
  setSalv:n=>{META.salv=n;saveMeta()},
  spawn:(type,x)=>spawnFoe(type,x==null?rnd(-FW,FW):x,TOPZ-2), // 적 즉시 스폰(검증용)
  spawnAt:(type,x,z)=>{const f=spawnFoe(type,x,z);return !!f}, feature:w=>waveFeature(w), lineOp:()=>Math.round(defLine.material.opacity*100)/100, // 3차 검증: 위치 지정 스폰·웨이브 특집·방어선 농도
- drop:(k,x,z)=>!!spawnDrop(k,x==null?0:x,z==null?-6:z), dropKinds:()=>drops.map(d=>d.k), b3:()=>({barrier:S.barrier,rerolls:S.rerolls,phoenix:S.phoenix,evo:Object.keys(E).filter(k=>E[k]),mag:performance.now()<S.magUntil,ulv:{...ULV}}), offerNow:()=>offer('LEVEL UP'), auMusic:b=>{AU.musOff=!b}, auNoSmp:b=>{AU.noSmp=!!b}, auState:()=>({smp:!!AU._sb,smpN:AU._sn||0,musOff:AU.musOff,sfxOff:AU.sfxOff,track:AU._tr?AU._tr.k:null,bgm:Object.keys(AU._bg||{}).filter(k=>AU._bg[k].buf).map(k=>k+':'+AU._bg[k].st.toFixed(3)+':'+(AU._bg[k].buf.duration-AU._bg[k].en).toFixed(3)).join(),ctx:AU.ac?AU.ac.state:'none',on:AU._on()&&!AU._hid,mode:AU.M?AU.M.mode:'off',int:AU.M?AU.M.int:0,step:AU.M?AU.M.step:0,master:AU.master?Math.round(AU.master.gain.value*100)/100:null}),
+ drop:(k,x,z)=>!!spawnDrop(k,x==null?0:x,z==null?-6:z), dropKinds:()=>drops.map(d=>d.k), b3:()=>({barrier:S.barrier,rerolls:S.rerolls,phoenix:S.phoenix,evo:Object.keys(E).filter(k=>E[k]),mag:performance.now()<S.magUntil,ulv:{...ULV}}), offerNow:()=>offer('LEVEL UP'), auMusic:b=>{AU.musOff=!b}, auNoSmp:b=>{AU.noSmp=!!b}, auState:()=>({smp:!!AU._sb,smpN:AU._sn||0,musOff:AU.musOff,sfxOff:AU.sfxOff,musicLevel:AU.musicLevel,musicGain:AU.mus?.gain.value,track:AU._tr?AU._tr.k:null,bgm:Object.keys(AU._bg||{}).filter(k=>AU._bg[k].buf).map(k=>k+':'+AU._bg[k].st.toFixed(3)+':'+(AU._bg[k].buf.duration-AU._bg[k].en).toFixed(3)).join(),ctx:AU.ac?AU.ac.state:'none',on:AU._on()&&!AU._hid,mode:AU.M?AU.M.mode:'off',int:AU.M?AU.M.int:0,step:AU.M?AU.M.step:0,master:AU.master?Math.round(AU.master.gain.value*100)/100:null}),
  auNames:()=>Object.keys(AU).filter(k=>typeof AU[k]==='function'&&k[0]!=='_'&&!['unlock','tone','noise','duck','frame','laser','beam','flush','drop'].includes(k)),
  auRender:async spec=>{const sr=44100,n=sr*spec.secs|0,off=new OfflineAudioContext(2,n,sr),K=['_audioSeed','ac','master','comp','sfx','evoG','powerG','guardG','_powerUntil','_evoUntil','mus','duckG','_ducks','musF','dly','nb','lzG','laserBus','bmG','bmPan','bmArc','_bm','M','_t','_k','_vw','_vn','_sh','_passing','muted','sysMuted'],keep={};for(const k of K)keep[k]=AU[k]
   AU._off=true;let buf;try{AU._audioSeed=2045;AU._init(off);AU.muted=AU.sysMuted=false
    if(spec.freshRun)AU.flush()
    if(spec.musicOnly)AU.sfx.gain.value=0
-   AU._sh=false;AU._passing=-1;if(spec.bgm){const o=AU._bg&&AU._bg[spec.bgm.k];if(o&&o.buf){const s=off.createBufferSource(),g=off.createGain();g.gain.value=AU.BGM[spec.bgm.k][2];s.buffer=o.buf;s.loop=true;s.loopStart=o.st;s.loopEnd=o.en;s.connect(g);g.connect(AU.mus);AU.mus.gain.value=spec.bgm.gain==null?.85:spec.bgm.gain;s.start(0,o.st)}} // 실제 음악 파일을 게임과 같은 경로로(압축기 포함) 렌더
-   if(spec.music){AU.M.mode=spec.music.mode;AU.M.int=spec.music.int;AU.M.next=.05;AU.mus.gain.value=spec.music.gain==null?1:spec.music.gain;if(spec.music.cut)AU.musF.frequency.value=spec.music.cut;AU._sched(spec.secs-.1)}
+   AU._sh=false;AU._passing=-1;if(spec.bgm){const o=AU._bg&&AU._bg[spec.bgm.k];if(o&&o.buf){const s=off.createBufferSource(),g=off.createGain();g.gain.value=AU.BGM[spec.bgm.k][2];s.buffer=o.buf;s.loop=true;s.loopStart=o.st;s.loopEnd=o.en;s.connect(g);g.connect(AU.mus);AU.mus.gain.value=spec.bgm.gain??AU._musicGain(spec.bgm.k);s.start(0,o.st)}} // 실제 음악 파일을 게임과 같은 경로로(압축기 포함) 렌더
+   if(spec.music){AU.M.mode=spec.music.mode;AU.M.int=spec.music.int;AU.M.next=.05;AU.mus.gain.value=spec.music.gain??AU._musicGain(spec.music.mode);if(spec.music.cut)AU.musF.frequency.value=spec.music.cut;AU._sched(spec.secs-.1)}
    if(spec.beam){
     AU.bmG.gain.setTargetAtTime(.1,.04,.05)
     AU.bmG.gain.setTargetAtTime(0,spec.secs-.2,.05)
