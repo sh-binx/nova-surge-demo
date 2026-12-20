@@ -5994,7 +5994,21 @@ window.addEventListener('pagehide',finishVolumeEdit)
 // 토스판의 소리 제어는 플랫폼이 맡는다. 포털의 전체 음소거와 광고 상태는 바꾸지 않는다.
 // SDK가 뒤늦게 연결되면 지나간 판을 재생하지 않고 현재 조종 가능 여부만 보낸다.
 let menuReady=false,loadingSent=false,playingSent=false
+// 페이지가 보관될 때 visibilitychange가 생략돼도 조종과 소리를 함께 멈춘다.
+// 광고 종료가 화면 복귀보다 먼저 와도 보상은 받고, 조종은 직접 재개한다.
+let pageAway=false,siteMuted=false,adBlurred=false
+const syncMute=()=>{AU.sysMuted=pageAway||adBlurred||siteMuted}
+addEventListener('pagehide',()=>{pageAway=true;syncMute();suspendPlay()})
+addEventListener('pageshow',()=>{pageAway=false;adBlurred=false;syncMute()})
+addEventListener('blur',()=>{if(pendingAd){adBlurred=true;syncMute()}})
+function restoreAdFocus(){
+ if(adBlurred){adBlurred=false;syncMute()}
+}
+addEventListener('focus',restoreAdFocus)
+// 임베드된 창이 focus 없이 첫 탭부터 받는 경우도 있다.
+addEventListener('pointerdown',e=>{if(e.isTrusted&&!pendingAd)restoreAdFocus()},true)
 syncPortalGame=()=>{
+ if(ST==='play'&&(pageAway||adBlurred||document.hidden||GLG.lost)){pauseGame();return}
  if(!CG_READY||(!menuReady&&ST==='start'))return
  if(!loadingSent){loadingSent=true;cgEvt('loadingStop')}
  const playing=ST==='play'
@@ -6060,8 +6074,8 @@ requestPortalAd=(ticket,kind,accept,cancel)=>{
    cgEvt('loadingStart')
    syncPortalGame()
    try{ // CG 플랫폼 뮤트 연동 — 사이트 뮤트 버튼이 게임 오디오에 항상 우선(설정 문서 요구)
-    if(CG.game&&CG.game.settings&&CG.game.settings.muteAudio)AU.sysMuted=true
-    if(CG.game&&CG.game.addSettingsChangeListener)CG.game.addSettingsChangeListener(s=>{AU.sysMuted=!!(s&&s.muteAudio)})}catch(e){}
+    siteMuted=!!CG.game?.settings?.muteAudio;syncMute()
+    if(CG.game&&CG.game.addSettingsChangeListener)CG.game.addSettingsChangeListener(s=>{siteMuted=!!s?.muteAudio;syncMute()})}catch(e){}
    try{ // CG data → 로컬 복원(iframe localStorage 유실 대비, 로컬이 비어있을 때만 — v1 QA 전례)
     const backup=k=>{try{return changedKeys.has(k)?null:CG.data?.getItem(k)}catch{return null}}
     if(changedKeys.has(volumeKey)){
