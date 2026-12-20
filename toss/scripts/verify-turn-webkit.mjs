@@ -8,6 +8,9 @@ import {origin,prepareFlight} from './flight-page.mjs'
 
 const hook=`
 window.probe=()=>({mode:ST,weapon:S.primary,used:S.surgeFired,target:tx,id:steeringPointer,w:VW})
+window.upgrade=()=>{S.rerolls=2;offer('LEVEL UP')}
+window.rolls=()=>S.rerolls
+window.bonus=()=>offerBonusPrompt()
 window.charge=()=>{S.surge=100;tx=player.position.x=0}
 `
 const browser=await webkit.launch()
@@ -104,6 +107,49 @@ try{
   const first=await begin('#sbtn')
   await page.evaluate(()=>dispatchEvent(new Event('resize')))
   check((await end(0)).used===first.used+1,'같은 크기 알림으로 탭 손실')
+  const pressAcrossTurn=async target=>{
+   const b=await target.boundingBox()
+   await page.mouse.move(b.x+b.width/2,b.y+b.height/2)
+   await page.mouse.down()
+   await turn()
+   await page.mouse.up()
+  }
+  const state=()=>page.evaluate(()=>probe().mode)
+  await page.evaluate(()=>upgrade())
+  const roll=page.locator('#rerollBtn')
+  await pressAcrossTurn(roll)
+  const left=await page.evaluate(()=>rolls())
+  check(left===2,'회전 중 다시 뽑기 소진')
+  await roll.tap()
+  check(await page.evaluate(()=>rolls())===left-1,'다시 뽑기 재탭')
+  const card=page.locator('#cards .card').first()
+  await pressAcrossTurn(card)
+  check(await state()==='levelup','회전 중 강화 확정')
+  if(await state()==='play')await page.evaluate(()=>upgrade())
+  // WebView의 click 누락을 보완하는 touchend 경로도 이전 배치의 탭을 받지 않아야 한다.
+  await card.evaluate(el=>{
+   const b=el.getBoundingClientRect()
+   const point={identifier:99,clientX:b.x+b.width/2,clientY:b.y+b.height/2}
+   window.cardTouch=type=>{
+    const e=new Event(type,{bubbles:true,cancelable:true})
+    Object.assign(e,{touches:type==='touchstart'?[point]:[],changedTouches:[point]})
+    el.dispatchEvent(e)
+   }
+   cardTouch('touchstart')
+  })
+  await turn()
+  await page.evaluate(()=>cardTouch('touchend'))
+  check(await state()==='levelup','회전 중 보완 탭으로 강화 확정')
+  if(await state()==='play')await page.evaluate(()=>upgrade())
+  await card.focus()
+  await page.keyboard.press('Enter')
+  check(await state()==='play','회전 후 키보드 선택 실패')
+  await page.evaluate(()=>bonus())
+  const back=page.locator('#rwCont')
+  await pressAcrossTurn(back)
+  check(await state()==='reward','회전 중 보너스 포기')
+  if(await state()==='reward')await back.tap()
+  check(await state()==='play','회전 후 비행 재개 실패')
   await page.close()
  }
 }finally{await browser.close()}

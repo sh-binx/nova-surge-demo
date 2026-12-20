@@ -3,9 +3,16 @@ import assert from 'node:assert/strict'
 import {webkit} from 'playwright'
 import {fileURLToPath} from 'node:url'
 import {readFileSync,readdirSync} from 'node:fs'
+import {verifyAit} from './verify-ait.mjs'
+import {types} from './flight-page.mjs'
+
+// 두 채널을 연속으로 만들면 dist에는 마지막 것만 남는다. --ait는 검증한 시험 패키지에서만 읽는다.
+const read=ext=>readFileSync(new URL('../out/nova-surge.test.'+ext,import.meta.url))
+const files=process.argv.includes('--ait')?verifyAit(read('ait'),JSON.parse(read('json')),'test'):null
 const root=new URL('../dist/',import.meta.url)
 const assets=new URL('assets/',root)
-const scripts=readdirSync(assets).filter(f=>f.endsWith('.js')).map(f=>readFileSync(new URL(f,assets),'utf8')).join('')
+const scripts=files?Object.keys(files).filter(name=>/^sources\/assets\/.*\.js$/.test(name))
+ .map(name=>Buffer.from(files[name]).toString()).join(''):readdirSync(assets).filter(f=>f.endsWith('.js')).map(f=>readFileSync(new URL(f,assets),'utf8')).join('')
 assert(scripts.includes('ait-ad-test-rewarded-id')&&!scripts.includes('ait.v2.live.'))
 const browser=await webkit.launch()
 try{
@@ -15,6 +22,10 @@ try{
  await page.route('**/*',r=>{
   const u=new URL(r.request().url()),name=u.pathname.slice(1)||'index.html'
   if(u.origin!=='http://127.0.0.1:3030'||!/^(assets\/)?[\w.-]+\.\w+$/.test(name))return r.abort()
+  if(files){
+   const bytes=files['sources/'+name]
+   return bytes?r.fulfill({body:Buffer.from(bytes),contentType:types[name.split('.').pop()]}):r.abort()
+  }
   return r.fulfill({path:fileURLToPath(new URL(name,root))})
  })
  await page.clock.install()
@@ -50,6 +61,15 @@ try{
  assert.deepEqual(await page.evaluate(()=>probe.loads.map(e=>e.releases)),Array(8).fill(1))
  await page.tap('#playBtn')
  await page.evaluate(()=>__die())
+ const box=await page.locator('#reviveAd').boundingBox()
+ await page.mouse.move(box.x+box.width/2,box.y+box.height/2)
+ await page.mouse.down()
+ for(const [width,height] of [[390,844],[844,390]]){
+  await page.setViewportSize({width,height})
+  await page.evaluate(()=>new Promise(requestAnimationFrame))
+ }
+ await page.mouse.up()
+ assert.equal((await state()).loads,4,'회전 전에 누른 부활 버튼이 광고를 요청함')
  await page.tap('#reviveAd')
  assert.equal((await state()).loads,5)
  await page.evaluate(()=>probe.rewards()[0].onEvent({type:'loaded'}))

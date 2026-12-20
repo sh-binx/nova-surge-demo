@@ -1,6 +1,6 @@
 import {readFileSync} from 'node:fs'
 export const origin='http://127.0.0.1:3030'
-const types={html:'text/html; charset=utf-8',css:'text/css',js:'application/javascript',woff2:'font/woff2',
+export const types={html:'text/html; charset=utf-8',css:'text/css',js:'application/javascript',woff2:'font/woff2',
  glb:'model/gltf-binary',webp:'image/webp',wav:'audio/wav',mp3:'audio/mpeg'}
 
 // 로컬 자산과 동일한 프레임 시계로 홈 제스처 여백 및 도중 회전을 비교한다.

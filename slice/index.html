@@ -6478,13 +6478,18 @@ addEventListener('keyup',e=>{const k=e.code
 const weaponRow=$('wsel')
 // 회전 후 같은 버튼 위에서 손을 놓으면 브라우저가 click도 보낼 수 있다.
 // 키보드 및 보조기술의 독립적인 활성화는 그대로 둔다.
-function onFlightClick(el,activate){
+// 선택창의 자식 버튼은 다시 뽑을 때마다 바뀐다. 창에서 먼저 눌림을 확인해
+// 손을 뗄 때 실행되는 광고·재시작과 보상 선택에도 같은 기준을 적용한다.
+for(const el of [weaponRow,$('pauseBtn'),$('modal'),$('reward'),$('over'),$('pause')]){
  let downLayout=null
- el.addEventListener('pointerdown',()=>{downLayout=flightLayout})
+ el.addEventListener('pointerdown',e=>{
+  if(e.isPrimary)downLayout=flightLayout
+ },true)
  el.addEventListener('click',e=>{
-  if(e.detail>0&&downLayout!==null&&downLayout!==flightLayout)return
-  activate(e)
- })
+  if(e.detail===0||downLayout===null||downLayout===flightLayout)return
+  e.preventDefault()
+  e.stopImmediatePropagation()
+ },true)
 }
 for(const el of [sbtn,weaponRow]){
  el.addEventListener('pointerdown',e=>{
@@ -6526,7 +6531,7 @@ for(const el of [sbtn,weaponRow]){
  }
  for(const name of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(name,finish)
 }
-onFlightClick(weaponRow,e=>{
+weaponRow.addEventListener('click',e=>{
  const chip=e.target.closest('.wchip')
  if(ST==='play'&&chip)setPrimary(chip.dataset.w)
 })
@@ -6671,7 +6676,7 @@ function maybeOffer(){if(ST!=='play'||S.pendingOffers<=0)return
   clear()
   if(e.touches.length!==1||ST!=='levelup'||!cards.contains(e.target))return
   const card=e.target.closest('button.card'),t=e.touches[0]
-  if(card)tap={card,id:t.identifier,x:t.clientX,y:t.clientY,time:e.timeStamp}
+  if(card)tap={card,layout:flightLayout,id:t.identifier,x:t.clientX,y:t.clientY,time:e.timeStamp}
  },{passive:true,capture:true})
  function still(t){
   return tap&&t&&tap.id===t.identifier&&Math.hypot(t.clientX-tap.x,t.clientY-tap.y)<=10
@@ -6683,7 +6688,7 @@ function maybeOffer(){if(ST!=='play'||S.pendingOffers<=0)return
  cards.addEventListener('touchend',e=>{
   if(!tap)return
   const {card,time}=tap,t=e.changedTouches[0]
-  const valid=!e.touches.length&&still(t)&&e.timeStamp-time<500
+  const valid=tap.layout===flightLayout&&!e.touches.length&&still(t)&&e.timeStamp-time<500
   clear()
   if(!valid||!e.cancelable||document.hidden||GLG.lost||pendingAd||ST!=='levelup'||
      !card.contains(document.elementFromPoint(t.clientX,t.clientY)))return
@@ -7973,7 +7978,7 @@ function quitToMenu(){
  reset();$('pause').classList.add('off');hideVictory();$('start').classList.remove('off');ST='start';$('playBtn').focus({preventScroll:true})}
 let quitArm=null
 function quitDisarm(){if(!quitArm)return;clearTimeout(quitArm);quitArm=null;$('quitBtn').textContent='← Quit to Menu';$('quitBtn').classList.remove('arm')}
-onFlightClick($('pauseBtn'),pauseGame);$('resumeBtn').onclick=resumeGame
+$('pauseBtn').addEventListener('click',pauseGame);$('resumeBtn').onclick=resumeGame
 $('quitBtn').onclick=()=>{if(ST!=='pause'||$('ui').inert||document.hidden)return
  if(quitArm){quitToMenu();return} // 실수로 판을 버리지 않게 한 번 더 확인
  $('quitBtn').textContent='Tap again to end this run';$('quitBtn').classList.add('arm');quitArm=setTimeout(quitDisarm,3000)}
