@@ -13,7 +13,9 @@ const origin='http://127.0.0.1:3030'
 const types={html:'text/html; charset=utf-8',css:'text/css',js:'application/javascript',woff2:'font/woff2',
   glb:'model/gltf-binary',webp:'image/webp',wav:'audio/wav',mp3:'audio/mpeg'}
 const browser=await webkit.launch()
-try{
+try{await verify()}finally{await browser.close()}
+
+async function verify(){
  const page=await browser.newPage({viewport:{width:844,height:390},hasTouch:true,isMobile:true})
  page.setDefaultTimeout(10000)
  const errors=[]
@@ -47,6 +49,46 @@ try{
  })
  await page.goto(origin)
  await page.tap('#playBtn')
+ if(process.argv.includes('--orientation')){
+  const orientation=()=>page.evaluate(()=>__mock.orientation)
+  assert.equal(await orientation(),'landscape')
+  for(const hidden of [false,true]){
+   await page.waitForFunction(()=>__toss.state().audio.ctx==='running')
+   await page.evaluate(hidden=>{
+    if(hidden)Object.defineProperty(document,'hidden',{configurable:true,value:true})
+    dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true}))
+   },hidden)
+   assert.equal(await orientation(),'portrait')
+   await page.waitForFunction(()=>__toss.state().audio.ctx==='suspended')
+   if(!hidden){
+    // 페이지를 떠나기 전의 재생 요청이 늦게 완료되는 순서를 재현한다.
+    const held=await page.evaluate(async()=>{
+     const ac=__toss.platform.game.AU.ac
+     await ac.resume()
+     await new Promise(resolve=>setTimeout(resolve,180))
+     return __toss.state().audio
+    })
+    assert.deepEqual(held.holds,['bg'])
+    assert.equal(held.ctx,'suspended','늦게 끝난 재생 요청도 화면 이탈 중에는 정지')
+   }
+   await page.evaluate(()=>dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})))
+   if(hidden){
+    assert.equal(await page.evaluate(()=>__toss.state().audio.ctx),'suspended')
+    await page.evaluate(()=>{
+     delete document.hidden
+     document.dispatchEvent(new Event('visibilitychange'))
+    })
+   }
+   await page.waitForFunction(()=>__toss.state().audio.ctx==='running')
+   assert.equal(await orientation(),'landscape','같은 페이지 복귀 후 가로 고정')
+   assert.equal(await page.evaluate(()=>__toss.platform.game.state()),'pause')
+   await page.tap('#resumeBtn')
+   await page.waitForFunction(()=>__toss.platform.game.state()==='play')
+  }
+  assert.deepEqual(errors,[])
+  console.log('페이지 복귀 2종 가로 방향과 소리 복원, 직접 재개 통과')
+  return
+ }
  await page.tap('#pauseBtn')
  await page.tap('#aitSfx')
  const interrupt=async level=>page.evaluate(level=>{
@@ -123,4 +165,4 @@ try{
  await page.waitForFunction(()=>window.outputPeak()>.001)
  assert.deepEqual(errors,[])
  console.log('테스트 AIT 전환과 복귀 통과')
-}finally{await browser.close()}
+}

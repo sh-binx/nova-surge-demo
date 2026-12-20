@@ -131,11 +131,7 @@ export class TossPlatform {
     this.applyInsets(this.readInsets())
     try { this.sdk.SafeArea.subscribe({ onEvent: i => this.applyInsets(i) }) } catch (e) { console.warn('[toss] SafeArea.subscribe 실패', e) }
 
-    const orient = (async () => {
-      try {
-        if (this.sdk.Screen.setOrientation.isSupported()) await withTimeout(this.sdk.Screen.setOrientation({ type: 'landscape' }), this.stepMs)
-      } catch (e) { console.warn('[toss] 가로 고정 실패 — 무시', e) }
-    })()
+    const orient = this.orient('landscape')
 
     try {
       const r = await withTimeout(this.sdk.User.getAnonymousKey(), this.stepMs)
@@ -153,10 +149,15 @@ export class TossPlatform {
 
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.onBackground(); else this.onForeground() })
     window.addEventListener('pagehide', () => {
+      this.pageAway = true
       this.onBackground()
-      try { if (this.sdk.Screen.setOrientation.isSupported()) void this.sdk.Screen.setOrientation({ type: 'portrait' }).catch(() => {}) } catch { /* no-op */ }
+      void this.orient('portrait')
     })
-    window.addEventListener('pageshow', () => { if (!document.hidden) this.onForeground() })
+    window.addEventListener('pageshow', () => {
+      // 캐시에서 복원된 문서는 init을 다시 거치지 않는다.
+      this.pageAway = false
+      if (!document.hidden) this.onForeground()
+    })
 
     this.ads.interstitial.load()
     this.ads.rewarded.load()
@@ -343,6 +344,15 @@ export class TossPlatform {
   /** 오디오 홀드(백그라운드·광고·종료 모달) — 하나라도 있으면 AudioContext 를 즉시 suspend. */
   private hold(r: string) { this.holds.add(r); this.applyAudio() }
   private release(r: string) { this.holds.delete(r); this.applyAudio() }
+  // 터치로 요청한 재생이 화면 이탈이나 광고 시작보다 늦게 끝날 수 있다.
+  private readonly stopLatePlayback = () => {
+    const ac = this.game?.AU.ac
+    if (!ac || !this.holds.size || ac.state !== 'running') return
+    void ac.suspend().then(() => {
+      // 반대로 정지 요청이 복귀보다 늦게 끝난 경우다.
+      if (!this.holds.size && this.game?.AU.ac === ac && ac.state === 'suspended') return ac.resume()
+    }).catch(() => {})
+  }
   private applyAudio() {
     const au = this.game?.AU
     if (!au) return
@@ -351,8 +361,13 @@ export class TossPlatform {
     const ac = au.ac
     if (!ac) return
     try {
-      if (held && ac.state === 'running') void ac.suspend()
-      else if (!held && ac.state !== 'running') void ac.resume().catch(() => {}) // iOS interrupted 포함
+      if (held) {
+        ac.addEventListener('statechange', this.stopLatePlayback)
+        this.stopLatePlayback()
+      } else {
+        ac.removeEventListener('statechange', this.stopLatePlayback)
+        if (ac.state !== 'running') void ac.resume().catch(() => {}) // iOS interrupted 포함
+      }
     } catch { /* no-op */ }
   }
   audioState() { return { holds: [...this.holds], ctx: this.game?.AU.ac?.state ?? 'none', muted: this.game?.AU.muted, sysMuted: this.game?.AU.sysMuted } }
@@ -362,7 +377,21 @@ export class TossPlatform {
     if (this.game && this.game.state() === 'play') this.game.pause() // 돌아왔을 때 갑자기 맞지 않게 일시정지
     this.hold('bg')
   }
-  private onForeground() { this.release('bg') }
+  private pageAway = false
+  private orientation: 'portrait' | 'landscape' = 'landscape'
+  private async orient(type: 'portrait' | 'landscape') {
+    this.orientation = type
+    try {
+      if (!this.sdk.Screen.setOrientation.isSupported()) return
+      await withTimeout(this.sdk.Screen.setOrientation({ type }), this.stepMs)
+    } catch { console.warn('[toss] 화면 방향 전환 실패') }
+  }
+
+  private onForeground() {
+    if (this.pageAway) return
+    if (this.orientation === 'portrait') void this.orient('landscape')
+    this.release('bg')
+  }
 
   private onBack() {
     if (this.adShowing || this.exiting) return
