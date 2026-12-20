@@ -6229,8 +6229,8 @@ function requestAd(button,then){
   if(ST!==from)return
   if(ok||!rewarded){
    then()
-   // 결과 화면에서 숨겨진 뒤 광고가 끝나면 기존 visibilitychange가 비행을 멈출 수 없다.
-   if((GLG.lost||document.hidden)&&ST==='play')pauseGame()
+   // 광고 도중 다른 창으로 이동하면 결과창에서 받은 blur로는 부활 뒤의 비행을 막지 못한다.
+   if((GLG.lost||document.hidden||AU._unfocused)&&ST==='play')pauseGame()
   }
   else if(!PF&&label){
    // 보급 화면은 일반 토스트를 가린다. 해당 버튼 안에서 바로 재시도를 안내한다.

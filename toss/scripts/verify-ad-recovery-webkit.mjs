@@ -52,6 +52,33 @@ try{
  const state=()=>page.evaluate(()=>({slot:__toss.state().ads.rewarded,loads:probe.rewards().length,
   shows:probe.shows.length,paused:__toss.state().audio.holds.includes('ad'),blocked:document.querySelector('#over').inert,
   balance:__slice.state.metaSalv,game:__slice.state.ST}))
+ // 앱이 보이는 분할 화면에서는 blur만 오고 visibilitychange가 생략될 수 있다.
+ if(process.argv.includes('--revive-blur')){
+  await page.tap('#playBtn')
+  await page.evaluate(()=>{
+   __die()
+   probe.rewards().at(-1).onEvent({type:'loaded'})
+  })
+  await page.tap('#reviveAd')
+  await page.evaluate(()=>{
+   const show=probe.shows[0]
+   show.onEvent({type:'show'})
+   dispatchEvent(new Event('blur'))
+   if(document.hidden)throw Error('화면이 보이는 상태에서 초점만 잃어야 함')
+   for(const type of ['userEarnedReward','dismissed','dismissed'])show.onEvent({type})
+  })
+  const away=await state()
+  console.log('다른 창에서 광고 종료',away)
+  assert.deepEqual([away.game,away.blocked,away.paused,away.shows],['pause',false,false,1])
+  await page.evaluate(()=>dispatchEvent(new Event('focus')))
+  assert.equal((await state()).game,'pause')
+  await page.tap('#resumeBtn')
+  assert.equal((await state()).game,'play')
+  await page.evaluate(()=>__die())
+  assert.equal(await page.locator('#reviveAd').isVisible(),false)
+  assert.deepEqual(errors,[])
+  console.log('직접 이어하기 뒤 부활 재지급 없음')
+ }else{
  const advance=ms=>page.clock.fastForward(ms)
  for(const wait of [15000,5000,15000,15000,15000,45000,15000,60000])await advance(wait+100)
  const exhausted=await state()
@@ -120,4 +147,5 @@ try{
  assert.deepEqual(await page.evaluate(()=>probe.shows.map(r=>r.releases)),[1,1,1,1])
  assert.deepEqual(errors,[])
  console.log('늦은 응답 무시, 취소 후 부활, 두 배 지급 한 번',balance,earned,final.balance)
+ }
 }finally{await browser.close()}
