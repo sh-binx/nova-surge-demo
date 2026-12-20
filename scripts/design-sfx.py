@@ -3,17 +3,37 @@
 # requires-python = ">=3.11"
 # dependencies = ["numpy>=2", "scipy>=1.14"]
 # ///
+import argparse
+from hashlib import sha256
+from io import BytesIO
 from pathlib import Path
+import subprocess
 
 import numpy as np
 from scipy.io import wavfile
 from scipy.signal import butter, sosfilt
 
-path = Path(__file__).resolve().parents[1] / 'slice' / 'sfx.wav'
-sr, data = wavfile.read(path)
-assert sr == 32000 and data.dtype == np.int16 and data.ndim == 1 and len(data) >= 663139
-# 기존 묶음의 조각 시작점은 유지한다. 기존 파일 뒤에 전투·경고용 레이어를 더한다.
-out = np.pad(data[:663139], (0, 113661))
+# 11월 보정 직후의 묶음에서 시작한다. 완성본을 재료로 읽으면 보존 구간의 손상까지 복사된다.
+BASE = 'd2f7138bf23124282376747f3df0941785537b1e:slice/sfx.wav'
+BASE_SHA256 = '32f5fc5b1d29e4d593b37b365318557383b2a81dfcaed642419de77dd1e03a7b'
+root = Path(__file__).resolve().parents[1]
+path = root / 'slice' / 'sfx.wav'
+parser = argparse.ArgumentParser(description='NOVA SURGE 단발 효과음 제작')
+parser.add_argument('--source', type=Path, help='Git 이력이 없는 경우의 11월 보정 원본')
+parser.add_argument('--check', action='store_true', help='완성본을 덮어쓰지 않고 재현 결과와 대조')
+args = parser.parse_args()
+if args.source:
+    source = args.source.read_bytes()
+else:
+    try:
+        source = subprocess.check_output(['git', 'cat-file', 'blob', BASE], cwd=root, stderr=subprocess.PIPE)
+    except (OSError, subprocess.CalledProcessError):
+        parser.error('원본 이력이 없습니다. --source로 ' + BASE + ' 파일을 지정하세요.')
+if sha256(source).hexdigest() != BASE_SHA256:
+    parser.error('11월 보정 원본의 SHA-256이 다릅니다.')
+sr, data = wavfile.read(BytesIO(source))
+assert sr == 32000 and data.dtype == np.int16 and data.shape == (663139,)
+out = np.pad(data, (0, 113661))
 rng = np.random.default_rng(1216)
 t = np.arange(sr) / sr
 
@@ -213,4 +233,12 @@ out = np.pad(out, (0, round(27.84*sr)-len(out)))
 release = vent(565, 1820, .077, .014) + .62*motor(107, .09, .009)
 release += .46*late(air(271, 1010, .058, .009), .036)
 put(27.6, .225, release, -1)
-wavfile.write(path, sr, out)
+buffer = BytesIO()
+wavfile.write(buffer, sr, out)
+result = buffer.getvalue()
+if args.check:
+    if not path.is_file() or path.read_bytes() != result:
+        raise SystemExit('slice/sfx.wav가 원본에서 합성한 결과와 다릅니다.')
+    print('효과음 재현 일치', len(result), sha256(result).hexdigest()[:12])
+else:
+    path.write_bytes(result)
