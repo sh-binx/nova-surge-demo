@@ -449,6 +449,8 @@ export class TossPlatform {
       this.release('ad')
       slot.consumeAndReload()
       done(rewarded, dismissed && displayed && !rewarded)
+      // 결과창에서 이탈하면 그때는 멈출 전투가 없다. 광고 종료로 부활·재시작한 뒤 다시 확인한다.
+      if (this.holds.has('bg') && this.game?.state() === 'play') this.game.pause()
     }
     this.adShowing = true
     if (this.game && this.game.state() === 'play') this.game.pause()

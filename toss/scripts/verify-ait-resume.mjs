@@ -47,8 +47,36 @@ async function verify(){
    return dst
   }
  })
- await page.goto(origin)
+ const adAway=process.argv.includes('--ad-away')
+ await page.goto(adAway ? origin+'/?dev' : origin)
  await page.tap('#playBtn')
+ if(adAway){
+  await page.waitForFunction(()=>__toss.state().ads.rewarded==='loaded' && window.__die)
+  await page.evaluate(()=>__die())
+  await page.tap('#reviveAd')
+  await page.evaluate(()=>{
+   if(!__mock.adVisible)throw Error('부활 광고가 열리지 않음')
+   dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true}))
+  })
+  await page.waitForFunction(()=>!__mock.adVisible && !__toss.state().adShowing)
+  const away=await page.evaluate(()=>[__slice.state.ST,__toss.state().audio.holds,__mock.adShows.length])
+  console.log('부활 완료 시 화면 이탈 상태',away)
+  assert.deepEqual(away,['pause',['bg'],1])
+  const flight=()=>page.evaluate(()=>[__slice.state.waveTime,__slice.state.hp])
+  const held=await flight()
+  assert.ok(held[1]>0)
+  await page.waitForTimeout(2100)
+  assert.deepEqual(await flight(),held)
+  await page.evaluate(()=>dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})))
+  await page.locator('#resumeBtn').waitFor({state:'visible'})
+  assert.equal(await page.evaluate(()=>__slice.state.ST),'pause')
+  await page.tap('#resumeBtn')
+  assert.deepEqual(await page.evaluate(()=>[__slice.state.ST,__toss.state().audio.holds,__mock.adShows.length]),['play',[],1])
+  assert.deepEqual(errors,[])
+  await page.waitForFunction(t=>__slice.state.waveTime>t,held[0])
+  console.log('한 번의 광고로 부활 후 직접 재개 통과',held)
+  return
+ }
  if(process.argv.includes('--orientation')){
   const orientation=()=>page.evaluate(()=>__mock.orientation)
   assert.equal(await orientation(),'landscape')
