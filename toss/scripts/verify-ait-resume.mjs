@@ -199,7 +199,7 @@ async function verify(){
    const game=__toss.platform.game,a=game.AU
    return game.state()===(paused?'pause':'play') && a.ac.state==='running' &&
     Math.abs(a.mus.gain.value-expected)<.002 && Math.abs(a.sfx.gain.value-Number(sfx))<.002 &&
-    Math.abs(a.master.gain.value-1)<.002
+    Math.abs(a.master.gain.value-Number(expected>0||sfx))<.002
   },{expected,sfx,paused})
   const values=await page.evaluate(()=>{
    const au=__toss.platform.game.AU
@@ -211,6 +211,54 @@ async function verify(){
    assert.equal(await page.getAttribute('#aitMus','aria-pressed'),String(!!music))
    assert.equal(await page.getAttribute('#aitSfx','aria-pressed'),String(sfx))
   }
+ }
+ if(process.argv.includes('--delayed-volume')){
+  // 앞선 저장이 응답하지 않은 동안 다른 음량을 고르고 change 없이 앱을 떠난다.
+  await page.evaluate(()=>{
+   const storage=__TOSS_SDK__.Storage
+   const write=storage.setItem
+   storage.setItem=function(k,v){
+    if(!k.endsWith(':ns2_music_level'))return write.call(this,k,v)
+    return new Promise(resolve=>{
+     window.finishLevel=()=>resolve(write.call(this,k,v))
+     window.waitingLevel=v
+    })
+   }
+   const slider=document.querySelector('#musicVolume')
+   slider.value='55'
+   slider.dispatchEvent(new Event('input',{bubbles:true}))
+   slider.dispatchEvent(new Event('change',{bubbles:true}))
+  })
+  await page.waitForFunction(()=>window.waitingLevel==='55')
+  assert.deepEqual(await interrupt(35),{level:'35',preview:false,paused:true})
+  await back()
+  await checkMix('55% 응답 전 복귀',35,false)
+  await page.evaluate(()=>finishLevel())
+  await page.waitForFunction(()=>window.waitingLevel==='35')
+  await page.tap('#aitMus')
+  await checkMix('앞선 55%만 저장된 상태에서 음악 끄기',0,false)
+  await page.waitForFunction(()=>window.outputPeak()<1e-5)
+  const saved=()=>page.evaluate(()=>{
+   const prefix='u:mockUserHash01:', key=prefix+'ns2_music_level'
+   const saved=__mock.store()
+   const pending=JSON.parse(localStorage.getItem('ns2_pending_'+key))
+   return [saved[key],saved[prefix+'ns2_mus'],pending?.value??null]
+  })
+  assert.deepEqual(await saved(),['55','0','35'])
+  // 마지막 쓰기가 처리되기 전에 문서가 사라져도 같은 계정으로 복원해야 한다.
+  await page.reload()
+  await page.tap('#playBtn')
+  await page.tap('#pauseBtn')
+  await checkMix('중단 후 재실행',0,false)
+  assert.deepEqual(await saved(),['35','0',null])
+  await page.tap('#aitMus')
+  await checkMix('음악 다시 켜기',35,false)
+  await page.tap('#resumeBtn')
+  await checkMix('전투 재개',35,false,false)
+  await page.waitForFunction(()=>window.outputPeak()>.001)
+  assert.deepEqual(await saved(),['35','1',null])
+  assert.deepEqual(errors,[])
+  return
  }
  // change 없이 전환하는 순간에 저장되어야 한다. 타이머 실행 뒤 확인하면 회귀를 놓친다.
  const snap=await interrupt(35)
