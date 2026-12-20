@@ -4194,10 +4194,10 @@ const AU={ac:null,_adMute:false,_platformMute:false,musOff:false,_sfxOff:false, 
  // 제작된 효과음(직접 합성한 음원과 CC0 재료를 한 파일로 묶음 · slice/sfx.wav). 이름:[시작초, 길이초, 음량]. 파일을 못 읽으면 각 함수의 합성음이 대신 난다
  SMP:{shot:[0.02,0.18,0.070],shot2:[0.23,0.2,0.068],rail:[0.46,0.55,0.2516],eshot:[1.04,0.22,0.045],hit:[1.29,0.1,0.043],kill:[1.42,0.38,0.10],pop:[1.83,0.22,0.062],blastS:[2.08,0.42,0.1321],boom:[2.53,0.9,0.2142],bigKill:[3.46,1.1,0.2651],bomb:[4.59,1.8,0.269],bossDown:[6.42,1.9,0.2663],death:[8.35,1.25,0.2626],hurt:[9.63,0.34,0.2635],surge:[10.0,1.0,0.143],block:[11.03,0.4,0.1405],barUp:[11.46,0.3599,.104],shieldDown:[11.8499,0.32,.151],heal:[12.1999,0.46,0.1178],magnet:[12.6899,0.4064,0.1915],pick:[13.1263,0.2322,0.0736],coin:[13.3885,0.0995,0.083],crate:[13.5181,0.6,0.096],ready:[14.1481,0.476,0.107],lvl:[14.6541,1.1378,0.1663],epic:[15.8219,1.1262,0.1203],evolve:[16.9781,1.0681,0.1861],buy:[18.0762,0.539,.106],reroll:[18.6452,0.3,.091],revive:[18.9752,0.7779,.160],ui:[19.7831,0.12,.102],dash:[19.9331,0.36,0.0882],blink:[20.3231,0.37,0.121],
   graze0:[20.75,.15,.038],graze1:[20.92,.15,.038],graze2:[21.09,.15,.038],xp:[21.26,.12,.031],crit:[21.41,.19,.099],streak:[21.63,.43,.147],
-  warn:[22.09,.235,.161],heart:[22.35,.44,.15],leak:[22.82,.42,.217],charge:[23.28,.235,.145],
+  warn:[22.09,.235,.155],release:[27.6,.225,.136],heart:[22.35,.44,.15],leak:[22.82,.42,.217],charge:[23.28,.235,.145],
   wave:[24.30,.53,.108],mine:[24.86,.23,.084],hatch:[25.12,.32,.079],
   boss:[25.47,.84,.165],bossP2:[26.34,.60,.121],best:[26.97,.60,.098]},
- _ls(){if(this._sp)return this._sp;return this._sp=fetch('sfx.wav?v=20261220b').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(a=>new Promise((ok,no)=>{let dc=this.ac
+ _ls(){if(this._sp)return this._sp;return this._sp=fetch('sfx.wav?v=20261220c').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(a=>new Promise((ok,no)=>{let dc=this.ac
    try{dc=new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,1,32000)}catch(e){}
    const pr=dc.decodeAudioData(a,ok,no);pr&&pr.then&&pr.then(ok,no)})).then(b=>{this._sb=b}).catch(()=>{this._sp=null})}, // 실패하면 다음 기회(첫 터치·새 판)에 다시 받는다
  _s(k,vm,rate,pan,delay){const b=this._sb,d=this.SMP[k],ac=this.ac;if(!b||!d||d[0]+d[1]>b.duration+.0001||this.noSmp)return false;if(!this._on())return true;if(!this._v(delay))return true
@@ -4323,7 +4323,7 @@ const AU={ac:null,_adMute:false,_platformMute:false,musOff:false,_sfxOff:false, 
   // 첫 점화로 방향을 알리고, 이어지는 박자는 반대편의 돌파 경보를 가리지 않게 낮춘다.
   for(let i=0;i<3;i++){
    if(!this._s('charge',[1,.48,.64][i],.94+i*.07,dir*.6,i*.24))
-    this.tone(335,.21,'triangle',.17,305,i*.24,dir*.6)
+    this.noise(.28,[.37,.18,.24][i],i*.24,640+i*125,'bandpass',1.05,1970,dir*.6)
   }
  },
  hurt(x,side=0){
@@ -4346,10 +4346,8 @@ const AU={ac:null,_adMute:false,_platformMute:false,musOff:false,_sfxOff:false, 
   const out=this._out(direction)
   this.tone(143,.26,'sine',.13,54,0,0,0,out)
   this.noise(.17,.21,0,3100,'bandpass',1.25,430,0,out)
-  for(const [delay,f] of [[0,784],[.085,523]]){
-   this.tone(f,.16,'triangle',.17,f*.68,delay,0,0,out)
-   this.tone(f*1.5,.12,'sine',.085,f,delay+.009,0,0,out)
-  }
+  this.noise(.21,.31,.083,1840,'bandpass',.91,590,0,out)
+  this.noise(.24,.22,.094,670,'bandpass',1,275,0,out)
  },
  heart(){if(!this._s('heart'))for(const d of [0,.17])this.tone(105,.17,'triangle',.14,57,d)},
  surge(){this.duck(.25,.7);if(this._s('surge'))return;this.tone(140,.6,'sine',.2,36);this.tone(55,.45,'sine',.13,30,.05);this.noise(.45,.14,0,5200,'lowpass',.7,200);this.tone(2200,.45,'sine',.04,300)},
@@ -4359,13 +4357,17 @@ const AU={ac:null,_adMute:false,_platformMute:false,musOff:false,_sfxOff:false, 
   this._clearCue(.5,true)
   const pan=this._px(x),v=pan?1.17:1
   this.duck(.56,.31)
-  for(const t of [0,.28]){
-   if(this._s('warn',v,1,pan,t))continue
-   this.tone(233,.2,'square',.079*v,180,t,pan,2200)
-   this.tone(699,.2,'square',.073*v,540,t,pan,3000)
+  // 경고 시작과 두 번째 박의 방향은 그대로 두고, 하중 뒤에 공기가 빠지도록 잇는다.
+  if(!this._s('warn',v,1,pan)){
+   this.noise(.31,.39*v,0,1370,'bandpass',.96,430,pan)
+   this.tone(272,.19,'sine',.086*v,97,0,pan)
+  }
+  if(!this._s('release',v,1,pan,.28)){
+   this.noise(.29,.29*v,.28,1830,'bandpass',.87,610,pan)
+   this.noise(.24,.18*v,.307,860,'bandpass',.75,245,pan)
   }
  },
- tele(x){if(!this._s('charge',.88,1.19,this._px(x)))this.tone(410,.13,'triangle',.132,360,0,this._px(x))},
+ tele(x){const p=this._px(x);if(!this._s('charge',.88,1.19,p))this._air(p,480,1740,1.05,.023,.17,.23)},
  // 첫 입력에 WAV가 아직 없을 때도 같은 접점과 가압음 계열을 유지한다.
  _latch(weight=1,delay=0){
   this.noise(.065,.14*weight,delay,1720,'bandpass',.86,650)
