@@ -5898,9 +5898,21 @@ function drawFX(rdt){fctx.clearRect(0,0,VW,VH)
 function savedValue(k){
  if(PF?.readSaved)return PF.readSaved(k)
  try{return localStorage.getItem(k)}catch{return null}}
+// 읽기만 가능한 저장소에서도 이 창에서 고른 소리를 유지한다. 실제 저장된 값의 변화만 반영한다.
+const observedMix=new Map()
+function readMix(key){
+ const value=savedValue(key)
+ observedMix.set(key,value)
+ return value
+}
 function writeLocal(k,v){
  if(PF?.writeMirror)return PF.writeMirror(k,v)
- try{localStorage.setItem(k,v);if(k==='ns2_meta')fleetSnapshot=v}catch{}}
+ try{
+  localStorage.setItem(k,v)
+  if(k==='ns2_meta')fleetSnapshot=v
+  if(observedMix.has(k))observedMix.set(k,v)
+ }catch{}
+}
 function readFleet(raw){
  let m
  try{m=JSON.parse(raw)}catch{return null}
@@ -5971,7 +5983,7 @@ function readLevel(raw){
  const n=Number(raw)
  return n>=5&&n<=100&&n%5===0?n:null
 }
-AU.musicLevel=readLevel(savedValue(volumeKey))??AU.musicLevel
+AU.musicLevel=readLevel(readMix(volumeKey))??AU.musicLevel
 let lastLevel=AU.musicLevel
 function paintVolume(){
  const v=AU.musOff?0:AU.musicLevel
@@ -5984,14 +5996,29 @@ paintVolume()
 // WebKit에서는 터치로 눈금을 누르면 change가 생략되기도 한다.
 // 입력은 즉시 적용하고 드래그 중의 연속 저장만 합친다.
 let volumeTimer,dragLevel
-function saveLevel(){
+// 입력 이후 다른 창이 저장한 음량은 지연된 change, blur, pagehide로 덮어쓰지 않는다.
+function adoptPortalLevel(){
+ const before=observedMix.get(volumeKey)
+ const value=readMix(volumeKey)
+ const level=readLevel(value)
+ if(value===before||level===null||level===lastLevel)return
  clearTimeout(volumeTimer);volumeTimer=null
- if(lastLevel!==Number(savedValue(volumeKey)))pSet(volumeKey,String(lastLevel))
+ endVolumeDrag()
+ lastLevel=AU.musicLevel=level
+ paintVolume()
+}
+function saveLevel(){
+ if(volumeTimer==null)return
+ if(!PF)adoptPortalLevel()
+ clearTimeout(volumeTimer);volumeTimer=null
+ const stored=PF?savedValue(volumeKey):observedMix.get(volumeKey)
+ if(lastLevel!==readLevel(stored))pSet(volumeKey,String(lastLevel))
 }
 musicSlider.addEventListener('pointerdown',()=>{dragLevel=lastLevel})
 function endVolumeDrag(){dragLevel=null}
 for(const event of ['pointerup','pointercancel','blur','keydown'])musicSlider.addEventListener(event,endVolumeDrag)
 musicSlider.addEventListener('input',()=>{
+ if(!PF)readMix(volumeKey)
  const value=musicSlider.valueAsNumber
  lastLevel=value||dragLevel||lastLevel
  AU.musicLevel=lastLevel
@@ -6042,13 +6069,30 @@ for(const [id,key,channel] of [['holdMusic','ns2_mus','musOff'],['holdEffects','
   button.querySelector('b').textContent=on?'ON':'OFF'
  }
  flightMix.set(key,{set,read:()=>AU[channel]?'0':'1'})
- set(savedValue(key)!=='0')
+ set(readMix(key)!=='0')
  button.addEventListener('click',()=>{
   const on=AU[channel]
   set(on)
   pSet(key,on?'1':'0')
  })
 }
+// 같은 포털의 다른 탭에서 바꾼 개인 설정만 읽는다. 광고와 플랫폼 음소거는 각 창이 관리한다.
+// 쓰기를 되돌려 보내지 않고, 지연된 storage 알림도 현재 저장값을 기준으로 적용한다.
+function syncFlightMix(key){
+ if(!key||key===volumeKey)adoptPortalLevel()
+ for(const [name,control] of flightMix){
+  if(key&&key!==name)continue
+  const before=observedMix.get(name)
+  const value=readMix(name)
+  if(value===before)continue
+  if((value==='0'||value==='1')&&value!==control.read())control.set(value==='1')
+ }
+}
+addEventListener('storage',e=>{
+ if(e.key===volumeKey||flightMix.has(e.key))syncFlightMix(e.key)
+})
+for(const type of ['focus','pageshow'])addEventListener(type,()=>syncFlightMix())
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncFlightMix()})
 // 응답이 끊겨도 시간을 근거로 보상을 확정하거나 전투를 재개하지 않는다.
 // 게임으로 돌아온 사용자가 대기를 직접 취소할 수 있게 한다.
 requestPortalAd=(ticket,kind,accept,cancel)=>{
