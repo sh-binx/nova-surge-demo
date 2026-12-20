@@ -62,6 +62,29 @@ try{
    assert.equal(await modal.locator('[data-a=exit]').textContent(),'그대로 종료')
    assert(await retry.isVisible())
  }
+ async function buyWithStorageBlocked(){
+   await page.evaluate(()=>{
+     const storage=__TOSS_SDK__.Storage
+     const set=storage.setItem.bind(storage)
+     storage.setItem=async(k,v)=>{
+       if(k.endsWith(':ns2_meta')&&!window.canWrite)throw Error('모의 쓰기 거부')
+       return set(k,v)
+     }
+   })
+   const shown=async()=>page.waitForFunction(()=>__hangar.state().ready)
+   await page.tap('#hangarBtn')
+   await shown()
+   await page.tap('#hNext')
+   await shown()
+   await page.tap('#hBuy')
+   await page.tap('[data-up=hull]')
+   await page.tap('#hSel')
+   await page.evaluate(()=>__NS_PF.flushAll())
+   const purchased=['B',0,1]
+   assert.deepEqual(await fleet(),purchased)
+   assert.equal(await account(),6400)
+   return purchased
+ }
  if(process.argv.includes('--latency')){
    await page.evaluate(async()=>{
      const storage=__TOSS_SDK__.Storage
@@ -94,27 +117,53 @@ try{
    assert.equal(await account(),6270)
    assert.deepEqual(await fleet(),['A',6270,0])
    console.log('지연 중 재시도 3회, 요청 1회 유지, 기기 보관 후 계정 동기화 통과')
- }else{
+ }else if(process.argv.includes('--read-loss')){
+   const purchased=await buyWithStorageBlocked()
+   // 계정 쓰기와 기기 저장이 실패한 채로 같은 탭에서 재접속한다.
+   await page.evaluate(()=>sessionStorage.setItem('offline','1'))
+   await replay()
+   assert.deepEqual(await fleet(),purchased,'같은 계정의 탭 복구')
+   // 함대 없이 소리 설정만 남은 다른 조종사에게 첫 조종사의 기체나 잔액을 넘기지 않는다.
    await page.evaluate(()=>{
-     const storage=__TOSS_SDK__.Storage
-     const set=storage.setItem.bind(storage)
-     storage.setItem=async(k,v)=>{
-       if(k.endsWith(':ns2_meta')&&!window.canWrite)throw Error('모의 쓰기 거부')
-       return set(k,v)
-     }
+     sessionStorage.setItem('pilot2','1')
+     sessionStorage.setItem('ns2_pending_u:secondPilot:ns2_mus',JSON.stringify({base:'1',value:'0'}))
    })
-   const shown=async()=>page.waitForFunction(()=>__hangar.state().ready)
-   await page.tap('#hangarBtn')
-   await shown()
-   await page.tap('#hNext')
-   await shown()
-   await page.tap('#hBuy')
-   await page.tap('[data-up=hull]')
-   await page.tap('#hSel')
-   await page.evaluate(()=>__NS_PF.flushAll())
-   const purchased=['B',0,1]
-   assert.deepEqual(await fleet(),purchased)
+   await replay()
+   assert.deepEqual(await fleet(),['A',0,0])
+   assert(await page.evaluate(()=>__NS_PF.temporarySession))
+   await back()
+   await modal.waitFor()
+   assert.match(await info.textContent(),/임시 플레이/)
+   assert(!await retry.isVisible())
+   await page.keyboard.press('Escape')
+   await page.evaluate(()=>{sessionStorage.removeItem('offline');sessionStorage.removeItem('full')})
+   await replay()
+   assert.equal((await fleet())[0],'A')
+   await page.evaluate(async()=>{__test.setSalv(350);await __NS_PF.flushAll()})
+   await page.evaluate(()=>{
+     sessionStorage.removeItem('pilot2')
+     sessionStorage.setItem('full','1')
+     sessionStorage.setItem('offline','1')
+   })
+   await replay()
+   assert.deepEqual(await fleet(),purchased,'기기의 마지막 계정이 달라도 현재 계정의 탭 사본만 복구')
+   await page.evaluate(()=>__test.setSalv(170))
+   await warning()
+   await page.keyboard.press('Escape')
+   await replay()
+   assert.deepEqual(await fleet(),['B',170,1],'오프라인 추가 획득분 유지')
    assert.equal(await account(),6400)
+   await page.evaluate(()=>{sessionStorage.removeItem('full');sessionStorage.removeItem('offline')})
+   await replay()
+   assert.equal(await account(),170)
+   assert.deepEqual(await fleet(),['B',170,1])
+   await page.evaluate(()=>sessionStorage.setItem('pilot2','1'))
+   await replay()
+   assert.deepEqual(await fleet(),['A',350,0])
+   assert.deepEqual(errors,[])
+   console.log('계정 변경과 읽기 중단 뒤 임시 구매·강화·추가 자원, 두 계정 동기화 통과')
+ }else{
+   const purchased=await buyWithStorageBlocked()
    await warning()
    await page.setViewportSize({width:568,height:320})
    await page.waitForFunction(()=>innerWidth===568)

@@ -165,8 +165,11 @@ export class TossPlatform {
 
   private scoped(k: string) { return `u:${this.userKey}:${k}` }
 
-  // SDK와 기기 중 어느 쪽에도 진행을 기록할 수 없는 출격만 임시로 표시한다.
-  get temporarySession() { return !this.storageOk && !this.mirrorReady }
+  // 계정별 미전송 함대가 있으면 그 사본에 이번 출격분도 이어서 기록한다.
+  // 음량 등 다른 설정만 남은 경우에는 새 함대를 계정에 덮어쓰지 않는다.
+  get temporarySession() {
+    return !this.storageOk && !this.mirrorReady && this.pending.get('ns2_meta')?.value == null
+  }
   private mirrorReady = false
   readSaved(k: string): string | null {
     if (this.persisted.has(k)) return this.persisted.get(k) ?? null
@@ -246,13 +249,14 @@ export class TossPlatform {
     } catch { console.warn('[toss] 저장소 확인 실패, 같은 계정의 기기 기록만 사용') }
     try {
       const owner = localStorage.getItem(OWNER_KEY)
-      if (owner !== null && owner !== this.userKey) {
-        // 원격 조회까지 실패했을 때 이전 계정의 사본을 지우거나 새 계정에 노출하지 않는다.
-        if (!values) { this.readSoundPref(); return }
-        for (const k of PERSIST_KEYS) localStorage.removeItem(k)
+      const otherPilot = owner !== null && owner !== this.userKey
+      // 다른 조종사의 기기 사본은 계정 조회에 성공한 뒤에만 교체한다.
+      // 조회가 끊겨도 아래에서 현재 조종사 키로 분리된 미전송 기록은 확인한다.
+      if (!otherPilot || values) {
+        if (otherPilot) for (const k of PERSIST_KEYS) localStorage.removeItem(k)
+        if (owner !== this.userKey) localStorage.setItem(OWNER_KEY, this.userKey)
+        this.mirrorReady = true
       }
-      localStorage.setItem(OWNER_KEY, this.userKey)
-      this.mirrorReady = true
     } catch { console.warn('[toss] 기기 저장소 사용 불가') }
     for (const [i, k] of PERSIST_KEYS.entries()) {
       const change = this.readPending(k)
