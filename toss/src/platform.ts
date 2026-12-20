@@ -98,7 +98,9 @@ export class TossPlatform {
   t: (s: string) => string
   private game: GameHooks | null = null
   private userKey = 'anon'
-  private storageOk = false
+  // 읽기 실패와 빈 기록은 다르다. 조회가 끝난 항목에만 계정 쓰기를 허용한다.
+  private readonly readable = new Set<string>()
+  private get storageOk() { return this.readable.size === PERSIST_KEYS.length }
   private readonly chains = new Map<string, Promise<void>>()
   private readonly persisted = new Map<string, string | null>()
   private readonly ads: { interstitial: AdSlot; rewarded: AdSlot }
@@ -170,7 +172,7 @@ export class TossPlatform {
   // 계정별 미전송 함대가 있으면 그 사본에 이번 출격분도 이어서 기록한다.
   // 음량 등 다른 설정만 남은 경우에는 새 함대를 계정에 덮어쓰지 않는다.
   get temporarySession() {
-    return !this.storageOk && !this.mirrorReady && this.pending.get('ns2_meta')?.value == null
+    return !this.readable.has('ns2_meta') && this.persisted.get('ns2_meta') == null
   }
   private mirrorReady = false
   readSaved(k: string): string | null {
@@ -180,7 +182,7 @@ export class TossPlatform {
   }
 
   writeMirror(k: string, v: string): void {
-    if (!this.mirrorReady) return
+    if (!this.mirrorReady || this.temporarySession) return
     try { localStorage.setItem(k, v) } catch { /* 계정별 사본은 유지한다 */ }
   }
 
@@ -244,31 +246,35 @@ export class TossPlatform {
   }
 
   private async hydrate(): Promise<void> {
-    let values: (string | null)[] | undefined
-    try {
-      values = await withTimeout(Promise.all(PERSIST_KEYS.map(k => this.sdk.Storage.getItem(this.scoped(k)))), this.stepMs)
-      this.storageOk = true
-    } catch { console.warn('[toss] 저장소 확인 실패, 같은 계정의 기기 기록만 사용') }
+    const records = await Promise.all(PERSIST_KEYS.map(async k => {
+      try {
+        const value = await withTimeout(this.sdk.Storage.getItem(this.scoped(k)), this.stepMs)
+        this.readable.add(k)
+        return { k, remote: value ?? null }
+      } catch {
+        return { k, remote: undefined }
+      }
+    }))
+    if (!this.storageOk) console.warn('[toss] 읽지 못한 항목은 같은 계정의 기기 기록만 사용')
     try {
       const owner = localStorage.getItem(OWNER_KEY)
       const otherPilot = owner !== null && owner !== this.userKey
       // 다른 조종사의 기기 사본은 계정 조회에 성공한 뒤에만 교체한다.
       // 조회가 끊겨도 아래에서 현재 조종사 키로 분리된 미전송 기록은 확인한다.
-      if (!otherPilot || values) {
+      if (!otherPilot || this.readable.has('ns2_meta')) {
         if (otherPilot) for (const k of PERSIST_KEYS) localStorage.removeItem(k)
         if (owner !== this.userKey) localStorage.setItem(OWNER_KEY, this.userKey)
         this.mirrorReady = true
       }
     } catch { console.warn('[toss] 기기 저장소 사용 불가') }
-    for (const [i, k] of PERSIST_KEYS.entries()) {
+    for (const { k, remote } of records) {
       const change = this.readPending(k)
       const local = change ? change.value : this.readSaved(k)
-      if (!values) {
+      if (remote === undefined) {
         this.persisted.set(k, local)
         if (change) this.pending.set(k, change)
         continue
       }
-      const remote = values[i] ?? null
       let chosen = remote
       if (remote === null || change) chosen = local
       if (change && remote !== null && local !== null && remote !== local) {
@@ -292,7 +298,7 @@ export class TossPlatform {
     if (previous === v && !pending) return
     this.persisted.set(k, v)
     this.journal(k, pending ? { ...pending, value: v } : { base: previous, value: v })
-    if (!this.storageOk) {
+    if (!this.readable.has(k)) {
       if (this.unsaved.has(k) && !this.exitModal?.open) showToast('변경 사항을 저장하지 못했어요.', 4200)
       return
     }
@@ -332,16 +338,35 @@ export class TossPlatform {
 
   private readSoundPref() {
     // 예전 단일 스위치(ns2_snd=0)로 꺼 둔 사용자는 둘 다 꺼진 상태로 이어받는다
-    try {
-      const old = this.readSaved('ns2_snd') !== '0', m = this.readSaved('ns2_mus'), s = this.readSaved('ns2_sfx')
-      this.musicOn = m == null ? old : m !== '0'
-      this.sfxOn = s == null ? old : s !== '0'
-    } catch { this.musicOn = this.sfxOn = true }
+    const legacy = this.readSaved('ns2_snd')
+    const enabled = (key: string) => {
+      const saved = this.readSaved(key)
+      if (saved != null) return saved !== '0'
+      // 조회가 끝난 빈 항목만 이전 스위치나 신규 설치 기본값을 따른다.
+      if (this.userKey === 'anon') return true
+      return this.readable.has(key) && (legacy == null ? this.readable.has('ns2_snd') : legacy !== '0')
+    }
+    // 저장한 음량이 불명확하면 기본 70%로 갑자기 재생하지 않는다.
+    const volumeKnown = this.userKey === 'anon' || this.readable.has('ns2_music_level') || this.readSaved('ns2_music_level') != null
+    this.musicOn = volumeKnown && enabled('ns2_mus')
+    this.sfxOn = enabled('ns2_sfx')
   }
   setSound(k: 'music' | 'sfx', on: boolean): void {
     if (k === 'music') this.musicOn = on; else this.sfxOn = on
-    const kv: [string, string][] = [['ns2_mus', this.musicOn ? '1' : '0'], ['ns2_sfx', this.sfxOn ? '1' : '0'], ['ns2_snd', this.soundOn ? '1' : '0']]
-    for (const [key, v] of kv) { this.writeMirror(key, v); this.persist(key, v) }
+    const target = k === 'music' ? 'ns2_mus' : 'ns2_sfx'
+    const other = k === 'music' ? 'ns2_sfx' : 'ns2_mus'
+    const save = (key: string, value: boolean) => {
+      const v = value ? '1' : '0'
+      this.writeMirror(key, v)
+      this.persist(key, v)
+    }
+    // 단일 스위치에서 전환할 때만 반대편의 이전 선택을 분리한다. 임시 음소거는 저장하지 않는다.
+    const legacy = this.readSaved('ns2_snd')
+    if (this.readable.has(other) && this.readSaved(other) == null && this.readable.has('ns2_snd')) {
+      save(other, legacy !== '0')
+    }
+    save(target, on)
+    if (this.readable.has('ns2_snd')) save('ns2_snd', this.soundOn)
     this.applySound()
     this.repaintSound?.()
   }

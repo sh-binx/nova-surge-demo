@@ -47,6 +47,11 @@ async function verify(){
    return dst
   }
  })
+ if(process.argv.includes('--partial-read')){
+  await verifyPartialRead(page)
+  assert.deepEqual(errors,[])
+  return
+ }
  const adAway=process.argv.includes('--ad-away')
  const notice=process.argv.includes('--notice')
  await page.goto(adAway||notice ? origin+'/?dev' : origin)
@@ -237,4 +242,101 @@ async function verify(){
  await page.waitForFunction(()=>window.outputPeak()>.001)
  assert.deepEqual(errors,[])
  console.log('테스트 AIT 전환과 복귀 통과')
+}
+
+// 기기 캐시가 없는 계정에서 최고점 하나가 실패해도 읽은 음량과 함대를 버리지 않는다.
+async function verifyPartialRead(page){
+ await page.addInitScript(()=>{
+  if(sessionStorage.seeded)return
+  sessionStorage.seeded='1'
+  sessionStorage.dropRead='ns2_best'
+  const store={}
+  for(const [pilot,salv,best,music,sfx,level] of [
+   ['mockUserHash01',6400,1100,'0','1','35'],['secondPilot',350,4200,'1','0','45']
+  ]){
+   Object.assign(store,Object.fromEntries(Object.entries({
+    ns2_meta:JSON.stringify({salv,ships:{}}),ns2_best:String(best),ns2_snd:'1',ns2_mus:music,ns2_sfx:sfx,ns2_music_level:level
+   }).map(([k,v])=>['u:'+pilot+':'+k,v])))
+  }
+  localStorage.setItem('__mockTossStorage',JSON.stringify(store))
+ })
+ const ready=()=>page.waitForFunction(()=>!!window.__toss&&window.__hangar?.state().ready)
+ const snapshot=()=>page.evaluate(()=>{
+  const a=__toss.platform.game.AU
+  return [a.musOff,a.sfxOff,a.musicLevel,__hangar.state().salv,__NS_PF.readSaved('ns2_best')]
+ })
+ await page.goto(origin+'/?dev')
+ await ready()
+ const initial=await snapshot()
+ console.log('최고점 읽기 실패 후 음악 끔·효과음 끔·음량·잔액·최고점',initial)
+ assert.deepEqual(initial,[true,false,35,6400,null])
+ await page.tap('#playBtn')
+ await page.waitForFunction(()=>{
+  const a=__toss.platform.game.AU
+  return a.ac?.state==='running' && a.mus.gain.value<.0001 && a.sfx.gain.value>.99 && window.outputPeak()>.001
+ })
+ await page.tap('#pauseBtn')
+ assert.equal(await page.inputValue('#musicVolume'),'0')
+ await page.tap('#aitMus')
+ await page.waitForFunction(()=>document.querySelector('#musicVolume').value==='35')
+ await page.tap('#aitMus')
+ await page.evaluate(async()=>{
+  __test.setSalv(6300)
+  __NS_PF.persist('ns2_best','800')
+  await __NS_PF.flushAll()
+ })
+ const stored=()=>page.evaluate(()=>{
+  const o=__mock.store()
+  return [JSON.parse(o['u:mockUserHash01:ns2_meta']).salv,o['u:mockUserHash01:ns2_best'],o['u:secondPilot:ns2_best']]
+ })
+ assert.deepEqual(await stored(),[6300,'1100','4200'])
+ await page.evaluate(()=>{
+  sessionStorage.removeItem('dropRead')
+  sessionStorage.stallRead='ns2_best'
+  sessionStorage.pilot2='1'
+ })
+ await page.reload()
+ await ready()
+ assert.deepEqual(await snapshot(),[false,true,45,350,null])
+ await page.evaluate(async()=>{window.finishRead();await __NS_PF.flushAll()})
+ assert.deepEqual(await snapshot(),[false,true,45,350,null])
+ await page.evaluate(()=>{sessionStorage.removeItem('stallRead');sessionStorage.removeItem('pilot2')})
+ await page.reload()
+ await ready()
+ assert.deepEqual(await snapshot(),[true,false,35,6300,'1100'])
+ assert.deepEqual(await stored(),[6300,'1100','4200'])
+ // 함대만 조회 실패한 다른 조종사는 임시 플레이로 분리한다.
+ await page.evaluate(()=>{sessionStorage.pilot2='1';sessionStorage.dropRead='ns2_meta'})
+ await page.reload()
+ await ready()
+ assert.deepEqual(await snapshot(),[false,true,45,0,'4200'])
+ assert(await page.evaluate(()=>__NS_PF.temporarySession))
+ await page.evaluate(async()=>{__test.setSalv(90);await __NS_PF.flushAll()})
+ assert.deepEqual(await page.evaluate(()=>[
+  JSON.parse(localStorage.ns2_meta).salv,JSON.parse(__mock.store()['u:secondPilot:ns2_meta']).salv
+ ]),[6300,350])
+ // 음악을 읽지 못해 일시 음소거하더라도 효과음만 켜면 원래 음악 설정은 바뀌지 않는다.
+ await page.evaluate(()=>sessionStorage.dropRead='ns2_mus')
+ await page.reload()
+ await ready()
+ assert.deepEqual(await snapshot(),[true,true,45,350,'4200'])
+ await page.evaluate(async()=>{__NS_PF.setSound('sfx',true);await __NS_PF.flushAll()})
+ assert.deepEqual(await page.evaluate(()=>[
+  __mock.store()['u:secondPilot:ns2_mus'],localStorage.getItem('ns2_pending_u:secondPilot:ns2_mus')
+ ]),['1',null])
+ await page.evaluate(()=>sessionStorage.removeItem('dropRead'))
+ await page.reload()
+ await ready()
+ assert.deepEqual(await snapshot(),[false,false,45,350,'4200'])
+ // 새 기기에서 음량만 읽지 못한 경우도 70%로 갑자기 재생하지 않는다.
+ await page.evaluate(()=>{delete localStorage.ns2_music_level;sessionStorage.dropRead='ns2_music_level'})
+ await page.reload()
+ await ready()
+ assert.equal((await snapshot())[0],true,'음량 조회 중단 시 기본 음량 자동 재생 차단')
+ await page.evaluate(async()=>{__NS_PF.setSound('sfx',false);await __NS_PF.flushAll()})
+ await page.evaluate(()=>sessionStorage.removeItem('dropRead'))
+ await page.reload()
+ await ready()
+ assert.deepEqual(await snapshot(),[false,true,45,350,'4200'])
+ console.log('전투 음악 끔, 35% 복귀, 다른 계정 45%, 지연 응답과 최고점 보호 통과')
 }
