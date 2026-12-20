@@ -5032,6 +5032,16 @@ const ePool={chaff:Pool(mkChaff,14),drone:Pool(mkDrone,16),lancer:Pool(mkLancer,
  mine:Pool(mkMine,6),scout:Pool(mkScout,5),turret:Pool(mkTurret,3),crab:Pool(mkCrab,6),worm:Pool(mkWorm,2),lamprey:Pool(mkLamprey,4)}
 const foes=[]
 const BOSSNM={warden:'WARDEN',elite:'DREAD CROWN',monarch:'MONARCH',hive:'HIVE MOTHER',twin:'TWIN VIPERS',minelayer:'MINELAYER',aegis:'AEGIS RING',gatekeeper:'GATEKEEPER'} // 8보스(키 존재=보스 판정)
+const BOSS_TACTIC={
+ warden:'Follow the arrows out of the beam',
+ elite:'Dodge the dive, then counter',
+ monarch:'Strike just after the warp',
+ hive:'Shoot down the new drones first',
+ twin:'Dodge bursts from alternating sides',
+ minelayer:'Shoot the mines before they burst',
+ aegis:'Break the rotating shields',
+ gatekeeper:'Fly through the gap in the wall'
+}
 const FOE={chaff:{hp:1,r:.55,dmg:6,xp:1,num:'+10'},drone:{hp:2,r:.8,dmg:12,xp:1,num:'+12'},
  lancer:{hp:2,r:.75,dmg:10,xp:1,num:'+15'},big:{hp:14,r:1.3,dmg:26,xp:3,num:'+30'},
  stinger:{hp:6,r:.9,dmg:14,xp:2,num:'+18'},diver:{hp:2,r:.6,dmg:14,xp:1,num:'+14'},elite:{hp:700,r:1.9,dmg:30,xp:14,num:'+200'},
@@ -6873,7 +6883,8 @@ function die(){if(S.phoenix===1&&ST==='play'){S.phoenix=2;S.hp=Math.round(S.maxh
   S.lastDmg==='curve'?'Curved shot — dodge the dotted arc':
   S.lastDmg==='beam'?'Beam strike — exit the lit lane':
   S.lastDmg==='wall'?'Bullet wall — aim for the gap':
-  S.lastDmg==='cargo'?'Cargo strike — exit the marked lane':'Hull destroyed by enemy fire')+'</div><div class="result-label">SCORE'+(newBest?'<b class="result-best">NEW BEST</b>':'')+'</div><div class="result-score">'+fmt(score)+'</div><div class="result-metrics"><div><span>Wave</span><strong>'+S.wave+'</strong></div><div><span>Kills</span><strong>'+S.kills+'</strong></div><div><span>Max combo</span><strong>×'+S.comboMax+'</strong></div><div><span>Time</span><strong>'+flightTime()+'</strong></div>'
+  S.lastDmg==='cargo'?'Cargo strike — exit the marked lane':
+  S.lastDmg==='shot'?(S.surge>=100?'Enemy fire — use SURGE before impact':'Enemy fire — slip between shots'):'Hull destroyed by enemy fire')+'</div><div class="result-label">SCORE'+(newBest?'<b class="result-best">NEW BEST</b>':'')+'</div><div class="result-score">'+fmt(score)+'</div><div class="result-metrics"><div><span>Wave</span><strong>'+S.wave+'</strong></div><div><span>Kills</span><strong>'+S.kills+'</strong></div><div><span>Max combo</span><strong>×'+S.comboMax+'</strong></div><div><span>Time</span><strong>'+flightTime()+'</strong></div>'
   +'<div><span>Grazes</span><strong>'+S.grazes+'</strong></div><div><span>Surges</span><strong>'+S.surgeFired+'</strong></div></div>'
   +(S.sectorCleared?'<div class="result-clear">SECTOR CLEARED ✦ '+clearRewardText()+'</div>':'')
   +'<div class="result-salvage"><span>SALVAGE</span><b>◆ +'+earned+'</b><span>Balance</span><strong>◆ '+fmt(META.salv)+'</strong></div>'
@@ -7024,7 +7035,7 @@ function director(wdt){
   if(w%5===0&&!S.elite){ // 마일스톤 보스 — 8보스 순환(웨5~40 전부 다른 보스, 이후 ++강화판 재순환)
    const kinds=['warden','elite','monarch','hive','twin','minelayer','aegis','gatekeeper'],kind=kinds[(w/5-1)%8]
    S.hp=Math.min(S.maxhp,S.hp+15)
-   spawnFoe(kind,0,TOPZ-2);banner('⚠ '+BOSSNM[kind]+(S.elitesKilled>=8?' ++':''),'#ff5d6c','BOSS — stand your ground');AU.boss();buzz(70)}
+   spawnFoe(kind,0,TOPZ-2);banner('⚠ '+BOSSNM[kind]+(S.elitesKilled>=8?' ++':''),'#ff5d6c',BOSS_TACTIC[kind]);AU.boss();buzz(70)}
   else{S.hp=Math.min(S.maxhp,S.hp+15);AU.wave() // ③ 큰 WAVE N 인트로 + 부제
    const intro={2:'CHAFF wings — both flanks',3:'SCOUT line & WEAVER',4:'WEAVER — evasive fliers',6:'SPLITTER & BOMBER',7:'TURRET emplacements',8:'CRAB flankers',9:'WORM chains',11:'LAMPREY — curving shots'}[w]
    const sub=zoneNew?('▸ ENTERING '+window.__zoneName(nz)):(intro||'stay sharp')

@@ -302,7 +302,13 @@ test('캔버스 문구(배너·수치) 번역 — 게임이 만드는 문자열 
     const evo = ['TWIN STREAM', 'PIERCING ROUNDS', 'WIDE ARC', 'BACK SPREAD', 'CHARGE LANCE', 'CHAIN ARC', 'WIDE BEAM', 'SPLIT BEAM']
     const s: string[] = ['Core', 'Warp', 'Intercept', 'Hold here', 'Dodge', 'Cargo', 'Cargo lost', 'Shield or cargo — dodge two strikes',
       'Shield +1', 'Outside beam', 'PARRY', 'Dive', 'Convoy relay', 'Fly through one gate to claim supplies',
-      'Escort the convoy through eight gates', 'Convoy cleared the gate', '◆ WAVE 1', '◆ WAVE 17', 'stay sharp', 'BOSS — stand your ground', 'GRAZE', 'safe', 'AEGIS SHIELDS DOWN', 'WINGMAN DOWN — VIPER ENRAGED', 'GATEKEEPER — FINAL PHASE', 'WARDEN — OVERLOAD', 'DREAD CROWN — FRENZY', 'MONARCH — MIRAGE', 'HIVE MOTHER — BROOD FRENZY', 'MINELAYER — BROADSIDE',
+      'Escort the convoy through eight gates', 'Convoy cleared the gate', '◆ WAVE 1', '◆ WAVE 17', 'stay sharp',
+      'Follow the arrows out of the beam', 'Dodge the dive, then counter',
+      'Strike just after the warp', 'Shoot down the new drones first',
+      'Dodge bursts from alternating sides', 'Shoot the mines before they burst',
+      'Break the rotating shields', 'Fly through the gap in the wall',
+      'Enemy fire — slip between shots', 'Enemy fire — use SURGE before impact',
+      'GRAZE', 'safe', 'AEGIS SHIELDS DOWN', 'WINGMAN DOWN — VIPER ENRAGED', 'GATEKEEPER — FINAL PHASE', 'WARDEN — OVERLOAD', 'DREAD CROWN — FRENZY', 'MONARCH — MIRAGE', 'HIVE MOTHER — BROOD FRENZY', 'MINELAYER — BROADSIDE',
       '✦ REPAIR', '✦ MAGNET', '✦ BOMB', '✦ BARRIER', '✦ SECOND WIND', 'CRIT', 'BLOCK',
       'CHAFF wings — both flanks', 'SCOUT line & WEAVER', 'SPLITTER & BOMBER', 'WEAVER — evasive fliers', 'SPLITTER — splits on death', 'LANCER pincer attack', 'high-density swarm', 'TURRET emplacements', 'CRAB flankers', 'WORM chains', 'LAMPREY — curving shots',
       '✦ RAPID FIRE · LV3', '✦ OVERCHARGE · LV2 ×2', '✦ Emergency Repair', '✦ PULSE +1 · LV4', 'Joined fleet — VOID RAY', 'EVOLVE — VULCAN STORM']
@@ -856,5 +862,59 @@ test('일시정지와 앱 종료창 사이에서 키 입력이 뒤로 새지 않
   await page.keyboard.press('Tab')
   await page.keyboard.press('Enter')
   expect((await st(page)).ST).toBe('play')
+  expect(errs).toEqual([])
+})
+
+test('무음 보스 진입 8종과 격추 원인별 대응, 재출격 초기화',async ({page})=>{
+  await page.setViewportSize({width:568,height:320})
+  const {errs}=await open(page,{mockCfg:{insets:{left:0,right:0,top:0,bottom:0}}})
+  for(const id of ['playBtn','pauseBtn','aitMus','aitSfx','resumeBtn']) await page.tap('#'+id)
+  expect((await pf(page)).audio.sysMuted).toBe(true)
+  const tactics=[
+    ['warden','화살표를 따라 광선을 피하세요'],['elite','돌진을 피한 뒤 반격하세요'],
+    ['monarch','순간 이동 직후를 노리세요'],['hive','갓 나온 드론부터 격추하세요'],
+    ['twin','양쪽에서 번갈아 쏘는 탄을 피하세요'],['minelayer','기뢰가 터지기 전에 파괴하세요'],
+    ['aegis','회전하는 방패를 부수세요'],['gatekeeper','탄막의 빈틈으로 이동하세요'],
+  ]
+  await page.evaluate(()=>{
+    const w=window as any, draw=CanvasRenderingContext2D.prototype.fillText
+    CanvasRenderingContext2D.prototype.fillText=function(text,x,y,max){
+      if(text===w.expectedHint&&this.globalAlpha>.8)w.hintFits=this.measureText(text).width<=(max??Infinity)
+      return draw.call(this,text,x,y,max)
+    }
+  })
+  for(const [i,[kind,hint]] of tactics.entries()){
+    await page.evaluate(({i,hint})=>{
+      const w=window as any
+      w.__begin()
+      w.expectedHint=hint
+      w.hintFits=null
+      w.__test.setT((i*5+4)*20)
+    },{i,hint})
+    await expect.poll(()=>mock(page,'[__test.boss()?.type,window.hintFits]')).toEqual([kind,true])
+    if(!i){
+      await expect.poll(()=>mock(page,'__test.boss()?.phase')).toBe('charge')
+      await mock(page,'__test.setHp(8)')
+      await expect.poll(()=>st(page).then(s=>s.ST),{timeout:14000}).toBe('over')
+      expect((await st(page)).lastDmg).toBe('beam')
+      await expect(page.locator('.result-cause')).toHaveText('광선 피격 · 빛나는 구역에서 벗어나세요')
+      await page.tap('#retryBtn')
+      expect(await st(page)).toMatchObject({ST:'play',wave:1,lastDmg:null})
+    }
+  }
+  for(const charge of [0,100]){
+    await page.evaluate(charge=>{
+      const w=window as any
+      w.__begin()
+      w.__test.setHp(1)
+      w.__test.setSurge(charge)
+      w.__test.passAt(0)
+    },charge)
+    await expect(page.locator('.result-cause')).toHaveText(charge?'적탄 피격 · 맞기 전에 서지를 쓰세요':'적탄 피격 · 탄 사이로 피하세요')
+    expect((await st(page)).lastDmg).toBe('shot')
+    expect(await page.locator('.result-cause').evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true)
+    await page.tap('#retryBtn')
+    expect(await st(page)).toMatchObject({ST:'play',wave:1,lastDmg:null,surge:0})
+  }
   expect(errs).toEqual([])
 })
