@@ -5955,7 +5955,6 @@ requestPortalAd=(ticket,kind,accept,cancel)=>{
   leave.onclick=()=>{
    if(!panel||pendingAd!==ticket)return
    cancel()
-   if(ST==='over'&&!document.hidden&&!GLG.lost)$(ticket.button).focus({preventScroll:true})
   }
   panel.append(title,leave)
   $('ui').append(panel)
@@ -6010,31 +6009,33 @@ function cgEvt(fn){try{if(CG_READY&&CG&&CG.game&&CG.game[fn])CG.game[fn]()}catch
 // 한 화면에서 한 번만 요청한다. 늦게 도착하는 시작·종료 이벤트도 같은 요청에서만 받는다.
 // 새 선택에서는 무료 진행을 기본으로 둔다. 광고 오류로 재시도할 때에만 이전 버튼으로 돌아간다.
 let pendingAd=null,choiceCursor=null
+const choiceOpen=()=>ST==='levelup'||ST==='reward'||ST==='over'
 // 그래픽 복구와 광고 종료의 순서가 달라도 같은 카드를 유지한다.
 function syncChoiceInput(){
  $('modal').inert=!!GLG.lost
  $('reward').inert=!!GLG.lost||pendingAd?.from==='reward'
- if(!GLG.lost&&(ST==='levelup'||ST==='reward'))focusChoice(choiceCursor)
+ if(!GLG.lost&&choiceOpen())focusChoice(choiceCursor)
 }
 function focusChoice(el){
  choiceCursor=el
  if(!GLG.lost&&!document.hidden&&el&&!pendingAd)el.focus({preventScroll:true})
 }
 document.addEventListener('focusin',e=>{
- if(e.target.matches('#reward .btn,#modal button'))choiceCursor=e.target
+ if(e.target.matches('#reward .btn,#modal button,#over [role=button]'))choiceCursor=e.target
 })
 document.addEventListener('visibilitychange',()=>{
- if(!document.hidden&&(ST==='levelup'||ST==='reward'))focusChoice(choiceCursor)
+ if(!document.hidden&&choiceOpen())focusChoice(choiceCursor)
 })
 document.addEventListener('keydown',e=>{
- if(ST!=='levelup'&&ST!=='reward'||e.altKey||e.metaKey||e.ctrlKey)return
+ if(!choiceOpen()||$('ui').inert||e.altKey||e.metaKey||e.ctrlKey)return
  if(pendingAd)return
  if(GLG.lost||document.hidden||e.repeat&&(e.key==='Enter'||e.key===' ')){
   e.preventDefault();e.stopPropagation();return
  }
  const back=e.key==='Tab'?e.shiftKey:e.key==='ArrowLeft'||e.key==='ArrowUp'
  if(!back&&!['Tab','ArrowRight','ArrowDown'].includes(e.key))return
- const list=Array.from(document.querySelectorAll(ST==='reward'?'#reward .btn':'#modal button:not(:disabled)'))
+ const selector=ST==='over'?'#over [role=button]':ST==='reward'?'#reward .btn':'#modal button:not(:disabled)'
+ const list=Array.from(document.querySelectorAll(selector)).filter(el=>el.getClientRects().length&&!el.closest('[inert]'))
  if(!list.length)return
  e.preventDefault();e.stopPropagation()
  const current=list.indexOf(document.activeElement)
@@ -6075,7 +6076,7 @@ function requestAd(button,then){
  const accept=()=>finish(true),cancel=()=>{
   if(pendingAd!==ticket)return
   finish(false)
-  if(ST===from&&from==='reward')focusChoice($(button))
+  if(ST===from&&(from==='reward'||from==='over'))focusChoice($(button))
  }
  try{
   if(PF){if(rewarded)PF.rewarded(accept,cancel);else PF.midgame(accept);return}
@@ -6637,6 +6638,7 @@ $('reviveAd').onclick=()=>{if(ST!=='over'||S.revived)return;requestAd('reviveAd'
 $('salvAd').onclick=()=>{if(ST!=='over'||S.adSalvUsed||!S.lastEarned)return;requestAd('salvAd',()=>{
  S.adSalvUsed=true;META.salv+=S.lastEarned;saveMeta();AU.epic()
  $('salvAd').style.display='none'
+ focusChoice($('retryBtn'))
  const row=$('overStats').querySelector('.result-salvage')
  row.querySelector('b').textContent='◆ +'+fmt(S.lastEarned*2)+' (×2)'
  row.querySelector('strong').textContent='◆ '+fmt(META.salv)
@@ -6893,7 +6895,7 @@ function die(){if(S.phoenix===1&&ST==='play'){S.phoenix=2;S.hp=Math.round(S.maxh
  $('hgBtn2').classList.toggle('can',META.salv>=400) // 가장 싼 강화(◆400)를 살 수 있으면 강조
  if(window.__hangarRefresh)window.__hangarRefresh()
  clearTimeout(toastQ);clearTimeout(toastT);$('toast').style.opacity=0
- $('over').classList.remove('off')}
+ $('over').classList.remove('off');focusChoice($('retryBtn'))}
 let hpPulseT=null
 function hpPulse(){const r=$('hpRow');r.classList.remove('hit');void r.offsetWidth;r.classList.add('hit');clearTimeout(hpPulseT);hpPulseT=setTimeout(()=>r.classList.remove('hit'),340)}
 const mercy=()=>S.wave<=2?.7:S.wave<=5?.85:(S.elite&&S.elitesKilled<2)?.85:1 // 첫 판 이탈 방지: 초반 웨이브와 처음 두 보스전은 받는 피해를 줄인다

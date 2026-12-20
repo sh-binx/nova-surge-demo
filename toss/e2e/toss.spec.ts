@@ -160,12 +160,16 @@ test('보상형 — 끝까지 안 보면(skip) · 표시 실패(fail) 보상 없
   await page.waitForTimeout(500)
   await page.evaluate(() => (window as any).__die())
   await expect(page.locator('#over')).not.toHaveClass(/off/)
+  await expect(page.locator('#retryBtn')).toBeFocused()
+  await page.keyboard.press('Shift+Tab')
+  await expect(page.locator('#reviveAd')).toBeFocused()
   for (const mode of ['skip', 'fail']) {
     await page.evaluate(m => { (window as any).__mock.adMode = m }, mode)
-    await page.click('#reviveAd')
+    await page.keyboard.press('Enter')
     await expect(page.locator('#aitToast')).toHaveText(mode === 'skip'
       ? '광고를 끝까지 보면 보상을 받을 수 있어요' : '광고를 재생하지 못했어요. 잠시 후 다시 시도해 주세요')
-    await page.waitForTimeout(600)
+    await expect(page.locator('#reviveAd')).toBeFocused()
+    await expect.poll(async () => (await pf(page)).ads.rewarded).toBe('loaded')
     expect((await st(page)).ST).toBe('over') // 부활 안 됨
     await expect(page.locator('#reviveAd')).toBeVisible()
   }
@@ -181,11 +185,15 @@ test('보상형 — 끝까지 안 보면(skip) · 표시 실패(fail) 보상 없
   {
     const earned = await page.evaluate(() => (window as any).__slice.state.metaSalv)
     await page.evaluate(() => { (window as any).__mock.adMode = 'skip' })
-    await page.click('#salvAd'); await page.waitForTimeout(700)
+    await page.locator('#salvAd').press('Enter')
+    await expect(page.locator('#aitToast')).toHaveText('광고를 끝까지 보면 보상을 받을 수 있어요')
+    await expect(page.locator('#salvAd')).toBeFocused()
+    await expect.poll(async () => (await pf(page)).ads.rewarded).toBe('loaded')
     expect((await st(page)).metaSalv).toBe(earned) // 보상 없음
     await page.evaluate(() => { (window as any).__mock.adMode = 'reward' })
-    await page.click('#salvAd')
+    await page.keyboard.press('Space')
     await expect(page.locator('#salvAd')).toBeHidden()
+    await expect(page.locator('#retryBtn')).toBeFocused()
     expect((await st(page)).metaSalv).toBeGreaterThan(before)
   }
   expect(await mock(page, 'window.__mock.violations')).toEqual([])
