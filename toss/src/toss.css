@@ -177,3 +177,9 @@ body:has(#modal.on) #fx,body:has(#reward.on) #fx{visibility:hidden}
 #aitFleetChoice .ait-card{outline:none}
 #aitFleetChoice .ait-btn{flex:none;min-height:46px;font-size:14px;font-variant-numeric:tabular-nums}
 #aitFleetChoice .ait-btn:focus-visible{outline:2px solid #35e6ff}
+
+#aitExit .ait-card{max-height:90dvh;overflow:auto}
+#aitExitInfo{text-wrap:balance}
+#aitExit [data-a="retry"]{flex:none;width:100%}
+#aitExit [data-a="retry"][hidden]{display:none}
+#aitExit .ait-btn:focus-visible{outline:2px solid #fff;outline-offset:2px}

@@ -29,12 +29,14 @@ export function showAdNotice(ms: number): Promise<void> {
   })
 }
 
-export interface ConfirmHandle { open: boolean; close(): void }
+export type SaveStatus = 'guest' | 'unsaved' | 'device' | 'saved'
+export interface ConfirmHandle { open: boolean; close(): void; refresh(): void }
 
 /** 종료 확인 모달(가운데 카드 — 바텀시트 아님). 뒤로가기를 한 번 더 누르면 계속하기. */
-export function showExitConfirm(onExit: () => void, onStay: () => void): ConfirmHandle {
-  const m = el('div', 'ait-modal', `<div class="ait-card" role="dialog" aria-modal="true" aria-labelledby="aitExitT">
-    <b id="aitExitT">게임을 종료할까요?</b><span>진행 중인 판은 저장되지 않아요. 보유 자원과 기체 강화는 유지돼요.</span>
+export function showExitConfirm(status: () => SaveStatus, retrySave: () => Promise<void>, onExit: () => void, onStay: () => void): ConfirmHandle {
+  const m = el('div', 'ait-modal', `<div class="ait-card" role="dialog" aria-modal="true" aria-labelledby="aitExitT" aria-describedby="aitExitInfo">
+    <b id="aitExitT">게임을 종료할까요?</b><span id="aitExitInfo" role="status"></span>
+    <button type="button" class="ait-btn" data-a="retry" hidden>다시 저장</button>
     <div class="ait-row"><button type="button" class="ait-btn ghost" data-a="stay">계속하기</button><button type="button" class="ait-btn" data-a="exit">종료하기</button></div></div>`)
   m.id = 'aitExit'
   const ui = document.getElementById('ui')
@@ -52,7 +54,37 @@ export function showExitConfirm(onExit: () => void, onStay: () => void): Confirm
     if (target instanceof HTMLElement) target.focus({preventScroll:true})
     action()
   }
-  const h: ConfirmHandle = { open: true, close: () => finish(onStay) }
+  const retry = m.querySelector<HTMLButtonElement>('[data-a="retry"]')!
+  const info = m.querySelector<HTMLElement>('#aitExitInfo')!
+  const refresh = () => {
+    const state = status()
+    const risk = state === 'unsaved' || state === 'guest'
+    info.textContent = {
+      guest: '임시 플레이 중이에요. 종료하면 이번에 얻은 자원과 기체 변경 사항이 사라져요.',
+      unsaved: '최근 변경 사항이 저장되지 않았어요. 지금 종료하면 잃을 수 있어요.',
+      device: '진행 중인 판은 종료돼요. 변경 사항은 이 기기에 보관 중이에요.',
+      saved: '진행 중인 판은 저장되지 않아요. 보유 자원과 기체 강화는 유지돼요.',
+    }[state]
+    if (state !== 'unsaved' && document.activeElement === retry) stay.focus()
+    retry.hidden = state !== 'unsaved'
+    exit.classList.toggle('ghost', risk)
+    exit.textContent = risk ? '그대로 종료' : '종료하기'
+  }
+  const h: ConfirmHandle = { open: true, close: () => finish(onStay), refresh }
+  retry.onclick = async () => {
+    if (retry.getAttribute('aria-disabled') === 'true') return
+    retry.setAttribute('aria-disabled', 'true')
+    retry.textContent = '저장 중…'
+    try { await retrySave() } finally {
+      retry.removeAttribute('aria-disabled')
+      retry.textContent = '다시 저장'
+      if (h.open) {
+        refresh()
+        if (!retry.hidden) info.textContent = '저장하지 못했어요. 지금 종료하면 최근 변경 사항을 잃을 수 있어요.'
+      }
+    }
+  }
+  refresh()
   stay.onclick = h.close
   exit.onclick = () => finish(onExit)
   m.addEventListener('keydown', e => {
@@ -62,8 +94,9 @@ export function showExitConfirm(onExit: () => void, onStay: () => void): Confirm
       if (!e.repeat) h.close()
     } else if (e.key === 'Tab') {
       e.preventDefault()
-      const next = document.activeElement === stay ? exit : stay
-      next.focus()
+      const order = retry.hidden ? [stay, exit] : [retry, stay, exit]
+      const i = order.findIndex(button => button === document.activeElement)
+      order[(i + (e.shiftKey ? -1 : 1) + order.length) % order.length]?.focus()
     }
   })
   if (ui) ui.inert = true

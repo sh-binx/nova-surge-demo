@@ -2,7 +2,7 @@ import type * as Ait from '@apps-in-toss/web-framework'
 import {
   tossAdGroupIds, INTERSTITIAL_COOLDOWN_MS, AD_NOTICE_MS, NAV_RESERVE_PX, BOOT_STEP_TIMEOUT_MS,
 } from './config'
-import { chooseFleet, showToast, showAdNotice, showExitConfirm, mountSoundToggle, type ConfirmHandle } from './ui'
+import { chooseFleet, showToast, showAdNotice, showExitConfirm, mountSoundToggle, type ConfirmHandle, type SaveStatus } from './ui'
 
 /**
  * 플랫폼이 쓰는 SDK 표면 — `@apps-in-toss/web-framework` 3.5.0 의 실제 export 타입에서 뽑는다.
@@ -183,23 +183,58 @@ export class TossPlatform {
   private readonly pending = new Map<string, Pending>()
   private journalKey(k: string) { return 'ns2_pending_' + this.scoped(k) }
 
+  // 기기 사본을 쓸 수 없으면 계정별로 이 탭에서만 보관한다. 앱 종료 후의 복구는 약속하지 않는다.
+  private readonly unsaved = new Set<string>()
   private readPending(k: string): Pending | undefined {
-    if (!this.mirrorReady) return
-    try {
-      const record = JSON.parse(localStorage.getItem(this.journalKey(k)) ?? 'null')
-      const valid = (v: unknown) => v === null || typeof v === 'string'
-      if (record && valid(record.base) && valid(record.value)) return record
-    } catch { /* 손상된 기록은 전송하지 않는다 */ }
+    const valid = (v: unknown) => v === null || typeof v === 'string'
+    for (const tab of [true, false]) {
+      try {
+        const storage = tab ? sessionStorage : localStorage
+        const record = JSON.parse(storage.getItem(this.journalKey(k)) ?? 'null')
+        if (record && valid(record.base) && valid(record.value)) {
+          if (tab) this.unsaved.add(k)
+          return record
+        }
+      } catch { /* 다음 사본 확인 */ }
+    }
   }
 
   private journal(k: string, entry?: Pending) {
+    const key = this.journalKey(k)
     if (entry) this.pending.set(k, entry)
     else this.pending.delete(k)
-    if (!this.mirrorReady) return
+    let durable = !entry
     try {
-      if (entry) localStorage.setItem(this.journalKey(k), JSON.stringify(entry))
-      else localStorage.removeItem(this.journalKey(k))
-    } catch { /* 기기 기록이 차단된 경우에도 SDK 쓰기는 시도한다 */ }
+      if (entry) {
+        localStorage.setItem(key, JSON.stringify(entry))
+        durable = true
+      } else localStorage.removeItem(key)
+    } catch { /* 기기 저장 차단 */ }
+    if (durable) this.unsaved.delete(k)
+    else this.unsaved.add(k)
+    try {
+      if (durable) sessionStorage.removeItem(key)
+      else sessionStorage.setItem(key, JSON.stringify(entry))
+    } catch {
+      // 예전 잔액이 최신 값으로 복원되지 않게 한다.
+      try { sessionStorage.removeItem(key) } catch { /* 메모리에서만 유지 */ }
+    }
+    this.exitModal?.refresh()
+  }
+
+  private saveStatus(): SaveStatus {
+    if (this.temporarySession) return 'guest'
+    if (this.unsaved.size) return 'unsaved'
+    return this.pending.size ? 'device' : 'saved'
+  }
+
+  private async retrySave() {
+    for (const k of [...this.unsaved]) {
+      const entry = this.pending.get(k)
+      // 응답이 없는 곳에 같은 쓰기를 중복 예약하지 않는다.
+      if (entry && !this.chains.has(k)) this.persist(k, entry.value)
+    }
+    await this.flushAll()
   }
 
   private async hydrate(): Promise<void> {
@@ -250,7 +285,10 @@ export class TossPlatform {
     if (previous === v && !pending) return
     this.persisted.set(k, v)
     this.journal(k, pending ? { ...pending, value: v } : { base: previous, value: v })
-    if (!this.storageOk) return
+    if (!this.storageOk) {
+      if (this.unsaved.has(k) && !this.exitModal?.open) showToast('변경 사항을 저장하지 못했어요.', 4200)
+      return
+    }
     const key = this.scoped(k)
     const next = (this.chains.get(k) ?? Promise.resolve()).then(async () => {
       const current = this.pending.get(k)
@@ -261,9 +299,17 @@ export class TossPlatform {
         else await this.sdk.Storage.setItem(key, v)
         const latest = this.pending.get(k)
         this.journal(k, latest && latest.value !== v ? { base: v, value: latest.value } : undefined)
-      } catch { console.warn('[toss] Storage 쓰기 실패, 다음 접속에 복구', k) }
+      } catch {
+        console.warn('[toss] Storage 쓰기 실패', k)
+        if (this.unsaved.has(k) && this.pending.get(k)?.value === v && !this.exitModal?.open) {
+          showToast('변경 사항을 저장하지 못했어요. 종료하기 전에 다시 저장해 주세요.', 4200)
+        }
+      }
     })
     this.chains.set(k, next)
+    void next.then(() => {
+      if (this.chains.get(k) === next) this.chains.delete(k)
+    })
   }
   async flushAll(ms = 1500): Promise<void> {
     try { await withTimeout(Promise.all([...this.chains.values()]).then(() => {}), ms) } catch { /* 종료 우선 */ }
@@ -324,6 +370,7 @@ export class TossPlatform {
     if (this.game && this.game.state() === 'play') this.game.pause()
     this.hold('exit')
     this.exitModal = showExitConfirm(
+      () => this.saveStatus(), () => this.retrySave(),
       () => { void this.exitApp() },
       () => { this.exitModal = null; this.release('exit') }, // 계속하기 → 일시정지 화면에서 이어서
     )
