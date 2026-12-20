@@ -5899,7 +5899,7 @@ function savedValue(k){
  try{return localStorage.getItem(k)}catch{return null}}
 function writeLocal(k,v){
  if(PF?.writeMirror)return PF.writeMirror(k,v)
- try{localStorage.setItem(k,v)}catch{}}
+ try{localStorage.setItem(k,v);if(k==='ns2_meta')fleetSnapshot=v}catch{}}
 function readFleet(raw){
  let m
  try{m=JSON.parse(raw)}catch{return null}
@@ -5918,11 +5918,28 @@ function readFleet(raw){
  return {...m,salv:Number.isSafeInteger(m.salv)&&m.salv>=0?m.salv:0,diff:[0,1,2].includes(m.diff)?m.diff:1,
   ships:{...ships,owned,sel:owned.includes(ships.sel)?ships.sel:'A',up}}
 }
-const META=readFleet(savedValue('ns2_meta'))||readFleet('{"ships":{}}')
+let fleetSnapshot=savedValue('ns2_meta')
+const META=readFleet(fleetSnapshot)||readFleet('{"ships":{}}')
 const DIFF=[{nm:'EASY',sp:.72,lk:.65,rk:.8,eb:.85,ed:.8},{nm:'NORMAL',sp:1,lk:1,rk:1,eb:1,ed:1},{nm:'HARD',sp:1.4,lk:1.35,rk:1.5,eb:1.18,ed:1.2}] // eb=적 탄속, ed=피탄·접촉 피해
 function updateStartBal(){const _b=document.getElementById('startBalV');if(_b)_b.textContent='◆ '+fmt(META.salv)} // 타이틀 보유 골드 갱신 — META와 같은 스코프(frame 루프는 별 IIFE라 META 미접근)
 const changedKeys=new Set()
 function pSet(k,v){changedKeys.add(k);writeLocal(k,v);if(PF){PF.persist(k,v);return};try{if(CG_READY&&CG&&CG.data)CG.data.setItem(k,v)}catch(e){}} // 저장 이중화 — CG data 미러(iframe localStorage 유실 대비, v1 QA 전례)
+// 포털의 다른 탭이 저장한 경우에만 재적용한다. 쓰기 거부 시에는 이번 세션의 변경을 보존한다.
+function syncFleet(){
+ if(PF)return
+ const raw=savedValue('ns2_meta')
+ if(raw===fleetSnapshot)return
+ const latest=readFleet(raw)
+ if(!latest)return
+ fleetSnapshot=raw
+ const diffChanged=META.diff!==latest.diff
+ Object.assign(META,latest)
+ if(diffChanged)renderDiffSel()
+ updateStartBal();window.__hangarRefresh?.()
+}
+if(!PF)addEventListener('storage',e=>{
+ if(e.key==='ns2_meta'&&ST==='start')syncFleet()
+})
 function saveMeta(){pSet('ns2_meta',JSON.stringify(META));updateStartBal()}
 // ── 리더보드 (Supabase, 공개 키 · RLS 보호) ──
 let SB_URL='',SB_KEY=''
@@ -6102,7 +6119,7 @@ requestPortalAd=(ticket,kind,accept,cancel)=>{
      const value=savedValue(key)==null?backup(key):null
      if(value==='0'||value==='1'){writeLocal(key,value);set(value==='1')}
     }
-    if(!readFleet(savedValue('ns2_meta'))){
+    if(!changedKeys.has('ns2_meta')&&!readFleet(savedValue('ns2_meta'))){
      const fleet=readFleet(backup('ns2_meta'))
      if(fleet){Object.assign(META,fleet);writeLocal('ns2_meta',JSON.stringify(META))
       renderDiffSel();updateStartBal();window.__hangarRefresh?.()}
@@ -6773,7 +6790,7 @@ $('reviveAd').onclick=()=>{if(ST!=='over'||S.revived)return;requestAd('reviveAd'
  S.invUntil=S.blinkUntil=S.leakIf=performance.now()+2000
  AU.revive();$('over').classList.add('off');ST='play';maybeOffer();syncPortalGame()})}
 $('salvAd').onclick=()=>{if(ST!=='over'||S.adSalvUsed||!S.lastEarned)return;requestAd('salvAd',()=>{
- S.adSalvUsed=true;META.salv+=S.lastEarned;saveMeta();AU.epic()
+ S.adSalvUsed=true;syncFleet();META.salv+=S.lastEarned;saveMeta();AU.epic()
  $('salvAd').style.display='none'
  focusChoice($('retryBtn'))
  const row=$('overStats').querySelector('.result-salvage')
@@ -6999,6 +7016,11 @@ function hitFX(f,dmg,now){flashImpact(f,now+70);AU.hit(f.m.position.x,f.boss)
 function weightedScore(raw){return Math.round(Math.max(0,raw)*(S.diffRk||1))}
 function clearRewardText(){return 'CLEAR BONUS +'+fmt(weightedScore(S.clearBonus))}
 function settleScore(){
+ syncFleet()
+ if(!PF){
+  const best=Number(savedValue('ns2_best'))
+  if(Number.isSafeInteger(best)&&best>PBEST)PBEST=best
+ }
  S.collected+=S.salvRun
  META.salv+=S.salvRun;S.salvRun=0;saveMeta()
  const raw=S.kills*10+(S.wave-1)*1000+S.comboMax*40+Math.round(S.collected)+(S.clearBonus||0)
@@ -7015,7 +7037,7 @@ function die(){if(S.phoenix===1&&ST==='play'){S.phoenix=2;S.hp=Math.round(S.maxh
  const score=settleScore()
  const newBest=score>PBEST&&PBEST>0;if(newBest)AU.best()
  if(score>PBEST){PBEST=score;pSet('ns2_best',''+PBEST)}
- submitScore(score,S.wave,META.diff,Math.round(S.t))
+ submitScore(score,S.wave,S.runDiff,Math.round(S.t))
  $('overStats').innerHTML='<div class="result-cause">'+(S.lastDmg==='leak-drone'?'Breach — intercept marked drones first':
   S.lastDmg?.startsWith('leak-')?'Defense line broken — enemies slipped past':
   S.lastDmg==='ram'?'Collision — dodge past the flanks':
@@ -7902,10 +7924,11 @@ function applyShip(){const sel=META.ships.sel||'A'
  S.srgMult=sh.mods.srg*(1+up.srg*.08)
  S.salvMult=sh.mods.salv
  S.dmgMult=sh.mods.dmg;S.shipK=sel
- const dd=DIFF[META.diff]||DIFF[1];S.diffSpawn=dd.sp;S.diffLeak=dd.lk;S.diffRk=dd.rk;S.diffEb=dd.eb;S.diffDmg=dd.ed} // 난이도 배율(스폰·누수·랭킹가중)
+ S.runDiff=META.diff
+ const dd=DIFF[S.runDiff]||DIFF[1];S.diffSpawn=dd.sp;S.diffLeak=dd.lk;S.diffRk=dd.rk;S.diffEb=dd.eb;S.diffDmg=dd.ed} // 난이도 배율(스폰·누수·랭킹가중)
 function begin(){
  const droneRetry=ST==='over'&&S.lastDmg==='leak-drone'
- AU.unlock();AU.flush();reset();applyShip()
+ syncFleet();AU.unlock();AU.flush();reset();applyShip()
  if(window.__hangarClose)window.__hangarClose()
  window.__setZone&&window.__setZone(0,true) // ⑥ 새 런 = 존1(딥 스페이스)로 즉시 리셋
  $('start').classList.add('off');$('over').classList.add('off');hideVictory();ST='play';renderLoadout();renderWeaponSel()
@@ -7914,8 +7937,8 @@ function begin(){
  banner('◆ WAVE 1','#35e6ff',droneRetry?'Line up with marked drones to shoot':'Escort the convoy through eight gates');S.lullUntil=S.t+1.8;syncPortalGame()} // ③ WAVE1 먼저 → 적 소강 후 · CG 게임플레이 시작
 $('playBtn').onclick=begin
 function renderDiffSel(){const el=$('diffSel');if(!el)return;el.innerHTML=DIFF.map((d,i)=>'<button type="button" class="dchip '+'enh'[i]+(i===META.diff?' on':'')+'" aria-pressed="'+(i===META.diff)+'" data-d="'+i+'">'+d.nm+'</button>').join('')}
-$('diffSel').addEventListener('click',e=>{const c=e.target.closest('.dchip');if(!c)return;META.diff=+c.dataset.d;saveMeta()
- for(const b of $('diffSel').children){const active=c===b;b.classList.toggle('on',active);b.setAttribute('aria-pressed',String(active))}})
+$('diffSel').addEventListener('click',e=>{const c=e.target.closest('.dchip');if(!c)return;syncFleet();META.diff=+c.dataset.d;saveMeta()
+ for(const b of $('diffSel').children){const active=+b.dataset.d===META.diff;b.classList.toggle('on',active);b.setAttribute('aria-pressed',String(active))}})
 renderDiffSel()
 // 리더보드 UI
 const _esc=s=>String(s).replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]))
@@ -7929,7 +7952,7 @@ function openLB(){AU.unlock();if(PF){PF.openLeaderboard();return} // 앱인토�
  ST='lb';$('start').classList.add('off');$('over').classList.add('off');$('lb').classList.remove('off')
  $('lbName').value=PNAME;$('lbList').innerHTML='<div class="lbempty">Loading…</div>';$('lbRank').textContent=''
  fetchBoard().then(renderLB)}
-function closeLB(){$('lb').classList.add('off');$('over').classList.add('off');$('start').classList.remove('off');ST='start'}
+function closeLB(){syncFleet();$('lb').classList.add('off');$('over').classList.add('off');$('start').classList.remove('off');ST='start'}
 $('lbBtn').onclick=openLB;$('lbBtn2').onclick=openLB;$('lbBack').onclick=closeLB
 $('lbName').addEventListener('change',e=>{PNAME=(e.target.value.trim()||PNAME).slice(0,16);pSet('ns2_name',PNAME);e.target.value=PNAME})
 $('retryBtn').onclick=()=>{if(ST==='over')requestAd('retryBtn',begin)} // 재시작 시 미드게임 인터스티셜(있으면)
@@ -7974,7 +7997,7 @@ function quitToMenu(){
  quitDisarm()
  const score=settleScore()
  if(score>PBEST){PBEST=score;pSet('ns2_best',''+PBEST)}
- submitScore(score,S.wave,META.diff,Math.round(S.t));syncPortalGame()
+ submitScore(score,S.wave,S.runDiff,Math.round(S.t));syncPortalGame()
  reset();$('pause').classList.add('off');hideVictory();$('start').classList.remove('off');ST='start';$('playBtn').focus({preventScroll:true})}
 let quitArm=null
 function quitDisarm(){if(!quitArm)return;clearTimeout(quitArm);quitArm=null;$('quitBtn').textContent='← Quit to Menu';$('quitBtn').classList.remove('arm')}
@@ -8146,8 +8169,11 @@ function hgRefresh(){const key=HG.cur,sh=SHIPS[key]
   return '<div class="hup"><span class="lbl"><span>'+d.nm+'</span><span class="ue">'+d.eff+'</span></span><div class="dots">'+dots+'</div>'+btn+'</div>'}).join('')
  for(const b of $('hUps').querySelectorAll('button[data-up]'))b.onclick=()=>{
   const k2=b.dataset.up,lv=up[k2]||0,cost=upCost(lv)
-  if(META.salv<cost||lv>=UPDEF[k2].max)return
-  META.salv-=cost;up[k2]=lv+1;saveMeta();AU.buy();buzz(20);hgRefresh()
+  syncFleet()
+  // 다른 탭에서 이미 강화한 경우 갱신된 가격으로 자동 결제하지 않는다.
+  const current=META.ships.up[key]
+  if(key!==HG.cur||!META.ships.owned.includes(key)||current[k2]!==lv||META.salv<cost||lv>=UPDEF[k2].max)return
+  META.salv-=cost;current[k2]=lv+1;saveMeta();AU.buy();buzz(20);hgRefresh()
   const row=$('hUps').children[Object.keys(UPDEF).indexOf(k2)]
   row.classList.add('boost')
   row.querySelector('button').focus({preventScroll:true})}
@@ -8172,22 +8198,22 @@ window.__hangarRefresh=()=>{
 window.__hangarClose=()=>{$('hangar').classList.add('off');if($('dock').parentNode===$('bay'))$('start').prepend($('dock'))}
 function hgFit(){const cv=$('hcv'),w=cv.clientWidth,h=cv.clientHeight // 창 크기·회전·배치가 바뀌면 미리보기 비율을 다시 맞춘다(안 맞추면 기체가 눌려 보임)
  if(w&&h&&(w!==HG.fw||h!==HG.fh)){HG.fw=w;HG.fh=h;HG.r.setSize(w,h,false);HG.cam.aspect=w/h;HG.cam.updateProjectionMatrix()}}
-function hgOpen(){AU.unlock();ST='hangar'
+function hgOpen(){syncFleet();AU.unlock();ST='hangar'
  $('start').classList.add('off');$('hangar').classList.remove('off') // 먼저 표시 → 실측 크기 확보
  if(hgInit()===false){$('hangar').classList.add('off');$('start').classList.remove('off');ST='start';toast('Hangar could not open. Try again.',2200);return}
  $('bay').prepend($('dock'))
  hgShow(META.ships.sel||'A');hgRefresh()}
 $('hangarBtn').onclick=hgOpen
 $('hgBtn2').onclick=()=>{$('over').classList.add('off');reset();hgOpen()}
-$('hBack').onclick=()=>{ST='start';$('start').prepend($('dock'));hgShow(META.ships.sel||'A');$('hangar').classList.add('off');$('start').classList.remove('off')}
+$('hBack').onclick=()=>{syncFleet();ST='start';$('start').prepend($('dock'));hgShow(META.ships.sel||'A');$('hangar').classList.add('off');$('start').classList.remove('off')}
 const ORDER=['A','B','C']
 $('hPrev').onclick=()=>{const i=ORDER.indexOf(HG.cur);hgShow(ORDER[(i+2)%3]);hgRefresh();AU.pick()}
 $('hNext').onclick=()=>{const i=ORDER.indexOf(HG.cur);hgShow(ORDER[(i+1)%3]);hgRefresh();AU.pick()}
-$('hBuy').onclick=()=>{const sh=SHIPS[HG.cur]
+$('hBuy').onclick=()=>{syncFleet();const sh=SHIPS[HG.cur]
  if(META.ships.owned.includes(HG.cur)||META.salv<sh.price)return
  META.salv-=sh.price;META.ships.owned.push(HG.cur);saveMeta()
  AU.epic();buzz(60);banner('Joined fleet — '+sh.nm,'#ffcf4a');hgRefresh()}
-$('hSel').onclick=()=>{if(!META.ships.owned.includes(HG.cur))return
+$('hSel').onclick=()=>{syncFleet();if(!META.ships.owned.includes(HG.cur))return
  META.ships.sel=HG.cur;saveMeta();AU.pick();window.__hangarRefresh()}
 if(DEV)window.__hangar={open:hgOpen,state:()=>({cur:HG.cur,ready:HG.ready,owned:[...META.ships.owned],sel:META.ships.sel,salv:META.salv,up:JSON.parse(JSON.stringify(META.ships.up))}),grant:n=>{META.salv+=n;saveMeta();hgRefresh()}}
 
