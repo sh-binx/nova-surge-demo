@@ -4586,6 +4586,11 @@ function resize(){
   if(renderer.getPixelRatio()!==ratio)renderer.setPixelRatio(ratio)
   return
  }
+ if(VW!==w||VH!==h){
+  flightLayout++
+  // 화면이 바뀌어도 기존 이동 목표는 유지한다. 새 좌표계에서 첫 샘플은 기준점으로만 쓴다.
+  if(VW!==w&&steeringPointer!==null)dragX=null
+ }
  VW=w;VH=h;renderDpr=d
  renderer.setPixelRatio(ratio);renderer.setSize(VW,VH,false)
  cam.aspect=VW/VH;cam.updateProjectionMatrix()
@@ -6396,7 +6401,7 @@ function toast(txt,ms,type){clearTimeout(toastQ);if(BANNER){toastQ=setTimeout(()
 /* ============ 입력 ============ */
 let tx=0
 function toField(cx){return ((cx/VW)*2-1)*FW*1.18} // 창 기준 → 필드 x(가로 드래그로 조종)
-let steeringPointer=null,dragX=0,controlTouch=null
+let steeringPointer=null,dragX=0,controlTouch=null,flightLayout=0
 cv.addEventListener('pointerdown',e=>{
  if(ST!=='play'||steeringPointer!==null)return
  AU.unlock()
@@ -6410,6 +6415,7 @@ function steer(e){
  if(e.pointerId!==steeringPointer||ST!=='play')return
  if(e.pointerType==='touch'){
   // 가장자리에서 넘친 거리를 버려 반대 방향으로 밀 때 바로 돌아서게 한다.
+  if(dragX===null){dragX=e.clientX;return}
   const dx=e.clientX-dragX
   dragX=e.clientX
   tx=clamp(tx+dx*2*FW*1.18/Math.min(VW,560),-FW,FW)
@@ -6470,6 +6476,16 @@ addEventListener('keyup',e=>{const k=e.code
 // 한 손으로 보상에서 돌아올 때 버튼 위에서 시작한 가로 스와이프도 조향한다.
 // 이미 다른 손으로 조향하고 있으면 서지는 누른 순간 발동한다.
 const weaponRow=$('wsel')
+// 회전 후 같은 버튼 위에서 손을 놓으면 브라우저가 click도 보낼 수 있다.
+// 키보드 및 보조기술의 독립적인 활성화는 그대로 둔다.
+function onFlightClick(el,activate){
+ let downLayout=null
+ el.addEventListener('pointerdown',()=>{downLayout=flightLayout})
+ el.addEventListener('click',e=>{
+  if(e.detail>0&&downLayout!==null&&downLayout!==flightLayout)return
+  activate(e)
+ })
+}
 for(const el of [sbtn,weaponRow]){
  el.addEventListener('pointerdown',e=>{
   if(ST!=='play')return
@@ -6482,11 +6498,15 @@ for(const el of [sbtn,weaponRow]){
   const button=el===sbtn?el:e.target.closest('.wchip')
   if(!button)return
   el.setPointerCapture(e.pointerId)
-  controlTouch={id:e.pointerId,el,button,x:e.clientX,y:e.clientY,charged:S.surge>=100}
+  controlTouch={id:e.pointerId,el,button,layout:flightLayout,x:e.clientX,y:e.clientY,charged:S.surge>=100}
  })
  el.addEventListener('pointermove',e=>{
   const c=controlTouch
   if(!c||c.id!==e.pointerId||ST!=='play')return
+  if(steeringPointer===null&&c.layout!==flightLayout){
+   c.layout=flightLayout;c.button=null;c.x=e.clientX
+   return
+  }
   if(steeringPointer===null&&Math.abs(e.clientX-c.x)>8){
    steeringPointer=c.id
    dragX=c.x
@@ -6499,14 +6519,14 @@ for(const el of [sbtn,weaponRow]){
   if(!c||c.id!==e.pointerId)return
   controlTouch=null
   if(steeringPointer===c.id){endSteering(e);return}
-  if(ST!=='play'||e.type!=='pointerup'||Math.hypot(e.clientX-c.x,e.clientY-c.y)>10)return
+  if(!c.button||c.layout!==flightLayout||ST!=='play'||e.type!=='pointerup'||Math.hypot(e.clientX-c.x,e.clientY-c.y)>10)return
   if(!c.button.contains(document.elementFromPoint(e.clientX,e.clientY)))return
   if(el===sbtn){if(c.charged)fireSurge()}
   else setPrimary(c.button.dataset.w)
  }
  for(const name of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(name,finish)
 }
-weaponRow.addEventListener('click',e=>{
+onFlightClick(weaponRow,e=>{
  const chip=e.target.closest('.wchip')
  if(ST==='play'&&chip)setPrimary(chip.dataset.w)
 })
@@ -7953,7 +7973,7 @@ function quitToMenu(){
  reset();$('pause').classList.add('off');hideVictory();$('start').classList.remove('off');ST='start';$('playBtn').focus({preventScroll:true})}
 let quitArm=null
 function quitDisarm(){if(!quitArm)return;clearTimeout(quitArm);quitArm=null;$('quitBtn').textContent='← Quit to Menu';$('quitBtn').classList.remove('arm')}
-$('pauseBtn').onclick=pauseGame;$('resumeBtn').onclick=resumeGame
+onFlightClick($('pauseBtn'),pauseGame);$('resumeBtn').onclick=resumeGame
 $('quitBtn').onclick=()=>{if(ST!=='pause'||$('ui').inert||document.hidden)return
  if(quitArm){quitToMenu();return} // 실수로 판을 버리지 않게 한 번 더 확인
  $('quitBtn').textContent='Tap again to end this run';$('quitBtn').classList.add('arm');quitArm=setTimeout(quitDisarm,3000)}

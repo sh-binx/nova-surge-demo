@@ -5,9 +5,7 @@ import assert from 'node:assert/strict'
 import {webkit} from 'playwright'
 import {verifyAit} from './verify-ait.mjs'
 
-const origin='http://127.0.0.1:3030'
-const types={html:'text/html; charset=utf-8',css:'text/css',js:'application/javascript',woff2:'font/woff2',
- glb:'model/gltf-binary',webp:'image/webp',wav:'audio/wav',mp3:'audio/mpeg'}
+import {origin,prepareFlight} from './flight-page.mjs'
 const hook=`
 window.flightProbe=dir=>{
  AU.sysMuted=true
@@ -47,33 +45,7 @@ try{
     await page.addInitScript(cfg=>{window.__MOCK_CFG__=cfg},{insets})
     await page.addInitScript({path:fileURLToPath(new URL('../e2e/mock-sdk.js',import.meta.url))})
    }
-   await page.route(/^https?:/,route=>{
-    const url=new URL(route.request().url()),name=url.pathname.slice(1)||'index.html'
-    if(url.origin!==origin||!/^([\w-]+\/)*[\w.-]+$/.test(name))return route.abort()
-    const data=app?files['sources/'+name]:/^[\w-]+\.\w+$/.test(name)&&readFileSync(new URL('../../slice/'+name,import.meta.url))
-    if(!data)return route.abort()
-    let body=Buffer.from(data)
-    if(/\.(css|html)$/.test(name)){
-     let text=body.toString().replace(/env\(safe-area-inset-(left|right|bottom)[^)]*\)/g,
-       (_,edge)=>(edge==='bottom'?home:side)+'px')
-     if(name==='index.html')text=text.replace('if(DEV)window.__test={',hook+'if(DEV)window.__test={')
-     body=Buffer.from(text)
-    }
-    return route.fulfill({body,contentType:types[name.split('.').pop()]})
-   })
-   await page.addInitScript(()=>{
-    let seed=35
-    Math.random=()=>((seed=seed*16807%2147483647)/2147483647)
-    window.clock=1000
-    const raf=requestAnimationFrame
-    window.requestAnimationFrame=fn=>{if(fn.name==='frame'){window.tick=fn;return 1}return raf(fn)}
-    const connect=AudioNode.prototype.connect
-    AudioNode.prototype.connect=function(dst,...args){
-     if(dst!==this.context.destination)return connect.call(this,dst,...args)
-     const silent=this.context.createGain();silent.gain.value=0
-     connect.call(this,silent);connect.call(silent,dst);return dst
-    }
-   })
+   await prepareFlight(page,{files,app,home,side,hook})
    for(const dir of [-1,1]){
     await page.goto(origin)
     await page.tap('#playBtn')
