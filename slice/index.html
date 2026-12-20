@@ -5939,7 +5939,7 @@ function submitScore(score,wave,diff,dur){if(requestedQA||!(score>0))return;if(P
  fetch(SB_URL+'/functions/v1/submit-run',{method:'POST',headers:{..._sbH,'Content-Type':'application/json'},body:JSON.stringify({name:PNAME,score,wave,diff,dur})}).catch(()=>{})}
 function fetchBoard(){if(PF)return Promise.resolve(null);return fetch(SB_URL+'/rest/v1/runs?select=name,score,wave,diff&order=score.desc&limit=100',{headers:_sbH}).then(r=>r.ok?r.json():null).catch(()=>null)}
 // ── CrazyGames SDK v3 (광고·게임플레이 이벤트 · 오프플랫폼은 목업 폴백) ──
-let CG=null,CG_READY=false,requestPortalAd
+let CG=null,CG_READY=false,requestPortalAd,syncPortalGame=()=>{}
 // 음소거와 마지막 양수 음량을 별도로 저장한다. 100%는 기존 믹스의 상한이다.
 const musicSlider=document.getElementById('musicVolume')
 const musicPercent=document.getElementById('musicPercent')
@@ -5992,6 +5992,17 @@ function finishVolumeEdit(){
 window.addEventListener('pagehide',finishVolumeEdit)
 //@portal{
 // 토스판의 소리 제어는 플랫폼이 맡는다. 포털의 전체 음소거와 광고 상태는 바꾸지 않는다.
+// SDK가 뒤늦게 연결되면 지나간 판을 재생하지 않고 현재 조종 가능 여부만 보낸다.
+let menuReady=false,loadingSent=false,playingSent=false
+syncPortalGame=()=>{
+ if(!CG_READY||(!menuReady&&ST==='start'))return
+ if(!loadingSent){loadingSent=true;cgEvt('loadingStop')}
+ const playing=ST==='play'
+ if(playingSent===playing)return
+ playingSent=playing
+ cgEvt(playing?'gameplayStart':'gameplayStop')
+}
+requestAnimationFrame(()=>{menuReady=true;syncPortalGame()})
 const flightMix=new Map()
 for(const [id,key,channel] of [['holdMusic','ns2_mus','musOff'],['holdEffects','ns2_sfx','sfxOff']]){
  const button=document.getElementById(id)
@@ -6046,8 +6057,8 @@ requestPortalAd=(ticket,kind,accept,cancel)=>{
   for(let i=0;i<50&&!(window.CrazyGames&&window.CrazyGames.SDK);i++)await new Promise(r=>setTimeout(r,100))
   if(window.CrazyGames&&window.CrazyGames.SDK){CG=window.CrazyGames.SDK
    await CG.init();CG_READY=true // init 먼저 → 그 뒤 게임 메서드
-   try{CG.game.sdkGameLoadingStart()}catch(e){}
-   setTimeout(()=>{try{CG.game.sdkGameLoadingStop()}catch(e){}},1600) // 즉시 연속 호출은 SDK 스로틀에 먹힘 — 함선 GLB 로드 구간만큼 간격
+   cgEvt('loadingStart')
+   syncPortalGame()
    try{ // CG 플랫폼 뮤트 연동 — 사이트 뮤트 버튼이 게임 오디오에 항상 우선(설정 문서 요구)
     if(CG.game&&CG.game.settings&&CG.game.settings.muteAudio)AU.sysMuted=true
     if(CG.game&&CG.game.addSettingsChangeListener)CG.game.addSettingsChangeListener(s=>{AU.sysMuted=!!(s&&s.muteAudio)})}catch(e){}
@@ -6289,6 +6300,7 @@ function resumeEffects(){
 // 수동 일시정지·리롤로는 갱신하지 않으며, 남은 서지나 방어 시간이 더 길면 그대로 둔다.
 function returnFromChoice(){
  if(ST!=='play')return
+ syncPortalGame()
  const until=Math.max(performance.now(),S.freezeUntil)+400
  if(S.invUntil<until){
   S.invUntil=until
@@ -6646,7 +6658,7 @@ function maybeOffer(){if(ST!=='play'||S.pendingOffers<=0)return
   card.click()
  },{passive:false})
 }
-function offer(label){holdEffects();ST='levelup';if(!offer.q)AU.lvl();buzz(30);const _h=$('modal').querySelector('h2');if(_h)_h.textContent=label||'LEVEL UP'
+function offer(label){holdEffects();ST='levelup';syncPortalGame();if(!offer.q)AU.lvl();buzz(30);const _h=$('modal').querySelector('h2');if(_h)_h.textContent=label||'LEVEL UP'
  // 카드 = 무기별 레벨업(PULSE/SPREAD/LASER/RAIL +1) + 스탯·보조. 전환은 온디맨드(셀렉터/1~4키).
  const maxOf=u=>u.wpn?MAXPLV:u.max
  // 주력 성장 1장 + 보조 1장 + 자유 선택: 무작위 때문에 빌드가 막히지 않게 한다.
@@ -6703,10 +6715,10 @@ function spawnCrate(x,z){if(crates.length>2)return;const g=cratePool.get();g.vis
 function grabCrate(){claimBase();AU.pick() // 보너스 광고 제안은 몰입 이후(60초~)·75초 간격으로만
  if(S.t>=S.nextOfferAt){S.crateBonusPending=true;S.nextOfferAt=S.t+75}
  maybeOffer()} // 크레이트 = 즉시 수리+픽 → 픽 완료 후 보너스 프롬프트
-function offerBonusPrompt(){holdEffects();ST='reward';$('reward').classList.add('on');focusChoice($('rwCont'));cgEvt('gameplayStop')} // 픽 완료 후: 광고 보고 +1 보너스 픽
+function offerBonusPrompt(){holdEffects();ST='reward';$('reward').classList.add('on');focusChoice($('rwCont'));syncPortalGame()} // 픽 완료 후: 광고 보고 +1 보너스 픽
 function claimBase(){S.hp=Math.min(S.maxhp,S.hp+30);queueOffer('SUPPLY DROP')} // 기본: 수리 + 픽 1(SUPPLY DROP)
 function grantBonus(){S.hp=Math.min(S.maxhp,S.hp+20);queueOffer('BONUS')} // 광고: 추가 픽 1(BONUS)
-function closeReward(){resumeEffects();$('reward').classList.remove('on');ST='play';cgEvt('gameplayStart');maybeOffer();returnFromChoice()} // 큐된 픽 표시
+function closeReward(){resumeEffects();$('reward').classList.remove('on');ST='play';maybeOffer();returnFromChoice()} // 큐된 픽 표시
 function mockAd(then){ST='adplay';const el=$('adplay');el.classList.add('on');let n=3
  AU.muted=true // 목업 광고도 음소거(CG 경로와 동일 거동)
  $('adTxt').textContent='AD · '+n
@@ -6720,7 +6732,7 @@ $('reviveAd').onclick=()=>{if(ST!=='over'||S.revived)return;requestAd('reviveAd'
  clearTimeout(hpPulseT);$('hpRow').classList.remove('hit')
  FLASH.r=0;S.freezeUntil=S.impactUntil=S.shake=S.lineFlash=0
  S.invUntil=S.blinkUntil=S.leakIf=performance.now()+2000
- AU.revive();$('over').classList.add('off');ST='play';cgEvt('gameplayStart');maybeOffer()})}
+ AU.revive();$('over').classList.add('off');ST='play';maybeOffer();syncPortalGame()})}
 $('salvAd').onclick=()=>{if(ST!=='over'||S.adSalvUsed||!S.lastEarned)return;requestAd('salvAd',()=>{
  S.adSalvUsed=true;META.salv+=S.lastEarned;saveMeta();AU.epic()
  $('salvAd').style.display='none'
@@ -6955,7 +6967,7 @@ function settleScore(){
 }
 function die(){if(S.phoenix===1&&ST==='play'){S.phoenix=2;S.hp=Math.round(S.maxhp*.4);const n2=performance.now() // SECOND WIND: 한 판 1회 치명타 생존
   S.invUntil=S.leakIf=n2+2500;S.blinkUntil=S.invUntil;S.novaT=0;for(const o of foes)o.novaHit=0;FLASH.w=1;banner('✦ SECOND WIND','#ffcf4a','',true);AU.epic();buzz(80);renderLoadout();return}
- hideVictory();S.hp=0;ST='over';resetInput();$('ui').classList.remove('playing');AU.death();cgEvt('gameplayStop') // CG 게임플레이 종료
+ hideVictory();S.hp=0;ST='over';resetInput();$('ui').classList.remove('playing');AU.death();syncPortalGame() // CG 게임플레이 종료
  if(window.__beam)window.__beam.visible=false // 사망 시 빔 잔상 제거(레이저 장착 사망 시 게임오버 위에 빔이 남던 버그)
  if(window.__beam2)window.__beam2.visible=false
  if(window.__wbeam)window.__wbeam.visible=false
@@ -7860,7 +7872,7 @@ function begin(){
  $('start').classList.add('off');$('over').classList.add('off');hideVictory();ST='play';renderLoadout();renderWeaponSel()
  $('wlap').textContent=''
  $('wtag').textContent='WAVE 1' // 재시작 시 스테일 라벨(이전 런 WAVE n·LOOP) 제거
- banner('◆ WAVE 1','#35e6ff',droneRetry?'Line up with marked drones to shoot':'Escort the convoy through eight gates');S.lullUntil=S.t+1.8;cgEvt('gameplayStart')} // ③ WAVE1 먼저 → 적 소강 후 · CG 게임플레이 시작
+ banner('◆ WAVE 1','#35e6ff',droneRetry?'Line up with marked drones to shoot':'Escort the convoy through eight gates');S.lullUntil=S.t+1.8;syncPortalGame()} // ③ WAVE1 먼저 → 적 소강 후 · CG 게임플레이 시작
 $('playBtn').onclick=begin
 function renderDiffSel(){const el=$('diffSel');if(!el)return;el.innerHTML=DIFF.map((d,i)=>'<button type="button" class="dchip '+'enh'[i]+(i===META.diff?' on':'')+'" aria-pressed="'+(i===META.diff)+'" data-d="'+i+'">'+d.nm+'</button>').join('')}
 $('diffSel').addEventListener('click',e=>{const c=e.target.closest('.dchip');if(!c)return;META.diff=+c.dataset.d;saveMeta()
@@ -7900,12 +7912,12 @@ function pauseGame(){
  if(ST!=='play')return
  holdEffects();ST='pause';AU._stopBeams();showFlightHold();$('pause').classList.remove('off')
  if(!document.hidden)$('resumeBtn').focus({preventScroll:true})
- cgEvt('gameplayStop')
+ syncPortalGame()
 }
 function resumeGame(){
  if(GLG.lost||ST!=='pause'||document.hidden||$('ui').inert)return
  quitDisarm();resumeEffects();$('pause').classList.add('off');ST='play'
- cv.focus({preventScroll:true});cgEvt('gameplayStart')
+ cv.focus({preventScroll:true});syncPortalGame()
 }
 // 토스판은 소리 설정이 대화상자와 같은 층에 있다. 앱 종료창의 키 입력은 가로채지 않는다.
 document.addEventListener('keydown',e=>{
@@ -7923,7 +7935,7 @@ function quitToMenu(){
  quitDisarm()
  const score=settleScore()
  if(score>PBEST){PBEST=score;pSet('ns2_best',''+PBEST)}
- submitScore(score,S.wave,META.diff,Math.round(S.t));cgEvt('gameplayStop')
+ submitScore(score,S.wave,META.diff,Math.round(S.t));syncPortalGame()
  reset();$('pause').classList.add('off');hideVictory();$('start').classList.remove('off');ST='start';$('playBtn').focus({preventScroll:true})}
 let quitArm=null
 function quitDisarm(){if(!quitArm)return;clearTimeout(quitArm);quitArm=null;$('quitBtn').textContent='← Quit to Menu';$('quitBtn').classList.remove('arm')}
