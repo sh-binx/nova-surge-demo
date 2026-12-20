@@ -20,12 +20,19 @@ export function showToast(text: string, ms = 2400): void {
 }
 
 /** 전면형 광고 사전 고지 — 예고 없이 광고가 뜨지 않게 ms 동안 보여 준 뒤 resolve. */
-export function showAdNotice(ms: number): Promise<void> {
+export function showAdNotice(ms: number, signal: AbortSignal): Promise<void> {
   return new Promise(resolve => {
     const n = el('div', 'ait-notice', '<div class="ait-card"><b>잠시 후 광고가 재생돼요</b><span>광고가 끝나면 바로 다음 판이 시작돼요</span></div>')
     n.id = 'aitAdNotice'
     document.body.appendChild(n)
-    setTimeout(() => { n.remove(); resolve() }, ms)
+    const close = () => {
+      clearTimeout(timer)
+      signal.removeEventListener('abort', close)
+      n.remove()
+      resolve()
+    }
+    const timer = setTimeout(close, ms)
+    signal.addEventListener('abort', close, { once: true })
   })
 }
 

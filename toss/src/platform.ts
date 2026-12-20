@@ -104,6 +104,7 @@ export class TossPlatform {
   private readonly ads: { interstitial: AdSlot; rewarded: AdSlot }
   private lastInterstitialAt: number
   private adShowing = false
+  private adNotice: AbortController | null = null
   private exitModal: ConfirmHandle | null = null
   private exiting = false
   private readonly holds = new Set<string>()
@@ -148,6 +149,7 @@ export class TossPlatform {
     } catch (e) { console.warn('[toss] backEvent 구독 실패', e) }
 
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.onBackground(); else this.onForeground() })
+    window.addEventListener('blur', () => this.adNotice?.abort())
     window.addEventListener('pagehide', () => {
       this.pageAway = true
       this.onBackground()
@@ -380,6 +382,7 @@ export class TossPlatform {
   private onBackground() {
     if (this.game && this.game.state() === 'play') this.game.pause() // 돌아왔을 때 갑자기 맞지 않게 일시정지
     this.hold('bg')
+    this.adNotice?.abort()
   }
   private pageAway = false
   private orientation: 'portrait' | 'landscape' = 'landscape'
@@ -402,6 +405,7 @@ export class TossPlatform {
     if (this.exitModal?.open) { this.exitModal.close(); return }
     if (this.game && this.game.state() === 'play') this.game.pause()
     this.hold('exit')
+    this.adNotice?.abort()
     this.exitModal = showExitConfirm(
       () => this.saveStatus(), () => this.retrySave(),
       () => { void this.exitApp() },
@@ -486,8 +490,18 @@ export class TossPlatform {
     const slot = this.ads.interstitial, now = this.now()
     if (this.adShowing || now - this.lastInterstitialAt < (this.opts.cooldownMs ?? INTERSTITIAL_COOLDOWN_MS)) { then(); return }
     if (slot.state !== 'loaded') { slot.load(); then(); return } // 실시간 로딩 금지
-    this.lastInterstitialAt = now
-    void showAdNotice(this.opts.noticeMs ?? AD_NOTICE_MS).then(() => this.showAd(slot, () => then()))
+    // 고지 중 화면을 떠나면 복귀 시점과 관계없이 해당 광고는 건너뛴다.
+    const notice = this.adNotice = new AbortController()
+    void showAdNotice(this.opts.noticeMs ?? AD_NOTICE_MS, notice.signal).then(() => {
+      this.adNotice = null
+      if (notice.signal.aborted || this.holds.size || this.exiting) {
+        then()
+        if (this.game?.state() === 'play') this.game.pause()
+        return
+      }
+      this.lastInterstitialAt = this.now()
+      this.showAd(slot, () => then())
+    })
   }
 
   /** 보상형(부활 · 샐비지 ×2 · 보너스 강화) — userEarnedReward 를 받았을 때만 onReward. */

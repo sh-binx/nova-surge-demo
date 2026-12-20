@@ -48,8 +48,52 @@ async function verify(){
   }
  })
  const adAway=process.argv.includes('--ad-away')
- await page.goto(adAway ? origin+'/?dev' : origin)
+ const notice=process.argv.includes('--notice')
+ await page.goto(adAway||notice ? origin+'/?dev' : origin)
  await page.tap('#playBtn')
+ if(notice){
+  await page.waitForFunction(()=>__toss.state().ads.interstitial==='loaded' && window.__die)
+  const retry=async()=>{
+   await page.evaluate(()=>{
+    const now=Date.now.bind(Date)
+    Date.now=()=>now()+200000
+    __die()
+   })
+   await page.tap('#retryBtn')
+   await page.locator('#aitAdNotice').waitFor()
+  }
+  const state=()=>page.evaluate(()=>[__slice.state.ST,__mock.adShows.length,__toss.state().audio.holds,document.querySelector('#over').inert])
+  await retry()
+  await page.evaluate(()=>dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true})))
+  await page.locator('#aitAdNotice').waitFor({state:'detached'})
+  console.log('재시작 안내 중 페이지 이탈',await state())
+  assert.deepEqual(await state(),['pause',0,['bg'],false])
+  await page.evaluate(()=>dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})))
+  await page.tap('#resumeBtn')
+  await retry()
+  // 분할 화면에서는 숨김 없이 초점만 돌아오기도 한다.
+  await page.evaluate(()=>{
+   dispatchEvent(new Event('blur'))
+   dispatchEvent(new Event('focus'))
+  })
+  await page.locator('#aitAdNotice').waitFor({state:'detached'})
+  assert.deepEqual(await state(),['pause',0,[],false])
+  await page.tap('#resumeBtn')
+  await retry()
+  await page.evaluate(()=>__mock.back())
+  await page.locator('#aitExit').waitFor()
+  await page.locator('#aitAdNotice').waitFor({state:'detached'})
+  console.log('재시작 안내 중 종료 확인',await state())
+  assert.deepEqual(await state(),['pause',0,['exit'],false])
+  await page.tap('#aitExit [data-a=stay]')
+  await page.tap('#resumeBtn')
+  await retry()
+  await page.waitForFunction(()=>__mock.adShows.length===1 && !__mock.adVisible && __slice.state.ST==='play')
+  assert.deepEqual(await state(),['play',1,[],false])
+  assert.deepEqual(errors,[])
+  console.log('정상 재시작 광고 한 번과 새 판 확인')
+  return
+ }
  if(adAway){
   await page.waitForFunction(()=>__toss.state().ads.rewarded==='loaded' && window.__die)
   await page.evaluate(()=>__die())
