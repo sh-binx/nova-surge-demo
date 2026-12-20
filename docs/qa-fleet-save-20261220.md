@@ -29,3 +29,10 @@ toss 디렉터리에서 npm run build:toss 및 npm run build:toss:release로 생
 - 별도 폴더에서 glTF Transform 4.5.0으로 slice의 세 GLB를 각각 webp --quality 88 후 meshopt --level medium으로 변환했다. public 사본과 테스트·출시용 AIT 내부 파일 모두 같은 결과였다.
 - 독립 복제본에서 새 시각의 A를 B 자리에 두자 이전 절차가 그대로 통과했다. 수정 후에는 B만 다시 만들어 독립 변환본과 일치했다. C 원본에 A를 넣은 경우 빌드가 중단됐다.
 - 기체 교체나 변환기 변경 시 원본의 제작 근거를 확인하고 별도로 변환해 외형을 검수한 뒤 toss/scripts/ships.json의 해당 원본과 변환본 SHA-256을 함께 갱신한다. toss 디렉터리에서 node scripts/verify-ait.mjs test 및 node scripts/verify-ait.mjs release로 최종본을 확인한다.
+
+## 12월 21일 격납고 그림과 한글 글꼴
+
+- c4b4580의 docs/refresh-20261117.md와 slice/keyart.webp가 함께 들어왔다. 이 그림은 이미지 생성 도구로 제작한 홍보용 배경으로 기록되어 있다. 실제 플레이 사진으로 사용하지 않는다. 도구명, 당시 원본 작업 기록과 이용 조건은 아직 확인되지 않았다.
+- 포털의 polish.css에서 쓰는 원본과 앱인토스 테스트 6ad8b7ee60f6 및 출시 후보 f8f3c73f7afe의 첫 화면 그림은 111,102바이트, SHA-256 769bb65897756fed0e9221414d26ff93d89eed10d9f3d8bf51a0131baf285fe6으로 같다.
+- toss에서 node scripts/verify-ait.mjs test 또는 release를 실행하면 AIT의 index.html이 연결한 스타일시트에서 #start의 배경을 찾아 대조한다. 같은 스타일시트의 NSKR과 NSKRB가 각각 prepare.mjs에서 만든 800과 900 서브셋 경로를 가리키며 WOFF2 헤더가 있는지도 확인한다. 서체의 실제 가독성이나 글자별 수록 여부까지 판정하지 않는다.
+- 테스트판 메모리 사본에서 그림 교체, #start 연결 제거, 루트 상대 경로, 서체 굵기 파일 연결 교환, WOFF2 헤더 손상 5건을 각각 거부했다. 두 채널 모두 기존 산출물로 확인했다. 재빌드와 배포는 하지 않았다.

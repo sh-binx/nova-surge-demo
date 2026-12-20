@@ -14,6 +14,44 @@ const bundle = channel => {
   return 'out/' + TOSS_APP_NAME + '.' + channel
 }
 
+// 빌드와 영수증이 동시에 잘못되어도 실제로 연결된 첫 화면 그림과 한글 글꼴을 검사한다.
+// 다른 채널의 dist나 다시 생성한 임시 파일을 읽지 않는다.
+export function verifyStartAssets(data) {
+  const text = path => Buffer.from(data(path)).toString('utf8')
+  const links = text('index.html').match(/<link\b[^>]*>/gi) ?? []
+  const sheets = links.filter(link => /\brel=["']stylesheet["']/i.test(link))
+  const root = new URL('https://bundle.invalid/app/')
+  const local = (path, base) => {
+    assert(path, '화면 파일 경로 누락')
+    const url = new URL(path, base)
+    assert(url.href.startsWith(root.href), '패키지 밖의 화면 파일')
+    return url.pathname.slice(root.pathname.length)
+  }
+  const expected = sha(read('../slice/keyart.webp'))
+  const images = new Set(), fonts = new Set()
+  for (const link of sheets) {
+    const path = local(link.match(/\bhref=["']([^"']+)["']/i)?.[1], root)
+    const css = text(path), base = new URL(path, root)
+    const start = (css.match(/#start\s*\{[^}]*\}/g) ?? []).join('\n')
+    for (const [, ref] of start.matchAll(/url\(\s*["']?([^"'()\s]*\bkeyart(?:-[\w-]+)?\.webp)["']?\s*\)/g)) {
+      const image = local(ref, base)
+      if (!images.has(image)) assert.equal(sha(data(image)), expected, '첫 화면 그림이 포털 원본과 다름')
+      images.add(image)
+    }
+    for (const face of css.match(/@font-face\s*\{[^}]*\}/g) ?? []) {
+      const family = face.match(/font-family:\s*["']?(NSKRB?)\b/)?.[1]
+      if (!family) continue
+      const file = local(face.match(/url\(\s*["']?([^"'()\s]+)/)?.[1], base)
+      const weight = family === 'NSKR' ? '800' : '900'
+      assert(file.endsWith('.woff2') && file.split('/').pop().startsWith('nskr-' + weight + '-'), '한글 글꼴 연결 오류 ' + family)
+      assert.equal(Buffer.from(data(file)).toString('ascii', 0, 4), 'wOF2', '한글 글꼴 형식 오류')
+      fonts.add(family)
+    }
+  }
+  assert(fonts.has('NSKR') && fonts.has('NSKRB'), '한글 글꼴 선언 누락')
+  assert(images.size > 0, '첫 화면 그림 연결 누락')
+}
+
 export function verifyAit(bytes, receipt, channel) {
   assert.equal(receipt.ait.file, bundle(channel) + '.ait', '채널별 파일 경로 불일치')
   assert.equal(receipt.channel, channel, '영수증 채널 불일치')
@@ -43,6 +81,7 @@ export function verifyAit(bytes, receipt, channel) {
   for (const name of ['bgm-title.mp3', 'bgm-combat.mp3', 'bgm-boss.mp3', 'sfx.wav']) {
     assert(sha(data(name)) === sha(read('../slice/' + name)), '원본과 다른 음원 ' + name)
   }
+  verifyStartAssets(data)
   const ships = JSON.parse(read('scripts/ships.json'))
   for (const name of ['ship.glb', 'ship-B.glb', 'ship-C.glb']) {
     assert.equal(sha(read('../slice/' + name)), ships[name].source, '기체 원본 변경 ' + name)
@@ -54,7 +93,7 @@ export function verifyAit(bytes, receipt, channel) {
   for (const [name, path] of [['Meshoptimizer-MIT.txt', 'meshoptimizer/LICENSE.md'], ['Pretendard-OFL.txt', 'pretendard/dist/LICENSE.txt']]) {
     assert(sha(data(name)) === sha(read('node_modules/' + path)), '고지 내용 불일치 ' + name)
   }
-  console.log('[AIT]', channel, paths.length, '개 파일과 기체 3개, 음원 4개, 고지 3개 확인')
+  console.log('[AIT]', channel, paths.length, '개 파일과 첫 화면 그림, 한글 글꼴 2개, 기체 3개, 음원 4개, 고지 3개 확인')
   return files
 }
 
