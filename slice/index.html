@@ -4134,7 +4134,8 @@ const AU={ac:null,_adMute:false,_platformMute:false,_musOff:false,musicLevel:70,
  unlock(){if(!this.ac){try{this._init(new (window.AudioContext||window.webkitAudioContext)())
     document.addEventListener('visibilitychange',()=>{this._hid=document.hidden;this._k='';if(this._hid&&this.master)try{this.master.gain.setTargetAtTime(0,this.ac.currentTime,.02)}catch(e){}})}catch(e){this.ac=null}}
   if(this.ac&&this.ac.state!=='running'&&!this.muted)try{const p=this.ac.resume();p&&p.catch&&p.catch(()=>{})}catch(e){}}, // interrupted(iOS 광고·전화 뒤)도 깨운다
- _on(){return !!this.ac&&!this.muted&&!this.sysMuted},
+ _unfocused:false,
+ _on(){return !!this.ac&&!this.muted&&!this.sysMuted&&!this._unfocused},
  _g(k,s){const t=this.ac.currentTime;if(t<(this._t[k]||0))return false;this._t[k]=t+s;return true}, // 같은 소리 연타 제한
  _v(dl){if(dl>0)return true;const t=this.ac.currentTime;if(t-this._vw>.05){this._vw=t;this._vn=0}return ++this._vn<=22}, // 50ms 안 동시 발음 상한
  _out(pan){if(pan&&this.ac.createStereoPanner){const p=this.ac.createStereoPanner();p.pan.value=Math.max(-.7,Math.min(.7,pan));p.connect(this.sfx);return p}return this.sfx},
@@ -6018,19 +6019,12 @@ window.addEventListener('pagehide',finishVolumeEdit)
 let menuReady=false,loadingSent=false,playingSent=false
 // 페이지가 보관될 때 visibilitychange가 생략돼도 조종과 소리를 함께 멈춘다.
 // 광고 종료가 화면 복귀보다 먼저 와도 보상은 받고, 조종은 직접 재개한다.
-let pageAway=false,siteMuted=false,adBlurred=false
-const syncMute=()=>{AU.sysMuted=pageAway||adBlurred||siteMuted}
+let pageAway=false,siteMuted=false
+const syncMute=()=>{AU.sysMuted=pageAway||siteMuted}
 addEventListener('pagehide',()=>{pageAway=true;syncMute();suspendPlay()})
-addEventListener('pageshow',()=>{pageAway=false;adBlurred=false;syncMute()})
-addEventListener('blur',()=>{if(pendingAd){adBlurred=true;syncMute()}})
-function restoreAdFocus(){
- if(adBlurred){adBlurred=false;syncMute()}
-}
-addEventListener('focus',restoreAdFocus)
-// 임베드된 창이 focus 없이 첫 탭부터 받는 경우도 있다.
-addEventListener('pointerdown',e=>{if(e.isTrusted&&!pendingAd)restoreAdFocus()},true)
+addEventListener('pageshow',()=>{pageAway=false;syncMute()})
 syncPortalGame=()=>{
- if(ST==='play'&&(pageAway||adBlurred||document.hidden||GLG.lost)){pauseGame();return}
+ if(ST==='play'&&(pageAway||AU._unfocused||document.hidden||GLG.lost)){pauseGame();return}
  if(!CG_READY||(!menuReady&&ST==='start'))return
  if(!loadingSent){loadingSent=true;cgEvt('loadingStop')}
  const playing=ST==='play'
@@ -6465,7 +6459,23 @@ function suspendPlay(){
  if(ST==='play')pauseGame()
  else if(ST==='pause')quitDisarm()
 }
-addEventListener('blur',suspendPlay)
+// 분할 화면에서는 창을 떠나도 document.hidden이 바뀌지 않는다.
+// 다음 그리기가 없어도 출력단을 감쇠하고 광고와 플랫폼 설정은 그대로 둔다.
+addEventListener('blur',()=>{
+ AU._unfocused=true
+ AU._muteNow()
+ suspendPlay()
+})
+function restoreAudioFocus(){
+ if(!AU._unfocused)return
+ AU._unfocused=false
+ AU._muteNow()
+}
+for(const type of ['focus','pageshow'])addEventListener(type,restoreAudioFocus)
+// 임베드된 게임이 focus 없이 입력부터 받는 경우도 있다.
+for(const type of ['pointerdown','keydown'])addEventListener(type,e=>{
+ if(e.isTrusted&&!pendingAd)restoreAudioFocus()
+},true)
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden)suspendPlay()
  else if(ST==='pause')$('resumeBtn').focus({preventScroll:true})

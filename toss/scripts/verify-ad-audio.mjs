@@ -81,8 +81,9 @@ try{
   await new Promise(r=>setTimeout(r,110))
   const firing=peak()
   window.dispatchEvent(new Event('blur'))
-  await level() // 앱 전환 시 화면 프레임이 멈춘 상태
+  const unfocused=await level() // 앱 전환 시 화면 프레임이 멈춘 상태
   const interrupted=peak()
+  window.dispatchEvent(new Event('focus'))
   document.querySelector('#resumeBtn').click()
   step()
   await level()
@@ -106,7 +107,7 @@ try{
   // 이전 트랙을 1.2초간 감쇠한 뒤에는 부활한 보스의 반복 음원만 남아야 한다.
   await new Promise(resolve=>setTimeout(resolve,900))
   const restored=tracks.size===1&&[...tracks][0].buffer===original
-  return {firing,interrupted,remaining,restored,boss,live,paused,over,menu,adLevel,cancelled,afterCancel,revived,muted,resumed,hp:__test.hp()}
+  return {firing,unfocused,interrupted,remaining,restored,boss,live,paused,over,menu,adLevel,cancelled,afterCancel,revived,muted,resumed,hp:__test.hp()}
  })
  console.log(result)
  assert.deepEqual(errors,[])
@@ -114,5 +115,5 @@ try{
  assert.ok(result.hp>0)
  assert.ok(result.restored)
  for(const k of ['firing','live','menu','afterCancel','resumed'])assert.ok(result[k]>.001,k)
- for(const k of ['interrupted','remaining','paused','adLevel','muted'])assert.ok(result[k]<.0001,k)
+ for(const k of ['unfocused','interrupted','remaining','paused','adLevel','muted'])assert.ok(result[k]<.0001,k)
 }finally{await browser.close()}
