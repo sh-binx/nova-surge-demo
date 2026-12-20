@@ -11,8 +11,8 @@
     "build:toss:release": "node scripts/prepare.mjs && tsc --noEmit && vite build --mode release && node scripts/scan.mjs --channel release && ait build && node scripts/stamp.mjs release",
     "scan": "node scripts/scan.mjs --channel test",
     "e2e": "playwright test",
-    "deploy:toss:test": "ait deploy --location out/nova-surge.test.ait",
-    "deploy:toss:release": "ait deploy --location out/nova-surge.release.ait"
+    "deploy:toss:test": "node scripts/verify-ait.mjs test && ait deploy --location out/nova-surge.test.ait",
+    "deploy:toss:release": "node scripts/verify-ait.mjs release && ait deploy --location out/nova-surge.release.ait"
   },
   "dependencies": {
     "@apps-in-toss/web-framework": "3.5.0",
@@ -21,6 +21,7 @@
   "devDependencies": {
     "@gltf-transform/cli": "4.5.0",
     "@playwright/test": "1.63.0",
+    "fflate": "0.8.3",
     "pretendard": "1.3.9",
     "subset-font": "2.9.0",
     "typescript": "^5.9.3",

@@ -1,0 +1,59 @@
+// dist는 다음 채널을 빌드하면 바뀐다. 실제 업로드할 AIT와 그 채널의 영수증을 대조한다.
+import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { unzipSync } from 'fflate'
+import { TOSS_APP_NAME } from '../src/config.ts'
+
+const read = path => readFileSync(new URL('../' + path, import.meta.url))
+export const sha = buf => createHash('sha256').update(buf).digest('hex')
+const bundle = channel => {
+  assert(['test', 'release'].includes(channel), '검사할 채널은 test 또는 release')
+  return 'out/' + TOSS_APP_NAME + '.' + channel
+}
+
+export function verifyAit(bytes, receipt, channel) {
+  assert.equal(receipt.ait.file, bundle(channel) + '.ait', '채널별 파일 경로 불일치')
+  assert.equal(receipt.channel, channel, '영수증 채널 불일치')
+  assert(bytes.length === receipt.ait.bytes && sha(bytes) === receipt.ait.sha256, 'AIT가 영수증과 다름')
+  // AIT 앞뒤에는 ZIP에 속하지 않는 데이터가 있다. 헤더 길이는 빌드마다 달라질 수 있다.
+  const end = bytes.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]))
+  assert(end >= 0 && end + 22 <= bytes.length, 'AIT에서 ZIP 끝을 찾을 수 없음')
+  const start = end - bytes.readUInt32LE(end + 12) - bytes.readUInt32LE(end + 16)
+  assert(start >= 0 && bytes.readUInt32LE(start) === 0x04034b50, 'AIT 내부 ZIP 위치 오류')
+  const seen = new Set()
+  const files = unzipSync(bytes.subarray(start, end + 22), { filter({ name }) {
+    if (!name.startsWith('sources/') || name.endsWith('/')) return false
+    assert(!seen.has(name), 'AIT 내부 파일 중복')
+    seen.add(name)
+    return true
+  } })
+  // stamp.mjs의 파일 경로 정렬 순서로 영수증을 재구성한다.
+  const paths = Object.keys(files).sort()
+  assert.equal(paths.length, receipt.dist.files, '빌드 파일 개수 불일치')
+  const manifest = paths.map(name => name.replace(/^sources\//, 'dist/') + '\0' + sha(files[name]) + '\n')
+  assert(sha(manifest.join('')) === receipt.dist.sha256, '빌드 내용 불일치')
+  const data = name => {
+    const content = files['sources/' + name]
+    assert(content?.length, '번들에서 누락됨 ' + name)
+    return content
+  }
+  for (const name of ['bgm-title.mp3', 'bgm-combat.mp3', 'bgm-boss.mp3', 'sfx.wav']) {
+    assert(sha(data(name)) === sha(read('../slice/' + name)), '원본과 다른 음원 ' + name)
+  }
+  for (const name of ['ship.glb', 'ship-B.glb', 'ship-C.glb']) data(name)
+  const notice = bytes => Buffer.from(bytes).toString().match(/<script id="third-party-notices" type="text\/plain">([\s\S]+?)<\/script>/)?.[1].trim()
+  const original = notice(read('../slice/index.html'))
+  assert(original?.includes('Permission is hereby granted') && notice(data('index.html')) === original, 'Three.js 고지 누락 또는 변경')
+  for (const [name, path] of [['Meshoptimizer-MIT.txt', 'meshoptimizer/LICENSE.md'], ['Pretendard-OFL.txt', 'pretendard/dist/LICENSE.txt']]) {
+    assert(sha(data(name)) === sha(read('node_modules/' + path)), '고지 내용 불일치 ' + name)
+  }
+  console.log('[AIT]', channel, paths.length, '개 파일과 음원 4개, 고지 3개 확인')
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const channel = process.argv[2], base = bundle(channel)
+  verifyAit(read(base + '.ait'), JSON.parse(read(base + '.json')), channel)
+}
