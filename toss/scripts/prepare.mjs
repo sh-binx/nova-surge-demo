@@ -4,6 +4,7 @@
 //  3) 게임 부트 지연(__NS_DEFER) + 플랫폼 모듈(src/main.ts) 주입
 //  4) 기체 GLB 3종을 WebP 텍스처로 재압축해 public/ 에 배치(파일명 유지 — 게임 코드가 상대경로 'ship.glb' 로 읽는다)
 //  5) 한국어 사전에 쓰인 글자만 남긴 Pretendard 서브셋(woff2) 생성
+import { createHash } from 'node:crypto'
 import { readFileSync, writeFileSync, mkdirSync, existsSync, statSync, copyFileSync, rmSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { dirname, join, resolve } from 'node:path'
@@ -69,13 +70,18 @@ mkdirSync(join(ROOT, 'public'), { recursive: true })
 copyFileSync(join(SLICE, 'sfx.wav'), join(ROOT, 'public', 'sfx.wav')) // 효과음 묶음
 for (const n of ['title', 'combat', 'boss']) copyFileSync(join(SLICE, `bgm-${n}.mp3`), join(ROOT, 'public', `bgm-${n}.mp3`)) // 배경 음악 루프(게임 코드가 상대경로로 읽는다)
 const gt = join(ROOT, 'node_modules', '.bin', 'gltf-transform')
+const ships = JSON.parse(readFileSync(join(ROOT, 'scripts', 'ships.json')))
+const fileHash = path => createHash('sha256').update(readFileSync(path)).digest('hex')
 for (const n of ['ship', 'ship-B', 'ship-C']) {
   const src = join(SLICE, `${n}.glb`), out = join(ROOT, 'public', `${n}.glb`)
-  if (existsSync(out) && statSync(out).mtimeMs > statSync(src).mtimeMs) continue
+  const expected = ships[n + '.glb']
+  if (fileHash(src) !== expected.source) throw Error('기체 원본 변경, 변환본과 함께 확인 필요 ' + n)
+  if (existsSync(out) && fileHash(out) === expected.packed) continue
   const tmp = join(ROOT, 'public', `${n}.webp.tmp.glb`)
   execFileSync(gt, ['webp', src, tmp, '--quality', '88'], { stdio: 'ignore' })
   execFileSync(gt, ['meshopt', tmp, out, '--level', 'medium'], { stdio: 'ignore' }) // EXT_meshopt_compression — main.ts 가 디코더 연결
   rmSync(tmp)
+  if (fileHash(out) !== expected.packed) throw Error('기체 변환 결과 불일치 ' + n)
   log(`${n}.glb ${(statSync(src).size / 1e6).toFixed(2)}MB → ${(statSync(out).size / 1e6).toFixed(2)}MB`)
 }
 

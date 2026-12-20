@@ -43,14 +43,18 @@ export function verifyAit(bytes, receipt, channel) {
   for (const name of ['bgm-title.mp3', 'bgm-combat.mp3', 'bgm-boss.mp3', 'sfx.wav']) {
     assert(sha(data(name)) === sha(read('../slice/' + name)), '원본과 다른 음원 ' + name)
   }
-  for (const name of ['ship.glb', 'ship-B.glb', 'ship-C.glb']) data(name)
+  const ships = JSON.parse(read('scripts/ships.json'))
+  for (const name of ['ship.glb', 'ship-B.glb', 'ship-C.glb']) {
+    assert.equal(sha(read('../slice/' + name)), ships[name].source, '기체 원본 변경 ' + name)
+    assert.equal(sha(data(name)), ships[name].packed, '기체 변환본 불일치 ' + name)
+  }
   const notice = bytes => Buffer.from(bytes).toString().match(/<script id="third-party-notices" type="text\/plain">([\s\S]+?)<\/script>/)?.[1].trim()
   const original = notice(read('../slice/index.html'))
   assert(original?.includes('Permission is hereby granted') && notice(data('index.html')) === original, 'Three.js 고지 누락 또는 변경')
   for (const [name, path] of [['Meshoptimizer-MIT.txt', 'meshoptimizer/LICENSE.md'], ['Pretendard-OFL.txt', 'pretendard/dist/LICENSE.txt']]) {
     assert(sha(data(name)) === sha(read('node_modules/' + path)), '고지 내용 불일치 ' + name)
   }
-  console.log('[AIT]', channel, paths.length, '개 파일과 음원 4개, 고지 3개 확인')
+  console.log('[AIT]', channel, paths.length, '개 파일과 기체 3개, 음원 4개, 고지 3개 확인')
   return files
 }
 

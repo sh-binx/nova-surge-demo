@@ -13,3 +13,11 @@ toss 디렉터리에서 npm run build:toss 및 npm run build:toss:release로 생
 - node scripts/verify-ait-resume.mjs로 플레이 중 종료 취소와 복귀, 재실행 음소거와 마지막 음악 음량을 확인했다.
 
 초기 검증 중 Cannot load blob 오류가 한 번 발생했다. 훅 등록 직후 새로고침하는 대신 선택 기체 표시까지 기다리도록 검사 코드를 고친 뒤 두 경로에서 콘솔 및 페이지 오류가 없었다. 오류 검출은 유지했다. 실제 앱인토스 테스트 채널 및 기기 재시작 검증은 남았다. 업로드와 운영 광고 호출은 없었다.
+
+## 앱인토스 기체 3종과 빌드
+
+기체 A와 B는 97ce48d, C는 fe42cc6에서 추가됐다. A의 제작 경로 기록은 있으나 원본별 이용권과 B·C 제작 증빙은 추가 확인이 필요하다. 파일 일치만으로 상업 이용 가능 판정을 내리지 않는다.
+
+- 별도 폴더에서 glTF Transform 4.5.0으로 slice의 세 GLB를 각각 webp --quality 88 후 meshopt --level medium으로 변환했다. public 사본과 테스트·출시용 AIT 내부 파일 모두 같은 결과였다.
+- 독립 복제본에서 새 시각의 A를 B 자리에 두자 이전 절차가 그대로 통과했다. 수정 후에는 B만 다시 만들어 독립 변환본과 일치했다. C 원본에 A를 넣은 경우 빌드가 중단됐다.
+- 기체 교체나 변환기 변경 시 원본의 제작 근거를 확인하고 별도로 변환해 외형을 검수한 뒤 toss/scripts/ships.json의 해당 원본과 변환본 SHA-256을 함께 갱신한다. toss 디렉터리에서 node scripts/verify-ait.mjs test 및 node scripts/verify-ait.mjs release로 최종본을 확인한다.

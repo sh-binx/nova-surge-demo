@@ -1,0 +1,14 @@
+{
+  "ship-B.glb": {
+    "source": "eeb37226945eb72f53b799ba6341d7605c9444a6571de04ae8af4c7bd551d5ee",
+    "packed": "59cd1cc244207ad7fbb3b4b9fe69825d1629fdf8a945a5b5a9e819697e26707b"
+  },
+  "ship-C.glb": {
+    "source": "a2ddd26aa0b5fd3a07b4205fe86a0875daa73a5a1fb3a3af41ed4af49d5e145e",
+    "packed": "0659f0fa755d349a2dbd06be6492052c61b5533f559172fa837c3c628225dd6d"
+  },
+  "ship.glb": {
+    "source": "88338bedff24d0ba5d93de14613e7c4bb1a555d1386b7e2ca01da1880939e948",
+    "packed": "41e9991fb8ce3414a67d9f13d000b3230f9b5fab0d0e8eeaff76f87cb059f7f0"
+  }
+}
