@@ -16,7 +16,15 @@ toss 디렉터리에서 npm run build:toss 및 npm run build:toss:release로 생
 
 ## 앱인토스 기체 3종과 빌드
 
-기체 A와 B는 97ce48d, C는 fe42cc6에서 추가됐다. A의 제작 경로 기록은 있으나 원본별 이용권과 B·C 제작 증빙은 추가 확인이 필요하다. 파일 일치만으로 상업 이용 가능 판정을 내리지 않는다.
+7월 17일 제작 일지와 추가 당시 파일을 대조했다. 일지는 제작 경로의 근거다. 상업 이용 조건과 생성 계정별 증빙은 별도 확인이 필요하다.
+
+|기체|제작 일지에 남은 내용|원본 대조|
+|---|---|---|
+|NOVA WRAITH|FLUX.2 Pro 시안, Comfy에서 Rodin 변환과 경량화, 4.98 MiB|97ce48d의 ship.glb, 5,217,328바이트|
+|PRISM SHARD|같은 작업에서 결정형 시안을 변환해 4.09 MiB로 경량화하고 별도 파일로 동봉|97ce48d의 ship-B.glb, 4,291,724바이트|
+|VOID RAY|만타 형태의 시안을 만들었고 함대 도입 때 4.6 MiB 3D 파일로 변환 완료. 실제로 사용한 3D 모델명은 미확인|fe42cc6의 ship-C.glb, 4,849,788바이트|
+
+세 파일 모두 추가 당시 Git 객체와 현재 slice 파일의 바이트가 일치했다. toss/scripts/ships.json의 원본과 변환본 해시도 각각 slice와 toss/public에서 일치했다. GLB에 기록된 glTF-Transform v4.4.1은 마지막 변환 도구다. 이 표기나 발광 텍스처만으로 생성 서비스와 이용권을 추정하지 않는다.
 
 - 별도 폴더에서 glTF Transform 4.5.0으로 slice의 세 GLB를 각각 webp --quality 88 후 meshopt --level medium으로 변환했다. public 사본과 테스트·출시용 AIT 내부 파일 모두 같은 결과였다.
 - 독립 복제본에서 새 시각의 A를 B 자리에 두자 이전 절차가 그대로 통과했다. 수정 후에는 B만 다시 만들어 독립 변환본과 일치했다. C 원본에 A를 넣은 경우 빌드가 중단됐다.
