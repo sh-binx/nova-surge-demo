@@ -566,10 +566,10 @@ test('소리 — 음악 모드 전환 · 효과음 전 종이 들리고 넘치�
   const fb = await T<[string, number, number][]>(`(async()=>{const o=[];for(const n of __test.auNames()){const r=await __test.auRender({secs:3.2,sfx:[[n,.1,4,0]]});o.push([n,r.peakDb,r.clip])}return o})()`)
   for (const [n, pk, clip] of fb) { expect(pk, n + ' 합성 폴백 들림').toBeGreaterThan(-40); expect(clip, n + ' 합성 폴백 클리핑').toBe(0) }
   await T('__test.auNoSmp(false)')
-  const storm = await T<{ peakDb: number; clip: number; rmsDb: number }>(`(()=>{const st=[];for(let t=.2;t<3.6;t+=.04){st.push(['kill',t,6,0]);st.push(['hit',t+.01,0,false]);st.push(['shot',t+.02,0]);st.push(['xp',t+.03,5])}st.push(['bomb',1],['surge',1.8],['hurt',2.4],['bossDown',2.6]);return __test.auRender({secs:5,music:{mode:'boss',int:3},sfx:st})})()`)
+  const storm = await T<{ peakDb: number; clip: number; rmsDb: number }>(`(()=>{const st=[];for(let t=.2;t<3.6;t+=.04){st.push(['kill',t,6,0]);st.push(['hit',t+.01,0,false]);st.push(['shot',t+.02,0]);st.push(['xp',t+.03,5])}st.push(['bomb',1],['surge',1.8],['hurt',2.4],['bossDown',2.6]);return __test.auRender({secs:5,bgm:{k:'boss'},sfx:st})})()`)
   expect(storm.clip, '폭주 클리핑').toBe(0); expect(storm.peakDb).toBeLessThan(-0.5)
   for (const m of ['menu', 'play', 'boss', 'over']) {
-    const r = await T<{ rmsDb: number; peakDb: number }>(`__test.auRender({secs:8,music:{mode:'${m}',int:2}})`)
+    const r = await T<{ rmsDb: number; peakDb: number }>(`__test.auRender({secs:8,bgm:{k:'${m==='over'?'menu':m}'}})`)
     expect(r.rmsDb, m + ' 음악이 들림').toBeGreaterThan(-45); expect(r.peakDb, m + ' 음악 과대').toBeLessThan(-3)
   }
   await page.click('#resumeBtn')
