@@ -50,7 +50,8 @@ button,input{font:inherit}
  #start .hint{grid-column:1;grid-row:4/6;margin-top:10px;font-size:12px}
  #start .startbal{grid-column:1;grid-row:6;margin-top:12px}
  .side{width:140px;padding:14px 12px;gap:8px}.ptitle{font-size:12px}.wsel{gap:4px}.wchip{min-height:34px}.wchip svg{width:18px;height:18px}
- #sbtn{width:78px;height:78px;margin-bottom:5px}.loadout{gap:3px}.loi{padding:4px}.lonm{font-size:11px}
+ /* 앱이 이미 확보한 하단 여백은 빼고, 웹의 홈 제스처 영역만 추가로 피한다. */
+ #sbtn{width:78px;height:78px;margin-bottom:calc(5px + max(0px,env(safe-area-inset-bottom,0px) - var(--sa-b,0px)))}.loadout{gap:3px}.loi{padding:4px}.lonm{font-size:11px}
  #hangar .hwrap{display:grid;grid-template-columns:1fr 1fr;gap:8px 28px;width:min(90vw,850px)}
  #hcv{grid-column:1;grid-row:1/5;max-height:220px}.hnav{grid-column:2}.hname{font-size:18px}.hrole{font-size:11px}
  .hpass,.hstats,.hups,.hact,.hbal,.hback{grid-column:2;margin-top:0}.hpass{min-height:0}.hups{gap:3px}.hup button{min-height:32px;padding:6px 10px}.hback{padding:8px}
