@@ -6456,7 +6456,7 @@ function toast(txt,ms,type){clearTimeout(toastQ);if(BANNER){toastQ=setTimeout(()
 /* ============ 입력 ============ */
 let tx=0
 function toField(cx){return ((cx/VW)*2-1)*FW*1.18} // 창 기준 → 필드 x(가로 드래그로 조종)
-let steeringPointer=null,dragX=0,controlTouch=null,flightLayout=0
+let steeringPointer=null,dragX=0,controlTouch=null,sideTap=null,flightLayout=0
 cv.addEventListener('pointerdown',e=>{
  if(ST!=='play'||steeringPointer!==null)return
  AU.unlock()
@@ -6486,6 +6486,7 @@ cv.addEventListener('pointerup',endSteering);cv.addEventListener('pointercancel'
 // 키보드 조작(데스크톱) — ←→ / A·D 좌우 이동 + Space 서지
 const keyMove={l:false,r:false,surge:false}
 function resetInput(){
+ sideTap=null
  if(controlTouch){
   const {el,id}=controlTouch
   controlTouch=null
@@ -6561,6 +6562,25 @@ for(const el of [weaponRow,$('pauseBtn'),$('modal'),$('reward'),$('over'),$('pau
   e.preventDefault()
   e.stopImmediatePropagation()
  },true)
+}
+// 조향 중 다른 손으로 누르면 Android가 click을 생략한다. 두 번째 손은 조향을 넘겨받지 않는다.
+for(const el of [$('pauseBtn'),weaponRow]){
+ el.addEventListener('pointerdown',e=>{
+  if(e.pointerType!=='touch'||steeringPointer===null||ST!=='play'||sideTap)return
+  const button=el===weaponRow?e.target.closest('.wchip'):el
+  if(button)sideTap={id:e.pointerId,button,layout:flightLayout,x:e.clientX,y:e.clientY}
+ })
+ const track=e=>{
+  const tap=sideTap
+  if(!tap||tap.id!==e.pointerId)return
+  const valid=tap.layout===flightLayout&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<=10
+  if(e.type==='pointermove'&&valid)return
+  sideTap=null
+  if(!valid||e.type!=='pointerup'||ST!=='play'||!tap.button.contains(document.elementFromPoint(e.clientX,e.clientY)))return
+  if(el===weaponRow)setPrimary(tap.button.dataset.w)
+  else pauseGame()
+ }
+ for(const name of ['pointermove','pointerup','pointercancel','lostpointercapture'])el.addEventListener(name,track)
 }
 for(const el of [sbtn,weaponRow]){
  el.addEventListener('pointerdown',e=>{

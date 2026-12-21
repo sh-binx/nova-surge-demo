@@ -104,6 +104,25 @@ try{
   await pause.tap()
   check(await page.evaluate(()=>probe().mode==='pause'),'재탭 정지 실패')
   await page.tap('#resumeBtn')
+  // 같은 버튼으로 돌아오는 드래그와 회전은 탭에서 제외하고 정상 탭만 정지한다.
+  await begin('#c')
+  const second=(type,dx=0)=>page.evaluate(({type,dx})=>{
+   const el=document.querySelector('#pauseBtn'),b=el.getBoundingClientRect()
+   el.dispatchEvent(new PointerEvent('pointer'+type,{pointerId:738,pointerType:'touch',bubbles:true,
+    clientX:b.x+b.width/2+dx,clientY:b.y+b.height/2}))
+   return probe()
+  },{type,dx})
+  for(const reason of ['move','turn','cancel']){
+   await second('down')
+   if(reason==='turn')await turn()
+   else await second(reason,25)
+   check((await second('up')).mode==='play','두 손 조향 중 정지 취소 '+reason)
+  }
+  await second('down')
+  const paused=await second('up')
+  check(paused.mode==='pause'&&paused.id===null,'두 번째 손으로 정지 시 조향 해제')
+  await end(0)
+  if(paused.mode==='pause')await page.tap('#resumeBtn')
   const first=await begin('#sbtn')
   await page.evaluate(()=>dispatchEvent(new Event('resize')))
   check((await end(0)).used===first.used+1,'같은 크기 알림으로 탭 손실')
