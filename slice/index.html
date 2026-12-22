@@ -4125,7 +4125,11 @@ const AU={ac:null,_adMute:false,_platformMute:false,_musOff:false,musicLevel:70,
   }
  },
  unlock(){if(!this.ac){try{this._init(new (window.AudioContext||window.webkitAudioContext)())
-    document.addEventListener('visibilitychange',()=>{this._hid=document.hidden;this._k='';if(this._hid&&this.master)try{this.master.gain.setTargetAtTime(0,this.ac.currentTime,.02)}catch(e){}})}catch(e){this.ac=null}}
+    document.addEventListener('visibilitychange',()=>{this._hid=document.hidden;this._k='';clearTimeout(this._restT)
+     if(!this._hid){if(!this.muted)try{this.ac.resume()?.catch?.(()=>{})}catch(e){};return}
+     if(this.master)try{this.master.gain.setTargetAtTime(0,this.ac.currentTime,.02)}catch(e){}
+     // 소리를 줄인 뒤 장치도 쉰다. 켜 두면 사파리가 떠난 탭을 재생 중으로 표시한다.
+     this._restT=setTimeout(()=>{if(this._hid)try{this.ac.suspend()?.catch?.(()=>{})}catch(e){}},240)})}catch(e){this.ac=null}}
   if(this.ac&&this.ac.state!=='running'&&!this.muted)try{const p=this.ac.resume();p&&p.catch&&p.catch(()=>{})}catch(e){}}, // interrupted(iOS 광고·전화 뒤)도 깨운다
  _unfocused:false,
  // 전화나 출력 장치 전환은 화면 이탈 신호 없이 오디오만 멈춘다. 손을 댄 채 조향하거나 광고가 끝난 직후에도 다시 연다.

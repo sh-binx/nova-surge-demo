@@ -942,6 +942,7 @@ test('무음 보스 진입 8종과 격추 원인별 대응, 재출격 초기화'
     await expect.poll(async()=>[await mock(page,'__test.boss()?.type'),await shown(hint)],{intervals:[60]}).toEqual([kind,true])
     if(!i){
       await expect.poll(()=>mock(page,'__test.boss()?.phase'),{timeout:9000}).toBe('charge') // 등장 화면이 전장을 늦춘 만큼 뒤에 온다
+      await expect.poll(()=>mock(page,'__test.boss()?.phase'),{timeout:6000,intervals:[40]}).toBe('beam') // 광선보다 잔챙이가 먼저 닿지 않게 한다
       await mock(page,'__test.setHp(8)')
       await expect.poll(()=>st(page).then(s=>s.ST),{timeout:14000}).toBe('over')
       expect((await st(page)).lastDmg).toBe('beam')
