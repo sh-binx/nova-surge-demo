@@ -4135,6 +4135,14 @@ const AU={ac:null,_adMute:false,_platformMute:false,_musOff:false,musicLevel:70,
     document.addEventListener('visibilitychange',()=>{this._hid=document.hidden;this._k='';if(this._hid&&this.master)try{this.master.gain.setTargetAtTime(0,this.ac.currentTime,.02)}catch(e){}})}catch(e){this.ac=null}}
   if(this.ac&&this.ac.state!=='running'&&!this.muted)try{const p=this.ac.resume();p&&p.catch&&p.catch(()=>{})}catch(e){}}, // interrupted(iOS 광고·전화 뒤)도 깨운다
  _unfocused:false,
+ // 전화나 출력 장치 전환은 화면 이탈 신호 없이 오디오만 멈춘다. 손을 댄 채 조향하거나 광고가 끝난 직후에도 다시 연다.
+ _wake(){
+  if(this.ac.state==='running'){this._ran=true;return}
+  const now=performance.now()
+  if(!this._ran||this.muted||this._hid||this._unfocused||now<(this._wakeAt||0))return
+  this._wakeAt=now+800
+  try{this.ac.resume()?.catch?.(()=>{})}catch(e){}
+ },
  _on(){return !!this.ac&&!this.muted&&!this.sysMuted&&!this._unfocused},
  _g(k,s){const t=this.ac.currentTime;if(t<(this._t[k]||0))return false;this._t[k]=t+s;return true}, // 같은 소리 연타 제한
  _v(dl){if(dl>0)return true;const t=this.ac.currentTime;if(t-this._vw>.05){this._vw=t;this._vn=0}return ++this._vn<=22}, // 50ms 안 동시 발음 상한
@@ -4490,7 +4498,7 @@ const AU={ac:null,_adMute:false,_platformMute:false,_musOff:false,musicLevel:70,
   g.gain.setTargetAtTime(this.BGM[k][2],t+(c?.15:0),c?.3:.5);src.start(t,o.st);this._tr={k,src,g}}catch(e){o.buf=null;o.bad=1;this._tr=null}},
  _trStop(t){const c=this._tr;if(!c)return;try{c.g.gain.cancelScheduledValues(t);c.g.gain.setTargetAtTime(0,t,.14);c.src.stop(t+1.2)}catch(e){}},
  // 매 프레임: 게임 상태 → 음악 모드·세기·필터, 음소거, 레이저 지속음, 저체력 심장음
- frame(ST,S,slow){const ac=this.ac;if(!ac||this._off)return;const t=ac.currentTime,M=this.M
+ frame(ST,S,slow){const ac=this.ac;if(!ac||this._off)return;this._wake();const t=ac.currentTime,M=this.M
   // 조절 직후에는 일시정지 필터를 잠시 걷어 실제 전투 음량을 들려준다.
   const preview=ST==='pause'&&t<this._listenUntil
   const menu=ST==='start'||ST==='hangar'||ST==='lb',dim=(ST==='pause'&&!preview)||ST==='levelup'||ST==='reward'||ST==='adplay'
