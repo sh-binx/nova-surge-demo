@@ -191,6 +191,8 @@ THE SOFTWARE.
   #ui.playing #pauseBtn{display:flex}
   .center .play{font-family:'Arial Black',sans-serif;font-size:20px;color:#04210f;background:#b4ff39;border-radius:14px;padding:16px 40px;cursor:pointer;box-shadow:0 0 30px rgba(180,255,57,.4)}
   .center .hint{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:#6b779c;margin-top:16px}
+  .hint i{font-style:inherit}.hint .touch{display:none}
+  @media(hover:none) and (pointer:coarse){.hint .keys{display:none}.hint .touch{display:inline}}
   .ovst{font-family:ui-monospace,Menlo,monospace;font-size:13px;color:#a7b4d6;margin:8px 0 22px;line-height:1.9}
   .ovst b{color:#ffcf4a}
   .tagmini{position:absolute;left:12px;bottom:calc(env(safe-area-inset-bottom,0) + 10px);font-family:ui-monospace,Menlo,monospace;font-size:10px;color:rgba(255,255,255,.35)}
@@ -296,7 +298,7 @@ THE SOFTWARE.
      <div class="hbtn" id="routeBtn"><svg viewBox="0 0 22 20" aria-hidden="true"><path d="M3 20 7.5 0h2L6 20Zm9.5-20h2L19 20h-3ZM10 1h2v4h-2Zm0 7h2v4h-2Zm0 7h2v5h-2Z"/></svg><span>Route</span><b id="routeSum"></b></div>
      <div class="hbtn" id="lbBtn" style="margin-top:10px;color:#ffcf4a;background:rgba(255,207,74,.1);border-color:rgba(255,207,74,.5)">Leaderboard</div>
     </div>
-    <div class="hint"><span>Drag or use A / D · Auto-fire</span><span>Skim shots to charge SURGE</span><span>Press Space or tap to release</span></div>
+    <div class="hint"><span><i class="keys">Drag or use A / D · Auto-fire</i><i class="touch">Drag to steer · Auto-fire</i></span><span>Skim shots to charge SURGE</span><span><i class="keys">Press Space or tap to release</i><i class="touch">Tap SURGE to release it</i></span></div>
     <div class="startbal" id="startBal"><small>YOUR SALVAGE</small><span id="startBalV">◆ 0</span></div>
   </div>
 
