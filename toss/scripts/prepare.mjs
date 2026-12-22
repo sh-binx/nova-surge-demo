@@ -5,7 +5,7 @@
 //  4) 기체 GLB 3종을 WebP 텍스처로 재압축해 public/ 에 배치(파일명 유지 — 게임 코드가 상대경로 'ship.glb' 로 읽는다)
 //  5) 한국어 사전에 쓰인 글자만 남긴 Pretendard 서브셋(woff2) 생성
 import { createHash } from 'node:crypto'
-import { readFileSync, writeFileSync, mkdirSync, existsSync, statSync, copyFileSync, rmSync } from 'node:fs'
+import { readFileSync, writeFileSync, mkdirSync, existsSync, statSync, copyFileSync, cpSync, rmSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -67,7 +67,9 @@ for (const name of ['polish.css', 'keyart.webp']) copyFileSync(join(SLICE, name)
 // 메시는 UV 분할 정점 때문에 simplify 가 거의 줄지 않아(실측 146k→124k) 단순화 대신 텍스처 WebP(PNG 1.24MB→~70KB) +
 // 메시 meshopt 압축(정점 품질 유지, 5.2MB→1.9MB)을 쓴다.
 mkdirSync(join(ROOT, 'public'), { recursive: true })
-copyFileSync(join(SLICE, 'sfx.wav'), join(ROOT, 'public', 'sfx.wav')) // 효과음 묶음
+copyFileSync(join(SLICE, 'sfx.mp3'), join(ROOT, 'public', 'sfx.mp3')) // 효과음 묶음
+rmSync(join(ROOT, 'public', 'sfx.wav'), { force: true }) // 예전 묶음이 앱에 같이 실리지 않게 한다
+cpSync(join(SLICE, 'fleet'), join(ROOT, 'public', 'fleet'), { recursive: true }) // 기체 모델·아이콘(게임 코드가 상대경로로 읽는다)
 for (const n of ['title', 'combat', 'boss']) copyFileSync(join(SLICE, `bgm-${n}.mp3`), join(ROOT, 'public', `bgm-${n}.mp3`)) // 배경 음악 루프(게임 코드가 상대경로로 읽는다)
 const gt = join(ROOT, 'node_modules', '.bin', 'gltf-transform')
 const ships = JSON.parse(readFileSync(join(ROOT, 'scripts', 'ships.json')))

@@ -541,7 +541,7 @@ test('소리 — 음악 모드 전환 · 효과음 전 종이 들리고 넘치�
   const names = await T<string[]>('__test.auNames()')
   expect(names.length, '효과음 종류').toBeGreaterThanOrEqual(30)
   const n0 = (await T<{ smpN: number }>('__test.auState()')).smpN
-  const each = await T<[string, number, number][]>(`(async()=>{const o=[];for(const n of __test.auNames()){const r=await __test.auRender({secs:3.2,sfx:[[n,.1,4,0]]});o.push([n,r.peakDb,r.clip])}return o})()`)
+  const each = await T<[string, number, number][]>(`(async()=>{const o=[];for(const n of __test.auNames()){const r=await __test.auRender({secs:3.2,sfx:[n==='epic'?[n,.1]:[n,.1,4,0]]});o.push([n,r.peakDb,r.clip])}return o})()`)
   expect((await T<{ smpN: number }>('__test.auState()')).smpN - n0, '제작 효과음이 실제로 재생된 종 수').toBeGreaterThanOrEqual(30)
   console.log('[sfx 피크dB] ' + each.map(e => e[0] + ' ' + e[1]).join(' · '))
   for (const [n, pk, clip] of each) { expect(pk, n + ' 들림').toBeGreaterThan(-40); expect(pk, n + ' 과대').toBeLessThan(-1.5); expect(clip, n + ' 클리핑').toBe(0) }
@@ -563,7 +563,7 @@ test('소리 — 음악 모드 전환 · 효과음 전 종이 들리고 넘치�
   }
   // 파일을 못 읽은 경우의 합성음 폴백도 전 종이 들린다
   await T('__test.auNoSmp(true)')
-  const fb = await T<[string, number, number][]>(`(async()=>{const o=[];for(const n of __test.auNames()){const r=await __test.auRender({secs:3.2,sfx:[[n,.1,4,0]]});o.push([n,r.peakDb,r.clip])}return o})()`)
+  const fb = await T<[string, number, number][]>(`(async()=>{const o=[];for(const n of __test.auNames()){const r=await __test.auRender({secs:3.2,sfx:[n==='epic'?[n,.1]:[n,.1,4,0]]});o.push([n,r.peakDb,r.clip])}return o})()`)
   for (const [n, pk, clip] of fb) { expect(pk, n + ' 합성 폴백 들림').toBeGreaterThan(-40); expect(clip, n + ' 합성 폴백 클리핑').toBe(0) }
   await T('__test.auNoSmp(false)')
   const storm = await T<{ peakDb: number; clip: number; rmsDb: number }>(`(()=>{const st=[];for(let t=.2;t<3.6;t+=.04){st.push(['kill',t,6,0]);st.push(['hit',t+.01,0,false]);st.push(['shot',t+.02,0]);st.push(['xp',t+.03,5])}st.push(['bomb',1],['surge',1.8],['hurt',2.4],['bossDown',2.6]);return __test.auRender({secs:5,bgm:{k:'boss'},sfx:st})})()`)
@@ -897,24 +897,24 @@ test('무음 보스 진입 8종과 격추 원인별 대응, 재출격 초기화'
     ['twin','양쪽에서 번갈아 쏘는 탄을 피하세요'],['minelayer','기뢰가 터지기 전에 파괴하세요'],
     ['aegis','회전하는 방패를 부수세요'],['gatekeeper','탄막의 빈틈으로 이동하세요'],
   ]
-  await page.evaluate(()=>{
-    const w=window as any, draw=CanvasRenderingContext2D.prototype.fillText
-    CanvasRenderingContext2D.prototype.fillText=function(text,x,y,max){
-      if(text===w.expectedHint&&this.globalAlpha>.8)w.hintFits=this.measureText(text).width<=(max??Infinity)
-      return draw.call(this,text,x,y,max)
-    }
-  })
+  // 공략 한 줄이 등장 화면 안에 잘리지 않고 온전히 보이는 순간이 있어야 한다.
+  const shown=(hint:string)=>page.evaluate(hint=>{
+    const p=document.querySelector('#bossIn p') as HTMLElement
+    const range=document.createRange();range.selectNodeContents(p)
+    const r=range.getBoundingClientRect(),name=document.querySelector('#bossIn strong')!.getBoundingClientRect()
+    let alpha=1
+    for(let e:HTMLElement|null=p;e;e=e.parentElement)alpha*=+getComputedStyle(e).opacity
+    return p.textContent===hint&&alpha>.8&&r.left>=0&&r.right<=innerWidth&&r.top>=name.bottom-2&&r.bottom<=innerHeight&&p.scrollWidth<=p.clientWidth+1
+  },hint)
   for(const [i,[kind,hint]] of tactics.entries()){
-    await page.evaluate(({i,hint})=>{
+    await page.evaluate(i=>{
       const w=window as any
       w.__begin()
-      w.expectedHint=hint
-      w.hintFits=null
       w.__test.setT((i*5+4)*20)
-    },{i,hint})
-    await expect.poll(()=>mock(page,'[__test.boss()?.type,window.hintFits]')).toEqual([kind,true])
+    },i)
+    await expect.poll(async()=>[await mock(page,'__test.boss()?.type'),await shown(hint)],{intervals:[60]}).toEqual([kind,true])
     if(!i){
-      await expect.poll(()=>mock(page,'__test.boss()?.phase')).toBe('charge')
+      await expect.poll(()=>mock(page,'__test.boss()?.phase'),{timeout:9000}).toBe('charge') // 등장 화면이 전장을 늦춘 만큼 뒤에 온다
       await mock(page,'__test.setHp(8)')
       await expect.poll(()=>st(page).then(s=>s.ST),{timeout:14000}).toBe('over')
       expect((await st(page)).lastDmg).toBe('beam')

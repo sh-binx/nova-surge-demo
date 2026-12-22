@@ -27,10 +27,10 @@ try{
  await page.route(/^https?:/,async route=>{
   const u=new URL(route.request().url()),name=u.pathname.slice(1)||'index.html'
   const data=files['sources/'+name]
-  if(['sfx.wav','bgm-title.mp3','bgm-combat.mp3','bgm-boss.mp3'].includes(name)){
+  if(['sfx.mp3','bgm-title.mp3','bgm-combat.mp3','bgm-boss.mp3'].includes(name)){
    if(name==='bgm-combat.mp3')await combat
    attempts.set(name,(attempts.get(name)||0)+1)
-   if(attempts.get(name)===1&&['sfx.wav','bgm-title.mp3'].includes(name))return
+   if(attempts.get(name)===1&&['sfx.mp3','bgm-title.mp3'].includes(name))return
   }
   if(u.origin!==origin||!data){errors.push('외부 또는 누락 요청');return route.abort()}
   return route.fulfill({body:Buffer.from(data),contentType:types[name.split('.').pop()]})
@@ -72,13 +72,13 @@ try{
  release()
  await page.waitForFunction(()=>__toss.platform.game.AU._tr?.k==='play'&&musicPeak()>.0001,null,{timeout:5000})
  assert.equal(attempts.get('bgm-title.mp3'),1)
- assert.equal(attempts.get('sfx.wav'),1)
+ assert.equal(attempts.get('sfx.mp3'),1)
  console.log('타이틀·효과음 대기 중 전투 음악 재생, 파일 수신 전 음악 피크',early)
  await page.waitForFunction(()=>{
   const a=__toss.platform.game.AU
   return a._sb&&['menu','play','boss'].every(k=>a._bg[k]?.buf)
  },null,{timeout:16000})
- assert.deepEqual(Object.fromEntries(attempts),{'sfx.wav':2,'bgm-title.mp3':2,'bgm-combat.mp3':1,'bgm-boss.mp3':1})
+ assert.deepEqual(Object.fromEntries(attempts),{'sfx.mp3':2,'bgm-title.mp3':2,'bgm-combat.mp3':1,'bgm-boss.mp3':1})
  assert.equal(await page.evaluate(()=>__toss.platform.game.AU._tr.k),'play')
  assert.deepEqual(errors,[])
  console.log('타이틀과 효과음만 1회 재시도, 제작 음원 4개 복구')

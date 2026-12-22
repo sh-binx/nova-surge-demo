@@ -78,7 +78,7 @@ export function verifyAit(bytes, receipt, channel) {
     assert(content?.length, '번들에서 누락됨 ' + name)
     return content
   }
-  for (const name of ['bgm-title.mp3', 'bgm-combat.mp3', 'bgm-boss.mp3', 'sfx.wav']) {
+  for (const name of ['bgm-title.mp3', 'bgm-combat.mp3', 'bgm-boss.mp3', 'sfx.mp3']) {
     assert(sha(data(name)) === sha(read('../slice/' + name)), '원본과 다른 음원 ' + name)
   }
   verifyStartAssets(data)

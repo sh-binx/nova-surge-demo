@@ -33,7 +33,7 @@ try{
   const tracks=window.tracks=new Set()
   AudioBufferSourceNode.prototype.start=function(...args){
    const ret=start.apply(this,args)
-   if(this.loop&&this.buffer?.duration>20){
+   if(this.loop&&this.buffer?.duration>20&&this.buffer!==__test.audio._sb){ // 레이저·광선의 지속음은 음악이 아니다
     tracks.add(this)
     this.addEventListener('ended',()=>tracks.delete(this),{once:true})
    }

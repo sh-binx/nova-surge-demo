@@ -61,6 +61,7 @@ try{
     document.querySelector('#playBtn').click()
     __test.setT(680)
     tick(window.time+=25)
+    while(__test.intro().on)tick(window.time+=50) // 보스 이름이 뜨는 동안의 느린 구간을 지난다
     window.formation(mirror,early==='left'?false:early)
     tick(window.time+=25)
     return {wave:__slice.state.wave,boss:__test.boss()?.type,first:window.target}
@@ -93,7 +94,10 @@ try{
    await page.waitForFunction(()=>!!window.tick&&!!window.__test)
    await page.evaluate(()=>{
     document.querySelector('#playBtn').click();__test.setT(680)
-    tick(window.time+=25);charge()
+    tick(window.time+=25)
+    // 보스 이름이 뜨는 동안에는 시간이 느리게 흐른다. 지나간 뒤에 서지를 켠다.
+    while(__test.intro().on)tick(window.time+=50)
+    charge()
    })
    await page.keyboard.press('Space')
    const key=mirror===1?'ArrowRight':'ArrowLeft'

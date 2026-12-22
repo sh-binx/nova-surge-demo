@@ -32,7 +32,7 @@ try{
    if(!url.href.startsWith(base))return r.abort()
    const name=url.pathname.slice('/slice/'.length)
    if(!name)return r.fulfill({body:html,contentType:'text/html'})
-   if(!/^[\w-]+\.\w+$/.test(name)||(missing&&name==='sfx.wav'))return r.abort()
+   if(!/^[\w-]+\.\w+$/.test(name)||(missing&&name==='sfx.mp3'))return r.abort()
    return r.fulfill({path:fileURLToPath(new URL(name,root))})
   })
   await page.addInitScript(()=>{

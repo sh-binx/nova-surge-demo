@@ -19,7 +19,7 @@ try {
    if(!url.href.startsWith(base))return r.abort()
    const name=url.pathname.slice('/slice/'.length)||'index.html'
    if(!/^[\w-]+\.\w+$/.test(name))return r.abort()
-   if(name==='sfx.wav'){
+   if(name==='sfx.mp3'){
     requests++
     if(missing)return r.abort()
    }

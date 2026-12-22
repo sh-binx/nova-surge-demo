@@ -35,13 +35,13 @@ function measure(makeScene,label,renderer) {
     rows.push({zone,time,black})
     console.log('TEST SKY',label,zone,time,black)
   }
-  scene.children.forEach(m=>{m.material.uniforms?.field.value.dispose();m.geometry.dispose();m.material.dispose()})
+  scene.traverse(m=>{if(!m.material)return;m.material.uniforms?.field.value.dispose();m.geometry.dispose();m.material.dispose()})
   return rows
 }
 const factory=src=>'((scene,cam)=>{'+orbit(src)+';return orbitalPass()})'
 const body=`<!doctype html><meta charset="utf-8"><body><script>${three}</script>
 <script>
-const C=h=>new THREE.Color(h).convertSRGBToLinear(),reduceFX={matches:false}
+const C=h=>new THREE.Color(h).convertSRGBToLinear(),reduceFX={matches:false},fleetReady=()=>{} // 외벽 모델은 이 계측에서 제외한다
 const renderer=new THREE.WebGLRenderer({antialias:true})
 document.body.appendChild(renderer.domElement)
 renderer.outputEncoding=THREE.sRGBEncoding
