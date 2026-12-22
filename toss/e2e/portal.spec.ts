@@ -372,7 +372,10 @@ test('6웨이브 방어 수당은 80격추부터 한 번만 정산하고 기존 
   await page.reload()
   await page.waitForFunction(() => !!(window as any).__hangar)
   const salv = legacy.salv + runs.reduce((sum, r) => sum + r.amount, 0)
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('ns2_meta')!))).toEqual({ ...legacy, salv })
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('ns2_meta')!))
+  expect(saved).toEqual({ ...legacy, salv, log: saved.log })
+  expect(saved.log).toMatchObject({ runs: 3, kills: runs.reduce((sum, r) => sum + r.kills, 0) })
+  expect(saved.route).toBeUndefined()
   expect(await page.evaluate(() => (window as any).__hangar.state())).toMatchObject({ ...legacy.ships, salv })
   expect(errs).toEqual([])
 })
@@ -431,11 +434,12 @@ test('모나크 격파 즉시 자원 전액이 확정되고 사망과 재도전 
     w.__die()
     const bank = w.__slice.state.metaSalv
     w.__begin()
-    return { wave:start.wave, boss, gain: end.salvRun - start.salvRun, crates, repeat, banked:bank-start.metaSalv-start.salvRun,
+    return { wave:start.wave, boss, gain: end.salvRun - start.salvRun - end.honorPay, honor: end.honorPay, crates, repeat,
+      banked:bank-start.metaSalv-start.salvRun-end.honorPay,
       reset:w.__slice.state.salvRun, bank }
   })
   // 기본 기체, 첫 연쇄 +2%에 올림. 보급품 획득과 별개로 즉시 확정.
-  expect(result).toMatchObject({ wave:15, boss:'monarch', gain:174, crates:1, repeat:false, banked:174, reset:0 })
+  expect(result).toMatchObject({ wave:15, boss:'monarch', gain:174, honor:1000, crates:1, repeat:false, banked:174, reset:0 }) // 훈장 600 + 돌파 없는 통과 명예 400
   await page.waitForFunction(() => (window as any).__test.auState().bgm.split(",").length === 3)
   await page.reload()
   await page.waitForFunction(() => !!(window as any).__hangar)
@@ -455,7 +459,7 @@ test('8개 관문 모두 격파 시 자원 강화 배율을 먼저 적용하고 
       w.__fast(.001)
       const start = w.__slice.state.salvRun, boss = t.boss()?.type
       t.killBoss()
-      return [boss, w.__slice.state.salvRun - start]
+      return [boss, w.__slice.state.salvRun - start - w.__slice.state.honorPay] // 훈장·명예 상금은 따로 센다
     })
   })
   expect(gates).toEqual([
@@ -708,4 +712,166 @@ test('일시정지에서 Esc 길게 누르기와 키보드 초점 복귀', async
   await expect(page.locator('#c')).toBeFocused()
   await page.keyboard.press('Space')
   expect((await st(page)).ST).toBe('play')
+})
+
+const SAVED_ROUTE = { salv: 1840, diff: 1, ships: {}, route: { open: [4, 3, 0], at: [3, 3, 0], medal: [[7, 3, 5, 0], [7, 7, 3]],
+  kit: [[], [null, { l: 8, w: 'pulse', p: [4, 2, 1, 1], u: { rapid: 2, hull: 1 }, q: 0 }, null, { l: 15, w: 'pulse', p: [6, 3, 1, 1], u: { rapid: 3, power: 2, hull: 1, orbit: 2 }, q: 0 }]], day: '', days: 3 },
+  log: { runs: 12, kills: 4210, got: ['gate1', 'evo1'] } }
+const seed = (page: Page, meta: object) => page.addInitScript(m => { if (!localStorage.getItem('ns2_meta')) localStorage.setItem('ns2_meta', JSON.stringify(m)) }, meta)
+const meta = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('ns2_meta') || 'null'))
+
+test('첫 관문을 깨면 훈장과 다음 관문이 남고, 죽은 뒤에는 거기서 무장을 이어 출격한다', async ({ page }) => {
+  const { errs, sb } = await open(page, { blockCG: true })
+  await expect(page.locator('#playBtn small')).toHaveText('')
+  await page.click('#playBtn')
+  const won = await page.evaluate(() => {
+    const w = window as any, t = w.__test
+    w.__fast(.1)
+    t.setT(80.1); w.__fast(.05)
+    const boss = w.__slice.state
+    t.killBoss()
+    const after = w.__slice.state
+    t.setT(100.1); w.__fast(.05)
+    return { boss: boss.wave, elite: boss.elite, pay: after.honorPay, from: w.__slice.state.from, wave: w.__slice.state.wave, lvl: w.__slice.state.lvl }
+  })
+  // 훈장 세 개 600과 첫 명예 200, 돌파 없이 통과한 명예 400
+  expect(won).toMatchObject({ boss: 5, pay: 1200, from: 0, wave: 6 })
+  expect(won.elite).toBeGreaterThan(0)
+  const m = await meta(page)
+  expect(m.route).toMatchObject({ open: [1, 1, 0], at: [1, 1, 0] })
+  expect(m.route.medal[1][0]).toBe(7)
+  expect(m.route.kit[1][1]).toMatchObject({ l: won.lvl, w: 'pulse' })
+  expect(m.log.got.sort()).toEqual(['clean', 'gate1'])
+  await page.evaluate(() => (window as any).__die())
+  await expect(page.locator('#retryBtn small')).toHaveText('Gate 2 · MARS ORBIT')
+  await expect.poll(() => sb.filter(x => x.startsWith('POST')).length).toBe(0) // 시험 주소에서는 순위를 보내지 않는다
+  await page.click('#retryBtn')
+  await expect.poll(async () => (await st(page)).ST, { timeout: 8000 }).toMatch(/play|levelup/)
+  expect(await st(page)).toMatchObject({ from: 1, wave: 6, zone: 1, elitesKilled: 1 })
+  expect(errs.filter(e => !/crazygames|ERR_FAILED|Failed to load/i.test(e))).toEqual([])
+})
+
+test('항로에서 고른 관문은 저장한 무장으로 출격하고, 그 비행은 최고 기록을 바꾸지 않는다', async ({ page }) => {
+  await seed(page, SAVED_ROUTE)
+  const { errs } = await open(page, { blockCG: true })
+  await expect(page.locator('#playBtn small')).toHaveText('Gate 4 · RED GIANT')
+  await page.click('#routeBtn')
+  await expect(page.locator('#rSum')).toHaveText('NORMAL8 / 24')
+  await page.click('#gTrack .gate:nth-child(5)')
+  await expect(page.locator('#rGo')).toBeDisabled()
+  await expect(page.locator('#gBoss')).toHaveText('Unknown keeper')
+  await page.click('#gTrack .gate:nth-child(4)')
+  await page.click('#rGo')
+  expect(await st(page)).toMatchObject({ ST: 'play', from: 3, wave: 16, zone: 3, lvl: 15, plvs: { pulse: 6, spread: 3 }, evo: { vulcan: 1 }, weapons: { orbit: 2 }, elitesKilled: 3 })
+  await expect(page.locator('#time')).toHaveText(/^0:0/)
+  await page.evaluate(() => (window as any).__die())
+  await expect(page.locator('#overStats .result-from')).toHaveText('From gate 4')
+  expect(await page.evaluate(() => localStorage.getItem('ns2_best'))).toBeNull()
+  // 첫 관문을 고르면 그 뒤로는 계속 첫 관문에서 출발하고 최고 기록도 남는다.
+  await page.evaluate(() => (window as any).__begin(0))
+  expect(await st(page)).toMatchObject({ from: 0, wave: 1, lvl: 1 })
+  await page.evaluate(() => { (window as any).__fast(6); (window as any).__die() })
+  await expect(page.locator('#overStats .result-from')).toHaveCount(0)
+  expect(errs.filter(e => !/crazygames|ERR_FAILED|Failed to load/i.test(e))).toEqual([])
+})
+
+test('이미 받은 훈장은 다시 주지 않고, 어려움에서 연 관문은 쉬운 난이도에도 열린다', async ({ page }) => {
+  await seed(page, { salv: 0, diff: 2, ships: {} })
+  await open(page, { blockCG: true })
+  const run = (breaches: number) => page.evaluate(n => {
+    const w = window as any, t = w.__test
+    w.__begin(0); w.__fast(.1); t.setT(80.1); w.__fast(.05)
+    for (let i = 0; i < n; i++) t.breach()
+    t.killBoss()
+    return w.__slice.state.honorPay
+  }, breaches)
+  expect(await run(4)).toBe(640 + 200) // 통과 + 선체, 첫 명예
+  let m = await meta(page)
+  expect(m.route).toMatchObject({ open: [1, 1, 1] })
+  expect(m.route.medal[2][0]).toBe(5)
+  expect(await run(4)).toBe(0)
+  expect(await run(0)).toBe(320 + 400) // 돌파 훈장, 돌파 없는 통과 명예
+  m = await meta(page)
+  expect(m.route.medal[2][0]).toBe(7)
+  expect(m.route.medal[0][0]).toBe(0)
+})
+
+test('오늘의 작전은 하루 한 번만 지급하고 규칙과 저장한 항로를 지킨다', async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2027, 0, 4, 9))
+  await seed(page, SAVED_ROUTE)
+  await open(page, { blockCG: true })
+  const seen = new Set<string>()
+  for (let day = 4; day < 11; day++) {
+    await page.clock.setFixedTime(new Date(2027, 0, day, 9))
+    await page.click('#routeBtn')
+    await page.click('[data-tab=daily]')
+    await expect(page.locator('#rGo')).toHaveText('Fly contract')
+    await page.click('#rGo')
+    const r = await page.evaluate(() => {
+      const w = window as any, t = w.__test, s = w.__slice.state
+      t.setT(s.from * 100 + 80.1); w.__fast(.05)
+      const lock = w.__slice.state.lock
+      t.killBoss()
+      const pay = w.__slice.state.honorPay
+      w.__die()
+      return { mission: s.mission, lock, primary: Object.keys(s.plvs), pay, from: s.from }
+    })
+    expect(r.mission).toBeTruthy(); seen.add(r.mission)
+    expect(r.pay).toBeGreaterThanOrEqual(500)
+    const m = await meta(page)
+    expect(m.route.days).toBe(day)
+    expect(m.route.medal[1]).toEqual([7, 7, 3, 0, 0, 0, 0, 0])
+    expect(m.route.kit[1][3].l).toBe(15)
+    await page.evaluate(() => { (window as any).__begin(0); (window as any).__test.toMenu() })
+    await page.click('#routeBtn'); await page.click('[data-tab=daily]')
+    await expect(page.locator('#rGo')).toHaveText('Back tomorrow'); await expect(page.locator('#rGo')).toBeDisabled()
+    await page.keyboard.press('Escape')
+    await expect(page.locator('#start')).toBeVisible()
+  }
+  expect(seen.size).toBe(7)
+})
+
+test('망가진 항로 저장은 정상 범위로 고치고 게임을 연다', async ({ page }) => {
+  await seed(page, { salv: 50, diff: 1, ships: {}, route: { open: [99, -1, 'x'], at: [7, 7, 7], medal: 'no', kit: [[null, { p: 'x' }], [null, null, { p: [99, 0, 2.5], u: { rapid: 400, ghost: 3 }, l: 1e9, w: 'nope', q: 77 }]], days: 1e12 }, log: { got: [3, 'gate1'], kills: -4 } })
+  const { errs } = await open(page, { blockCG: true })
+  await page.click('#routeBtn')
+  await expect(page.locator('#gTrack .gate')).toHaveCount(8)
+  await expect(page.locator('#gTrack .gate.no')).toHaveCount(7)
+  await page.click('#rGo')
+  expect(await st(page)).toMatchObject({ from: 0, wave: 1, ST: 'play' })
+  expect(errs.filter(e => !/crazygames|ERR_FAILED|Failed to load/i.test(e))).toEqual([])
+})
+
+test('항로 화면은 포털과 휴대폰 크기에서 넘치지 않고 글자는 12px 이상이다', async ({ page }) => {
+  await seed(page, SAVED_ROUTE)
+  await open(page, { blockCG: true })
+  for (const [width, height] of [[1280, 720], [907, 510], [821, 462], [800, 450], [844, 390], [568, 320], [390, 844], [320, 568]]) {
+    await page.setViewportSize({ width, height })
+    await page.click('#routeBtn')
+    for (const tab of ['gates', 'daily', 'feats']) {
+      await page.click(`[data-tab=${tab}]`)
+      const bad = await page.evaluate(() => {
+        const out: string[] = [], root = document.querySelector('#route')!
+        for (const el of Array.from(root.querySelectorAll<HTMLElement>('*'))) {
+          if (!el.offsetParent || ![...el.childNodes].some(n => n.nodeType === 3 && n.textContent!.trim())) continue
+          const r = el.getBoundingClientRect(), size = parseFloat(getComputedStyle(el).fontSize)
+          if (size < 12) out.push(`작은 글자 ${size} ${el.textContent}`)
+          if (r.left < -1 || r.right > innerWidth + 1) out.push(`가로 넘침 ${el.textContent}`)
+          if (!el.closest('#feats') && (r.top < -1 || r.bottom > innerHeight + 1)) out.push(`세로 넘침 ${el.textContent}`)
+          if (el.scrollWidth > el.clientWidth + 2) out.push(`잘림 ${el.textContent}`)
+        }
+        const box = (s: string) => document.querySelector(s)!.getBoundingClientRect()
+        if (!document.querySelector<HTMLElement>('#gateCard')!.hidden) {
+          const a = document.querySelector('.gtext')!.getBoundingClientRect(), b = box('.gside')
+          if (a.right > b.left + 1 && a.bottom > b.top + 1) out.push('글과 훈장 겹침')
+          if (box('#rGo').height < 44) out.push('버튼 높이')
+        }
+        return out
+      })
+      expect(bad, `${width}×${height} ${tab}`).toEqual([])
+    }
+    await page.click('#rBack')
+    const small = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('#deck *, #playBtn *')].filter(el => el.offsetParent && el.scrollWidth > el.clientWidth + 2 && getComputedStyle(el).display !== 'inline').map(el => el.id || el.className))
+    expect(small, `${width} 첫 화면`).toEqual([])
+  }
 })

@@ -46,7 +46,7 @@ async function koScan(page: Page, label: string) {
       const rc = el.getBoundingClientRect()
       if (rc.width === 0) continue
       if (el.scrollWidth > el.clientWidth + 2 && cs.overflowX !== 'visible') over.push(`넘침 ${el.className || el.id}: ${el.textContent!.trim().slice(0, 30)}`)
-      if (rc.right > vw + 1 || rc.left < -1 || rc.bottom > vh + 1) over.push(`화면밖 ${el.className || el.id}: ${el.textContent!.trim().slice(0, 30)}`)
+      if (rc.right > vw + 1 || rc.left < -1 || (rc.bottom > vh + 1 && !el.closest('#feats'))) over.push(`화면밖 ${el.className || el.id}: ${el.textContent!.trim().slice(0, 30)}`)
     }
     return { bad: [...new Set(bad)], over }
   })
@@ -243,6 +243,21 @@ test('안드로이드 뒤로가기 → 종료 확인 모달 → 계속 / 종료(
   expect(errs).toEqual([])
 })
 
+test('항로·기체 화면의 뒤로가기는 종료 창 대신 앞 화면으로 돌아간다', async ({ page }) => {
+  const { errs } = await open(page)
+  for (const [button, screen] of [['#routeBtn', '#route'], ['#hangarBtn', '#hangar']]) {
+    await page.click(button!)
+    await expect(page.locator(screen!)).toBeVisible()
+    await page.evaluate(() => (window as any).__mock.back())
+    await expect(page.locator('#aitExit')).toHaveCount(0)
+    await expect(page.locator('#start')).toBeVisible()
+    expect((await st(page)).ST).toBe('start')
+  }
+  await page.evaluate(() => (window as any).__mock.back())
+  await expect(page.locator('#aitExit')).toBeVisible()
+  expect(errs).toEqual([])
+})
+
 test('백그라운드 → 오디오 즉시 정지 · 게임 일시정지 / 복귀 → 재생 · 사운드 토글 저장', async ({ page }) => {
   const { errs } = await open(page)
   await page.click('#playBtn'); await page.waitForTimeout(600)
@@ -305,7 +320,7 @@ test('캔버스 문구(배너·수치) 번역 — 게임이 만드는 문자열 
   const res = await page.evaluate(() => {
     const t = (window as any).__NS_PF.t as (s: string) => string
     const boss = ['WARDEN', 'DREAD CROWN', 'MONARCH', 'HIVE MOTHER', 'TWIN VIPERS', 'MINELAYER', 'AEGIS RING', 'GATEKEEPER']
-    const zones = ['DEEP SPACE', 'MARS ORBIT', 'ION NEBULA', 'RED GIANT', 'WORMHOLE']
+    const zones = ['DEEP SPACE', 'MARS ORBIT', 'ION NEBULA', 'RED GIANT', 'WORMHOLE', 'SHATTER BELT', 'PALE DWARF', 'LAST GATE']
     const W = ['PULSE', 'SPREAD', 'LASER', 'RAIL']
     const evo = ['TWIN STREAM', 'PIERCING ROUNDS', 'WIDE ARC', 'BACK SPREAD', 'CHARGE LANCE', 'CHAIN ARC', 'WIDE BEAM', 'SPLIT BEAM']
     const s: string[] = ['Core', 'Warp', 'Intercept', 'Hold here', 'Dodge', 'Cargo', 'Cargo lost', 'Shield or cargo — dodge two strikes',
@@ -322,6 +337,8 @@ test('캔버스 문구(배너·수치) 번역 — 게임이 만드는 문자열 
       '✦ RAPID FIRE · LV3', '✦ OVERCHARGE · LV2 ×2', '✦ Emergency Repair', '✦ PULSE +1 · LV4', 'Joined fleet — VOID RAY', 'EVOLVE — VULCAN STORM']
     for (const b of boss) s.push('⚠ ' + b, '⚠ ' + b + ' ++', b + ' DOWN')
     for (const z of zones) s.push('▸ ENTERING ' + z)
+    s.push(...(window as any).__test.routeWords(), 'Gate 4 · RED GIANT', 'Fly gate 4', 'From gate 4', 'Clear gate 3 to open this route.', 'Breaches 2 · Hull 64%',
+      'Daily contract done ◆ +500', '✦ Halfway home ◆ +400', 'Fly contract', 'Back tomorrow', 'Done today', 'Unknown keeper', 'Locked', 'LANTERN', 'RED GIANT', 'LAST GATE')
     for (const w of W) s.push('▸ ' + w + ' · LV3')
     W.forEach((w, i) => s.push('✦ ' + w + ' EVOLVED — ' + evo[i * 2], '✦ ' + w + ' EVOLVED — ' + evo[i * 2 + 1]))
     const ALLOW = /^(NOVA|SURGE|LV\d*|HP)$/
@@ -391,6 +408,16 @@ test('전체 한글 화면 가로 폭별 시각 검수 자료', async ({ page })
     }
   }
   await capture('start')
+  await page.click('#routeBtn')
+  await capture('route')
+  await navZoneClear(page, '항로 화면')
+  await page.click('#gTrack .gate:nth-child(8)')
+  await capture('route-locked')
+  await page.click('[data-tab=feats]')
+  await capture('honors')
+  await page.click('[data-tab=daily]')
+  await capture('daily')
+  await page.click('#rBack')
   await page.click('#hangarBtn')
   await page.waitForFunction(()=>(window as any).__hangar.state().ready)
   await capture('hangar')

@@ -428,6 +428,9 @@ export class TossPlatform {
   private onBack() {
     if (this.adShowing || this.exiting) return
     if (this.exitModal?.open) { this.exitModal.close(); return }
+    // 항로·기체·순위 화면에서는 앱을 끄지 않고 앞 화면으로 돌아간다.
+    const prev = { route: 'rBack', hangar: 'hBack', lb: 'lbBack' }[this.game?.state() ?? '']
+    if (prev) { document.getElementById(prev)?.click(); return }
     if (this.game && this.game.state() === 'play') this.game.pause()
     this.hold('exit')
     this.adNotice?.abort()

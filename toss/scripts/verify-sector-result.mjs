@@ -18,11 +18,13 @@ if(DEV)window.sectorTest={
  },
  end(drone){
   S.wave++;S.hp=1;S.invUntil=S.leakIf=0
-  const earned=S.salvRun,old=META.salv
-  const raw=S.kills*10+(S.wave-1)*1000+S.comboMax*40+Math.round(earned)
+  const old=META.salv
+  // 훈장·명예 상금은 잔액에만 들어가고 점수에는 들어가지 않는다.
+  const earned=S.salvRun,had=S.honors.length
+  const raw=S.kills*10+(S.wave-1)*1000+S.comboMax*40+Math.round(earned-S.honorPay)
   if(drone)leak({type:'drone',m:{position:{x:0,z:0}}})
   else hurt(5,950,0,'wall')
-  return {old,earned,raw}
+  return {old,earned,raw,late:S.honors.slice(had).reduce((n,nm)=>n+HONORS.find(h=>h.nm===nm).pay,0)}
  },
  state:()=>({ST,best:PBEST,balance:META.salv,bonus:S.clearBonus,cleared:S.sectorCleared,
   wave:S.wave,hint:BANNER?.sub,carried:S.salvRun,visible:!$('victory').classList.contains('off')})
@@ -74,15 +76,15 @@ try{
    assert.equal(again.bonus,25000)
    assert.equal(again.visible,false)
   }
-  const {old,earned,raw}=await page.evaluate(d=>sectorTest.end(d),drone)
+  const {old,earned,raw,late}=await page.evaluate(d=>sectorTest.end(d),drone)
   const over=await state()
   const text=await page.locator('#overStats').innerText()
-  console.log(width,JSON.stringify(over),text.replace(/\s+/g,' '))
+  console.log(width,late,JSON.stringify(over),text.replace(/\s+/g,' '))
   if(process.env.SHOTS)await page.screenshot({path:process.env.SHOTS+'/over'+(ko?'ko':'')+width+'.png'})
   assert.equal(over.visible,false)
   assert.equal(over.ST,'over')
   assert.ok(earned>0)
-  assert.equal(over.balance,old+earned)
+  assert.equal(over.balance,old+earned+late) // 비행이 끝나며 새로 얻은 명예 상금까지 한 번만 더한다.
   assert.equal(over.best,Math.round(raw*[.8,1,1.5][difficulty])+bonus)
   assert.equal(await page.locator('.result-score').innerText(),over.best.toLocaleString('en-US'))
   assert.ok(label.includes((ko?'클리어 보너스 +':'CLEAR BONUS +')+formatted))

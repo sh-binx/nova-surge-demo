@@ -169,7 +169,7 @@ body:has(#modal.on) #fx,body:has(#reward.on) #fx{visibility:hidden}
   :lang(ko) #ui #start .diffsel{grid-area:2/2;margin:0}
   :lang(ko) #ui #start #playBtn{grid-area:3/2;min-height:44px}
   :lang(ko) #ui #start #hangarBtn{grid-area:4/2;min-height:48px;padding-block:6px}
-  :lang(ko) #ui #start #lbBtn{grid-area:5/2;min-height:44px;margin-top:0!important}
+  :lang(ko) #ui #start #deck{grid-area:5/2}
   :lang(ko) #ui #start .tag{align-self:start}
 }
 
@@ -195,3 +195,8 @@ body:has(#modal.on) #fx,body:has(#reward.on) #fx{visibility:hidden}
  #ui #hangar #bay .hname{word-break:keep-all;font-size:16px}
  #ui #hangar #bay .hrole{letter-spacing:0;word-break:keep-all}
 }
+
+/* 항로 화면: 소리 버튼은 숨기고, 오른쪽 위 닫기 버튼 자리를 비운다. */
+#ui #route:not(.off) ~ .ait-snds{display:none}
+@media(orientation:landscape){#ui #route:not(.off) .rhead{padding-right:134px}}
+@media(orientation:portrait){#ui #route:not(.off){padding-top:var(--nav,52px)}}

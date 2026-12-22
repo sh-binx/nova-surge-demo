@@ -226,7 +226,7 @@ THE SOFTWARE.
   .hbal{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:#ffcf4a;margin-top:12px}
   .hback{pointer-events:auto;cursor:pointer;font-family:ui-monospace,Menlo,monospace;font-size:12.5px;color:#8b97b9;margin-top:8px;padding:15px 26px;display:inline-block} /* 모바일 터치 히트영역 ≥44 */
 </style>
-<link rel="stylesheet" href="polish.css?v=fleet-20261222a">
+<link rel="stylesheet" href="polish.css?v=route-20261222">
 </head>
 <body>
 <canvas id="c" tabindex="-1" style="outline:none"></canvas>
@@ -251,6 +251,7 @@ THE SOFTWARE.
   <div id="ebar"><b class="crest"></b><div class="hull"><u></u><i></i><em></em></div><span>ELITE — DREAD CROWN</span><output aria-hidden="true"></output></div>
   <div id="bossIn" class="off"><div class="band"><i class="hz"></i><i class="hz low"></i><b class="ghost" aria-hidden="true"></b><img alt=""><div class="tell"><div class="wr"><svg viewBox="0 0 24 22" aria-hidden="true"><path d="M12 0 24 22H0Zm-1.6 7.4.5 7.4h2.2l.5-7.4Zm1.6 8.8a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2Z" fill-rule="evenodd"/></svg><span></span></div><strong></strong><small></small><p></p></div></div></div>
   <div id="toast"></div>
+  <div id="radio" class="off" role="status"><b>LANTERN</b><span></span></div>
   <div class="tagmini">NOVA SURGE 2.0</div>
   <div id="pauseBtn" title="Pause (Esc)"><i></i><i></i></div>
 
@@ -289,11 +290,31 @@ THE SOFTWARE.
     </h1><div class="tag">Graze the swarm. Become the storm.</div>
     <div class="difflabel" id="flightDifficulty">Choose your challenge</div>
     <div class="diffsel" id="diffSel" role="group" aria-labelledby="flightDifficulty"></div>
-    <div class="play" id="playBtn">Begin flight</div>
+    <div class="play" id="playBtn"><span class="go">Begin flight<small></small></span></div>
     <div class="hbtn" id="hangarBtn"><svg viewBox="0 0 40 32" aria-hidden="true"><path d="M20 0L24 12 39 25 38 29 24 24 22 31H18L16 24 2 29 1 25 16 12Z"/></svg><div><strong id="activeHull"></strong><span>Ships &amp; upgrades</span></div></div>
-    <div class="hbtn" id="lbBtn" style="margin-top:10px;color:#ffcf4a;background:rgba(255,207,74,.1);border-color:rgba(255,207,74,.5)">Leaderboard</div>
+    <div id="deck">
+     <div class="hbtn" id="routeBtn"><svg viewBox="0 0 22 20" aria-hidden="true"><path d="M3 20 7.5 0h2L6 20Zm9.5-20h2L19 20h-3ZM10 1h2v4h-2Zm0 7h2v4h-2Zm0 7h2v5h-2Z"/></svg><span>Route</span><b id="routeSum"></b></div>
+     <div class="hbtn" id="lbBtn" style="margin-top:10px;color:#ffcf4a;background:rgba(255,207,74,.1);border-color:rgba(255,207,74,.5)">Leaderboard</div>
+    </div>
     <div class="hint"><span>Drag or use A / D · Auto-fire</span><span>Skim shots to charge SURGE</span><span>Press Space or tap to release</span></div>
     <div class="startbal" id="startBal"><small>YOUR SALVAGE</small><span id="startBalV">◆ 0</span></div>
+  </div>
+
+  <div class="center off" id="route">
+    <div class="rhead">
+      <button type="button" class="hback" id="rBack">← Back</button>
+      <div class="rtabs" role="tablist" aria-label="Flight records">
+        <button type="button" role="tab" data-tab="gates">Route</button><button type="button" role="tab" data-tab="daily">Daily</button><button type="button" role="tab" data-tab="feats">Honors</button>
+      </div>
+      <div id="rSum"></div>
+    </div>
+    <div id="gateCard">
+      <img id="gArt" alt="">
+      <div class="gtext"><span id="gNo"></span><strong id="gName"></strong><small id="gBoss"></small><div id="gLog"></div></div>
+      <div class="gside"><div id="gMedals"></div><button type="button" id="rGo"></button></div>
+    </div>
+    <div id="gTrack" role="group" aria-label="Gates"></div>
+    <div id="feats" hidden></div>
   </div>
 
   <div class="center off" id="hangar">
@@ -321,7 +342,7 @@ THE SOFTWARE.
     <h1 style="color:#ff5d6c;text-shadow:0 0 24px rgba(255,93,108,.6)">GAME OVER</h1>
     <div class="ovst" id="overStats"></div>
     <div class="flightActions">
-      <div class="play" id="retryBtn" style="background:#35e6ff">Restart</div>
+      <div class="play" id="retryBtn" style="background:#35e6ff"><span class="go">Restart<small></small></span></div>
       <div class="hbtn" id="hgBtn2">Ships &amp; upgrades</div>
       <div class="hbtn" id="lbBtn2" style="margin-top:12px;color:#ffcf4a;background:rgba(255,207,74,.1);border-color:rgba(255,207,74,.5)">Leaderboard</div>
       <div class="btn ad" id="reviveAd" tabindex="0" role="button" style="margin-bottom:12px">Watch ad · Revive<small>Gift · Free · Once</small></div>
@@ -4490,7 +4511,7 @@ const AU={ac:null,_adMute:false,_platformMute:false,_musOff:false,musicLevel:70,
  frame(ST,S,slow){const ac=this.ac;if(!ac||this._off)return;this._wake();const t=ac.currentTime,M=this.M
   // 조절 직후에는 일시정지 필터를 잠시 걷어 실제 전투 음량을 들려준다.
   const preview=ST==='pause'&&t<this._listenUntil
-  const menu=ST==='start'||ST==='hangar'||ST==='lb',dim=(ST==='pause'&&!preview)||ST==='levelup'||ST==='reward'||ST==='adplay'
+  const menu=ST==='start'||ST==='hangar'||ST==='lb'||ST==='route',dim=(ST==='pause'&&!preview)||ST==='levelup'||ST==='reward'||ST==='adplay'
   const mode=menu?'menu':ST==='over'?'over':S.elite?'boss':'play',it=S.wave<2?0:S.wave<4?1:S.wave<8?2:3
   M.mode=mode;M.int=mode==='boss'?3:it
   this._bgm(mode,t)
@@ -4671,13 +4692,16 @@ function glowSprite(hex,scale,op){const m=L(new THREE.SpriteMaterial({map:glowTe
   {bg:0x321a09,rim:0xff8a3a,nm:'MARS ORBIT'},  // W6–10
   {bg:0x08281e,rim:0x2ee6b0,nm:'ION NEBULA'},  // W11–15
   {bg:0x2c0a14,rim:0xff5060,nm:'RED GIANT'},   // W16–20
-  {bg:0x190c38,rim:0xb060ff,nm:'WORMHOLE'},    // W21+
+  {bg:0x190c38,rim:0xb060ff,nm:'WORMHOLE'},    // W21–25
+  {bg:0x2a1f08,rim:0xffc34a,nm:'SHATTER BELT'}, // W26–30
+  {bg:0x101c2c,rim:0xcfe6ff,nm:'PALE DWARF'},  // W31–35
+  {bg:0x2b0826,rim:0xff62c8,nm:'LAST GATE'},   // W36–40
  ]
  const zc=x=>new THREE.Color(x).convertSRGBToLinear()
  const zt={rim:new THREE.Color(0xff4fa3),fog:zc(0x060a15)}
- window.__zoneName=i=>ZONES[i%5].nm
+ window.__zoneName=i=>ZONES[i%8].nm
  window.__setZone=(i,instant)=>{
-  const z=ZONES[i%5]
+  const z=ZONES[i%8]
   zt.rim.setHex(z.rim);zt.fog=zc(z.bg)
   if(instant){scene.background.copy(zt.fog);scene.fog.color.copy(zt.fog);rim.color.copy(zt.rim)}
  }
@@ -5062,18 +5086,32 @@ const BOSS_ORDER=['warden','elite','monarch','hive','twin','minelayer','aegis','
 const FLEET={parts:null,skin:{},wait:{},live:{}}
 const fleetClock={value:0}
 const skinGL=[`varying vec2 vUv;varying vec3 vN,vV;varying float vG;attribute vec4 nrm;
+#ifdef STRIKE
+varying vec2 vW;
+#endif
 void main(){vec4 q=vec4(position,1.);vec3 d=nrm.xyz;
 #ifdef USE_INSTANCING
  q=instanceMatrix*q;d=mat3(instanceMatrix)*d;
  float far=smoothstep(-57.,-33.,(modelMatrix*q).z),side=sign(q.x)*13.; // 먼 끝은 소실점으로 가늘어진다
  q.xy=vec2(side,-1.8)+(q.xy-vec2(side,-1.8))*far;
 #endif
- vec4 p=modelViewMatrix*q;vUv=uv;vG=step(.5,nrm.w);vN=normalMatrix*d;vV=-p.xyz;gl_Position=projectionMatrix*p;}`,
+ vec4 p=modelViewMatrix*q;vUv=uv;vG=step(.5,nrm.w);
+#ifdef STRIKE
+ vW=(modelMatrix*q).xz;
+#endif
+vN=normalMatrix*d;vV=-p.xyz;gl_Position=projectionMatrix*p;}`,
 `uniform sampler2D map;uniform vec3 uTint,uEmi,uRim,uFog;uniform float uGlow;varying vec2 vUv;varying vec3 vN,vV;varying float vG;
+#ifdef STRIKE
+uniform vec3 uHit[3];uniform float uLift;varying vec2 vW;
+#endif
 void main(){vec3 n=normalize(vN),v=normalize(vV),a=texture2D(map,vUv).rgb;a*=a;
  float f=1.-max(dot(n,v),0.),s=max(dot(n,normalize(v+vec3(-.42,.72,.38))),0.);s*=s;s*=s;s*=s;s*=s;s*=s;
  vec3 hull=a*uTint*1.12+uRim*f*f*f*.62+s*(a*1.5+.05),lamp=a*(.45+uGlow*.8)+a*a*uGlow*.35;
  vec3 c=mix(hull,lamp,vG),e=uEmi*uEmi;c=c*(1.+e*1.4)+e*.42;
+#ifdef STRIKE
+ float hot=0.;for(int i=0;i<3;i++){vec2 d=vW-uHit[i].xy;hot+=uHit[i].z*exp(-dot(d,d)*1.5);}
+ c=mix(c,vec3(1.,.95,.86),min(1.,uLift*(.55+.45*f)));c=mix(c+vec3(1.,.5,.2)*hot*.4,vec3(1.,.98,.93),clamp(hot*1.2-.25,0.,1.));
+#endif
  c=mix(c,uFog,smoothstep(38.,92.,length(vV)));gl_FragColor=vec4(sqrt(min(c,1.)),1.);}`]
 const coreGL=[`varying vec3 vN,vV,vP;void main(){vec4 p=modelViewMatrix*vec4(position,1.);vN=normalMatrix*normal;vV=-p.xyz;vP=position;gl_Position=projectionMatrix*p;}`,
 `uniform vec3 uTint,uEmi;uniform float uGlow,uT;varying vec3 vN,vV,vP;
@@ -5089,7 +5127,11 @@ function fleetMat(gl,uniforms,color,glow){
  return m
 }
 const RIMHUE={foes:0x5f86ff,warden:0xff5a78,elite:0xff4a8a,monarch:0xff8ad8,hive:0xb8ff6a,twin:0x59e6ff,minelayer:0xffb45a,aegis:0x62d8ff,gatekeeper:0xc08aff,dock:0x5f86ff}
-const hullSkin=set=>fleetMat(skinGL,{map:{value:FLEET.skin[set]},uRim:{value:C(RIMHUE[set])},uFog:{value:scene.fog.color}},0xffffff,1)
+// 보스는 한 기체의 모든 조각이 맞은 자리(uHit)와 섬광(uLift)을 함께 쓴다.
+let heatNow=null
+function hullSkin(set){const m=fleetMat(skinGL,{map:{value:FLEET.skin[set]},uRim:{value:C(RIMHUE[set])},uFog:{value:scene.fog.color},...heatNow},0xffffff,1)
+ if(heatNow)m.defines.STRIKE=1
+ return m}
 const coreGeo=new THREE.SphereGeometry(1,22,14)
 function coreMesh(r,hex,at){const m=new THREE.Mesh(coreGeo,fleetMat(coreGL,{uT:fleetClock},hex,1.8));m.scale.setScalar(r);if(at)m.position.set(at[0],at[1],at[2]);return m}
 const partGeo={}
@@ -5147,7 +5189,7 @@ function dressFoe(g,set,kind){
  const H=FLEET.parts.head[set]
  for(const c of [...g.children])g.remove(c)
  const put=(name,loose,mat)=>{const m=new THREE.Mesh(fleetGeo(set,name),mat||hullSkin(set));if(!loose)g.add(m);return m}
- if(DRESS[set])DRESS[set](g,H,put)
+ if(DRESS[set]){heatNow=g.userData.heat={uHit:{value:[0,1,2].map(()=>new THREE.Vector3(0,0,0))},uLift:{value:0}};DRESS[set](g,H,put);heatNow=null;delete g.userData.front}
  else{const d=MODEL[kind];g.scale.setScalar(d.s)
   if(kind==='worm'){g.userData.segs=[];for(let i=0;i<4;i++){const s=put(i?'worm_seg':'worm');s.position.z=-i*.56;s.scale.setScalar(1.06-i*.13);g.userData.segs.push(s)}}
   else put(kind)
@@ -5190,6 +5232,35 @@ const ePool={chaff:Pool(model('chaff',mkChaff),14),drone:Pool(model('drone',mkDr
 const foes=[]
 const BOSS_HIT={warden:3.3,elite:2.5,monarch:3,hive:2.7,twin:3,minelayer:3.4,aegis:2,gatekeeper:3.6} // 아군 탄이 맞는 반폭
 const hitWide=f=>!f.boss?f.r:f.type==='twin'&&!f.wing?1.6:f.type==='aegis'&&f.segsAlive?3.1:BOSS_HIT[f.type]
+// 탄과 광선은 보이는 선체 앞면에서 멈춘다. 그려진 모델의 삼각형 변을 훑어 좌우 위치별 앞 끝을 한 번만 구한다.
+const FRONTS=32
+function hullLine(g,wide){
+ const line=new Float32Array(FRONTS+1).fill(-99),v=new THREE.Vector3(),inv=new THREE.Matrix4(),mt=new THREE.Matrix4()
+ g.updateMatrixWorld(true);inv.copy(g.matrixWorld).invert()
+ g.traverse(o=>{if(!o.isMesh||!o.visible||!o.geometry.attributes.position)return
+  const pos=o.geometry.attributes.position,ix=o.geometry.index,n=ix?ix.count:pos.count,at=[]
+  mt.multiplyMatrices(inv,o.matrixWorld)
+  for(let i=0;i<pos.count;i++){v.fromBufferAttribute(pos,i).applyMatrix4(mt);at.push(v.x*g.scale.x,v.z*g.scale.z)}
+  for(let i=0;i+2<n;i+=3)for(let k=0;k<3;k++){
+   let a=ix?ix.getX(i+k):i+k,b=ix?ix.getX(i+(k+1)%3):i+(k+1)%3;if(at[a*2]>at[b*2])[a,b]=[b,a]
+   const ax=at[a*2],az=at[a*2+1],bx=at[b*2],bz=at[b*2+1],to=u=>(u/wide*.5+.5)*FRONTS
+   for(let j=Math.max(0,Math.ceil(to(ax)-.5));j<=Math.min(FRONTS,to(bx)+.5);j++){
+    const q=bx-ax<1e-4?0:clamp(((j/FRONTS*2-1)*wide-ax)/(bx-ax),0,1);line[j]=Math.max(line[j],az+(bz-az)*q)}}})
+ for(let j=0;j<=FRONTS;j++)if(line[j]<-90){let k=1;while(k<=FRONTS&&!((line[j-k]??-99)>-90||(line[j+k]??-99)>-90))k++
+  line[j]=k>FRONTS?.5:Math.max(line[j-k]??-99,line[j+k]??-99)}
+ return line}
+function hullFront(f,x){
+ const wide=hitWide(f)
+ if(f.type==='aegis'&&f.segsAlive)return Math.sqrt(Math.max(.4,wide*wide-x*x))
+ const u=f.m.userData,key=(u.dressed?'model':'draft')+(f.type==='twin'&&!f.wing?1:0)
+ const line=(u.front||(u.front={}))[key]||(u.front[key]=hullLine(f.m,wide))
+ return line[Math.round(clamp(x/wide*.5+.5,0,1)*FRONTS)]}
+// 광선이 처음 닿는 보스와 그 앞면
+function beamStop(x){let z=-1e9,foe=null
+ for(const f of foes){if(!f.boss||f.m.position.z>PZ)continue
+  const dx=x-f.m.position.x;if(Math.abs(dx)>=hitWide(f))continue
+  const at=f.m.position.z+hullFront(f,dx);if(at>z){z=at;foe=f}}
+ return {z,foe}}
 const BOSS_TACTIC={
  warden:'Follow the arrows out of the beam',
  elite:'Dodge the dive, then counter',
@@ -5474,11 +5545,11 @@ function orbitalPass(){
   for(const [i,r] of window.__roids.entries()){r.scale.setScalar(r.geometry.parameters.radius);r.geometry.dispose();r.geometry=fleetGeo('dock','rock'+i%3);r.material.dispose();r.material=skin}
   renderer.compile(scene,cam)
  })
- const tones=[0x38bbff,0xff8142,0x39fac4,0xff4168,0xa57dff].map(c=>new THREE.Color(c))
+ const tones=[0x38bbff,0xff8142,0x39fac4,0xff4168,0xa57dff,0xffc44d,0xbfdcff,0xff5cc4].map(c=>new THREE.Color(c))
  uniforms.sun.value.copy(tones[0])
  return (dt,zone,time,px)=>{
   const motion=reduceFX.matches?0:time
-  uniforms.sector.value+=(zone%5-uniforms.sector.value)*(time<.1||reduceFX.matches?1:Math.min(1,dt*.85))
+  uniforms.sector.value+=(zone%8-uniforms.sector.value)*(time<.1||reduceFX.matches?1:Math.min(1,dt*.85))
   uniforms.aspect.value=cam.aspect;uniforms.clock.value=motion
   uniforms.sun.value.lerp(tones[zone%tones.length],time<.1?1:Math.min(1,dt*1.2))
   uniforms.drift.value=reduceFX.matches?0:px*.006
@@ -5491,7 +5562,7 @@ const advanceOrbit=orbitalPass()
 function hitSparks(f,now){
  if(reduceFX.matches||SPARK.length>=36||now<(f.sparkAt||0))return
  f.sparkAt=now+75
- const p=toScr(f.m.position.x,0,f.m.position.z+f.r*.42)
+ const p=f.hx==null?toScr(f.m.position.x,0,f.m.position.z+f.r*.42):toScr(f.hx,0,f.hz)
  for(let i=0;i<4;i++){
   const angle=(i-1.5)*.78+Math.sin(now*.014)*.24
   const speed=(i%2?105:160)*(f.boss?1.35:1)
@@ -6098,6 +6169,18 @@ function writeLocal(k,v){
   if(observedMix.has(k))observedMix.set(k,v)
  }catch{}
 }
+function whole(n,a,b){return Number.isSafeInteger(n)?clamp(n,a,b):a}
+// 항로는 난이도마다 따로 쌓인다. open=갈 수 있는 관문, at=다음 출발, medal=훈장 세 칸, kit=그 관문에 닿았을 때의 무장
+function readRoute(r){
+ const row=a=>[0,1,2].map(d=>whole(a?.[d],0,7)),grid=f=>[0,1,2].map(d=>Array.from({length:8},(_,g)=>f(d,g)))
+ return {open:row(r?.open),at:row(r?.at),medal:grid((d,g)=>whole(r?.medal?.[d]?.[g],0,7)),
+  kit:grid((d,g)=>Array.isArray(r?.kit?.[d]?.[g]?.p)?r.kit[d][g]:null),day:typeof r?.day==='string'?r.day.slice(0,10):'',days:whole(r?.days,0,1e6)}
+}
+function readLog(l){
+ const out={got:Array.isArray(l?.got)?l.got.filter(id=>typeof id==='string'):[]}
+ for(const k of ['runs','kills','grazes','surges','parries','chain','wave','evo','clean','full'])out[k]=whole(l?.[k],0,1e9)
+ return out
+}
 function readFleet(raw){
  let m
  try{m=JSON.parse(raw)}catch{return null}
@@ -6113,7 +6196,8 @@ function readFleet(raw){
    up[k][stat]=Number.isSafeInteger(n)&&n>=0?Math.min(n,stat==='ars'?3:5):0
   }
  }
- return {...m,salv:Number.isSafeInteger(m.salv)&&m.salv>=0?m.salv:0,diff:[0,1,2].includes(m.diff)?m.diff:1,
+ return {...m,...(m.route?{route:readRoute(m.route)}:{}),...(m.log?{log:readLog(m.log)}:{}),
+  salv:Number.isSafeInteger(m.salv)&&m.salv>=0?m.salv:0,diff:[0,1,2].includes(m.diff)?m.diff:1,
   ships:{...ships,owned,sel:owned.includes(ships.sel)?ships.sel:'A',up}}
 }
 let fleetSnapshot=savedValue('ns2_meta')
@@ -6133,6 +6217,7 @@ function syncFleet(){
  const diffChanged=META.diff!==latest.diff
  Object.assign(META,latest)
  if(diffChanged)renderDiffSel()
+ labelFlight()
  updateStartBal();window.__hangarRefresh?.()
 }
 if(!PF)addEventListener('storage',e=>{
@@ -6476,7 +6561,8 @@ const S={hp:100,maxhp:100,lvl:1,xp:0,xpNext:10,kills:0,t:0,waveTime:0,wave:1,
  nextReward:20,revived:false,fbKills:0,shake:0,freezeUntil:0,hsCd:0,
  spDrone:0,spChaff:6,spLancer:25,spSting:30,spBig:50,stAlive:0,bigAlive:0,
  eliteAt:180,eliteWarned:false,elite:null,elitesKilled:0,grazeToastDone:false,suggested:{},pendingOffers:0,
- salvRun:0,collected:0,defense:null,heldUntil:0,adSalvUsed:false,leaks:0,spDiver:70,beamT:0,beamOn:0}
+ salvRun:0,collected:0,defense:null,heldUntil:0,adSalvUsed:false,leaks:0,spDiver:70,beamT:0,beamOn:0,
+ from:0,t0:0,gateLeaks:0,mission:null,lock:'',logged:null,honorPay:0,honors:[]}
 const fpsBuf=[]
 // 원격에서 시험 주소를 열어도 검수 도구를 노출하거나 실점수를 제출하지 않는다.
 const requestedQA=/[?&]dev(?:=1)?(?:&|$)/.test(location.search)
@@ -6527,7 +6613,7 @@ if(DEV)window.__slice={get state(){return{ST,parries:S.parries,hp:Math.round(S.h
  surgeFired:S.surgeFired,combo:S.combo,comboMax:S.comboMax,fb:S.fbKills,foes:foes.length,t:Math.round(S.t),wave:S.wave,zone:S.zone||0,
  weapons:{...W},ulv:{...ULV},evo:{...E},plvs:{...S.plvs},salvRun:S.salvRun,metaSalv:META.salv,leaks:S.leaks,lastDmg:S.lastDmg,
  elite:S.elite?Math.round(S.elite.hp):null,eliteStage:S.elite?.phase??null,elitesKilled:S.elitesKilled,
- waveTime:S.waveTime||0,sectorCleared:!!S.sectorCleared,xpNext:S.xpNext,
+ waveTime:S.waveTime||0,sectorCleared:!!S.sectorCleared,from:S.from,honorPay:S.honorPay,mission:S.mission?.mod.nm||null,lock:S.lock,xpNext:S.xpNext,
  fps:fpsBuf.length?Math.round(1/(fpsBuf.reduce((a,b)=>a+b,0)/fpsBuf.length)):0}}}
 
 /* ============ UI ============ */
@@ -6688,11 +6774,11 @@ function bossIntro(kind,plus){
  introPlay(2.5,'');S.invUntil=Math.max(S.invUntil||0,performance.now()+720) // 띠에 가린 동안에는 맞지 않는다. introPace가 늦춘 만큼 미루므로 실제로는 2.3초다
  introBox.querySelector('img').hidden=false
 }
-function bossFall(kind,pay){
+function bossFall(kind,pay,won){
  introBox.style.setProperty('--boss','#ffcf5a')
  introBox.querySelector('.wr span').textContent='Convoy cleared the gate'
  introBox.querySelector('strong').textContent=T(BOSSNM[kind]+' DOWN');introBox.querySelector('.ghost').textContent=''
- introBox.querySelector('small').textContent='◆ +'+fmt(pay);introBox.querySelector('p').textContent=''
+ introBox.querySelector('small').textContent='◆ +'+fmt(pay+(won?won.pay:0));introBox.querySelector('p').innerHTML=won?medalBars(won.bits,won.fresh)+'<span>'+won.note+'</span>':''
  introPlay(2.2,'win')
 }
 function introPlay(span,mode){
@@ -6807,6 +6893,7 @@ addEventListener('keydown',e=>{const k=e.code;if(e.target.matches('input,textare
   if(keyMove.surge)fireSurge()
  }
  else if(/^Digit[1-4]$/.test(k)){if(ST==='play')setPrimary(['pulse','spread','laser','rail'][+k.slice(-1)-1]);e.preventDefault()} // 1~4 = 무기 전환
+ else if(k==='Escape'&&(ST==='route'||ST==='hangar'||ST==='lb')&&!$('ui').inert){e.preventDefault();if(!e.repeat)$({route:'rBack',hangar:'hBack',lb:'lbBack'}[ST]).click()}
  else if(k==='Escape'&&(ST==='play'||ST==='pause')){
   e.preventDefault()
   if(e.repeat||document.hidden||$('ui').inert)return
@@ -6993,7 +7080,7 @@ const FALLBACK=[
 ]
 function renderWeaponSel(){const el=document.getElementById('wsel') // 온디맨드 무기 셀렉터(현재 강조·클릭 전환·무기별 LV 배지)
  if(el)el.innerHTML=['pulse','spread','laser','rail'].map(id=>{const lv=(S.plvs&&S.plvs[id])||1,evo=Object.entries(EVOREQ).some(([k,q])=>E[k]&&q['w_'+id])
-  return '<div class="wchip'+(id===S.primary?' cur':'')+(evo?' evo':'')+'" data-w="'+id+'" title="'+WNAMES[id]+' LV'+lv+'">'+art(id)+'<span class="wclv'+(lv>=MAXPLV?' mx':'')+'">'+lv+'</span><u style="--lv:'+lv*10+'%"></u></div>'}).join('')
+  return '<div class="wchip'+(id===S.primary?' cur':'')+(S.lock&&id!==S.lock?' shut':'')+(evo?' evo':'')+'" data-w="'+id+'" title="'+WNAMES[id]+' LV'+lv+'">'+art(id)+'<span class="wclv'+(lv>=MAXPLV?' mx':'')+'">'+lv+'</span><u style="--lv:'+lv*10+'%"></u></div>'}).join('')
  const m=document.getElementById('wmastery');if(m){m.textContent='LV '+S.plv;m.previousElementSibling.textContent=WNAMES[S.primary]||'WEAPON'}}
 function renderLoadout(){const el=document.getElementById('loadout');if(!el)return // 획득 업그레이드(보조·스탯) — 무기는 셀렉터에 별도
  const out=[]
@@ -7078,7 +7165,7 @@ function offer(label){holdEffects();ST='levelup';syncPortalGame();if(!offer.q)AU
  const maxOf=u=>u.wpn?MAXPLV:u.max
  // 주력 성장 1장 + 보조 1장 + 자유 선택: 무작위 때문에 빌드가 막히지 않게 한다.
  // 3차-B: 주력 무기 고정 칸을 없앴다 — 주력은 55% 확률로만 끼고, 무기는 최대 2장, 나머지는 스탯·보조. 마음에 안 들면 재뽑기(판당 2회).
- const available=UPG.filter(u=>lvOf(u)<maxOf(u))
+ const available=UPG.filter(u=>lvOf(u)<maxOf(u)&&!(S.lock&&u.wpn&&u.wpn!==S.lock))
  const shuffled=[...available];for(let i=shuffled.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[shuffled[i],shuffled[j]]=[shuffled[j],shuffled[i]]}
  const primary=available.find(u=>u.wpn===S.primary)
  let pool=[];if(primary&&Math.random()<.55)pool.push(primary)
@@ -7164,7 +7251,7 @@ $('salvAd').onclick=()=>{if(ST!=='over'||S.adSalvUsed||!S.lastEarned)return;requ
 
 /* ============ 전투 ============ */
 function setPrimary(id){ // 온디맨드 전환: 무기 종류 교체 — 발사는 그 무기의 자기 레벨(강제 약화 없음: 교체는 항상 플레이어 선택)
- if(S.primary===id||!WNAMES[id])return
+ if(S.primary===id||!WNAMES[id]||(S.lock&&id!==S.lock))return
  S.primary=id;if(window.__beam)window.__beam.visible=false
  if(window.__beam2)window.__beam2.visible=false
  banner('▸ '+WNAMES[id]+' · LV'+S.plv,'#35e6ff','',true);AU.pick();renderLoadout();renderWeaponSel()}
@@ -7322,10 +7409,11 @@ function kill(f,byNova){let wreck=null;const c=FOE[f.type],x=f.m.position.x,z=f.
   AU._streak(tier,x);buzz(28)
  }
  if(f.boss){S.elitesKilled++
+  const won=gateCleared()
   // 마지막 탄에 보상 수집 중 사망하지 않도록 전장을 정리한다.
   for(const b of ebullets)ebPool.put(b.m);ebullets.length=0
   S.lullUntil=S.t+4.2;S.invUntil=Math.max(S.invUntil,now+1800)
-  const cheer=f.type!=='gatekeeper'||S.sectorCleared?()=>{if(ST!=='over'&&ST!=='start')bossFall(f.type,val)}:()=>{}
+  const cheer=f.type!=='gatekeeper'||S.sectorCleared?()=>{if(ST!=='over'&&ST!=='start')bossFall(f.type,val,won)}:()=>{}
   if(reduceFX.matches)cheer();else wreck=cheer
   for(let i=0;i<7;i++)coinFly(x+rnd(-2.4,2.4),z+rnd(-1.6,1.6),i?0:val)
   AU.bossDown();buzz(90);cgEvt('happytime') // CG 긍정 이벤트
@@ -7358,10 +7446,23 @@ function shieldAbsorb(f,d,hx,hz){if(f.type!=='aegis'||!f.segsAlive)return false 
 function flashImpact(f,until){
  f.flashOn=true;f.flashUntil=until
  if(!f.boss){setFlash(f.m,true);return}
- const core=f.m.userData.core
+ const core=f.m.userData.core,heat=f.m.userData.heat
  if(core?.material.emissive)core.material.emissive.setHex(0xffffff)
- else f.m.traverse(o=>{if(o.isMesh&&o.material.emissive)o.material.emissive.lerp(C(0xff805c),.22)})
+ if(!heat){f.m.traverse(o=>{if(o.isMesh&&o.material.emissive)o.material.emissive.lerp(C(0xff805c),.22)});return}
+ // 첫 타격은 선체 전체가 희게 번쩍이고, 연사 중에는 패턴을 가리지 않게 낮은 세기로 되풀이한다.
+ const now=performance.now()
+ if(now>=(f.liftAt||0)){heat.uLift.value=Math.max(heat.uLift.value,reduceFX.matches?.16:now-(f.struckAt||0)>350?.86:.5);f.liftAt=now+130}
+ f.struckAt=now
 }
+// 보스의 맞은 자리를 달구고 그 자리에 짧은 섬광을 남긴다.
+function strike(f,x,z,big){
+ f.hx=x;f.hz=z
+ const heat=f.m.userData.heat,now=performance.now()
+ if(heat){f.hitSlot=((f.hitSlot||0)+1)%3;heat.uHit.value[f.hitSlot].set(x,z-.35,big?1.6:1)}
+ if(!reduceFX.matches&&now>=(f.popAt||0)){f.popAt=now+45;pop(x,z+.15,big?0xffc87a:0xeafcff,big?3.2:1.5,big?.2:.11)}
+}
+function coolHull(f,dt){const heat=f.m.userData.heat;if(!heat)return
+ heat.uLift.value*=Math.exp(-dt*10);for(const h of heat.uHit.value)h.z*=Math.exp(-dt*8)}
 // 돌진 뒤 노출된 코어는 주무기 네 종류 모두 추가 피해를 입힌다.
 function coreDamage(f,d){
  const open=(f.type==='elite'&&f.phase==='back')||(f.type==='monarch'&&f.exposed>0)
@@ -7372,6 +7473,8 @@ function coreDamage(f,d){
 function hitFX(f,dmg,now){flashImpact(f,now+70);AU.hit(f.m.position.x,f.boss)
  hitSparks(f,now)
  if(!f.boss){num(f.m.position.x,f.m.position.z,'-'+Math.round(dmg*100)/100,'#cfe6ff',12);return}
+ bossTally(f,dmg,now)}
+function bossTally(f,dmg,now){
  // 연사 중 소수점 피해량이 예고선을 덮지 않도록 누적량을 옆에 표시한다.
  f.hitTotal=(f.hitTotal||0)+dmg
  if(now>=(f.hitAt||0)){
@@ -7385,14 +7488,14 @@ function hitFX(f,dmg,now){flashImpact(f,now+70);AU.hit(f.m.position.x,f.boss)
 function weightedScore(raw){return Math.round(Math.max(0,raw)*(S.diffRk||1))}
 function clearRewardText(){return 'CLEAR BONUS +'+fmt(weightedScore(S.clearBonus))}
 function settleScore(){
- syncFleet()
+ syncFleet();logFlight()
  if(!PF){
   const best=Number(savedValue('ns2_best'))
   if(Number.isSafeInteger(best)&&best>PBEST)PBEST=best
  }
- S.collected+=S.salvRun
+ S.collected+=S.salvRun-S.honorPay;S.honorPay=0
  META.salv+=S.salvRun;S.salvRun=0;saveMeta()
- const raw=S.kills*10+(S.wave-1)*1000+S.comboMax*40+Math.round(S.collected)+(S.clearBonus||0)
+ const raw=S.kills*10+(S.wave-1-S.from*5)*1000+S.comboMax*40+Math.round(S.collected)+(S.clearBonus||0)
  return weightedScore(raw)
 }
 function die(){if(S.phoenix===1&&ST==='play'){S.phoenix=2;S.hp=Math.round(S.maxhp*.4);const n2=performance.now() // SECOND WIND: 한 판 1회 치명타 생존
@@ -7401,12 +7504,16 @@ function die(){if(S.phoenix===1&&ST==='play'){S.phoenix=2;S.hp=Math.round(S.maxh
  if(window.__beam)window.__beam.visible=false // 사망 시 빔 잔상 제거(레이저 장착 사망 시 게임오버 위에 빔이 남던 버그)
  if(window.__beam2)window.__beam2.visible=false
  if(window.__wbeam)window.__wbeam.visible=false
+ syncFleet();logFlight() // 이번 비행으로 얻은 명예 상금까지 벌이에 넣고 정산한다
  const earned=S.salvRun
  S.lastEarned=earned
  const score=settleScore()
- const newBest=score>PBEST&&PBEST>0;if(newBest)AU.best()
- if(score>PBEST){PBEST=score;pSet('ns2_best',''+PBEST)}
- submitScore(score,S.wave,S.runDiff,Math.round(S.t))
+ const ranked=!S.from&&!S.mission // 첫 관문부터 난 비행만 순위와 최고 기록에 올린다
+ const newBest=ranked&&score>PBEST&&PBEST>0;if(newBest)AU.best()
+ if(ranked){
+  if(score>PBEST){PBEST=score;pSet('ns2_best',''+PBEST)}
+  submitScore(score,S.wave,S.runDiff,Math.round(S.t))
+ }
  $('overStats').innerHTML='<div class="result-cause">'+(S.lastDmg==='leak-drone'?'Breach — intercept marked drones first':
   S.lastDmg?.startsWith('leak-')?'Defense line broken — enemies slipped past':
   S.lastDmg==='ram'?'Collision — dodge past the flanks':
@@ -7414,16 +7521,17 @@ function die(){if(S.phoenix===1&&ST==='play'){S.phoenix=2;S.hp=Math.round(S.maxh
   S.lastDmg==='beam'?'Beam strike — exit the lit lane':
   S.lastDmg==='wall'?'Bullet wall — aim for the gap':
   S.lastDmg==='cargo'?'Cargo strike — exit the marked lane':
-  S.lastDmg==='shot'?(S.surge>=100?'Enemy fire — use SURGE before impact':'Enemy fire — slip between shots'):'Hull destroyed by enemy fire')+'</div><div class="result-label">SCORE'+(newBest?'<b class="result-best">NEW BEST</b>':'')+'</div><div class="result-score">'+fmt(score)+'</div><div class="result-metrics"><div><span>Wave</span><strong>'+S.wave+'</strong></div><div><span>Kills</span><strong>'+S.kills+'</strong></div><div><span>Max combo</span><strong>×'+S.comboMax+'</strong></div><div><span>Time</span><strong>'+flightTime()+'</strong></div>'
+  S.lastDmg==='shot'?(S.surge>=100?'Enemy fire — use SURGE before impact':'Enemy fire — slip between shots'):'Hull destroyed by enemy fire')+'</div><div class="result-label">SCORE'+(newBest?'<b class="result-best">NEW BEST</b>':ranked?'':'<b class="result-from">'+(S.mission?'Daily contract':'From gate '+(S.from+1))+'</b>')+'</div><div class="result-score">'+fmt(score)+'</div><div class="result-metrics"><div><span>Wave</span><strong>'+S.wave+'</strong></div><div><span>Kills</span><strong>'+S.kills+'</strong></div><div><span>Max combo</span><strong>×'+S.comboMax+'</strong></div><div><span>Time</span><strong>'+flightTime()+'</strong></div>'
   +'<div><span>Grazes</span><strong>'+S.grazes+'</strong></div><div><span>Surges</span><strong>'+S.surgeFired+'</strong></div></div>'
   +(S.sectorCleared?'<div class="result-clear">SECTOR CLEARED ✦ '+clearRewardText()+'</div>':'')
+  +(S.honors.length?'<div class="result-clear">✦ '+S.honors.slice(-2).map(T).join(' · ')+'</div>':'')
   +'<div class="result-salvage"><span>SALVAGE</span><b>◆ +'+earned+'</b><span>Balance</span><strong>◆ '+fmt(META.salv)+'</strong></div>'
  $('reviveAd').style.display=S.revived?'none':'block'
  $('salvAd').style.display=(earned>0&&!S.adSalvUsed)?'block':'none'
  $('hgBtn2').classList.toggle('can',META.salv>=400) // 가장 싼 강화(◆400)를 살 수 있으면 강조
  if(window.__hangarRefresh)window.__hangarRefresh()
  clearTimeout(toastQ);clearTimeout(toastT);$('toast').style.opacity=0
- $('over').classList.remove('off');focusChoice($('retryBtn'))}
+ radioOff();labelFlight();$('over').classList.remove('off');focusChoice($('retryBtn'))}
 let hpPulseT=null
 function hpPulse(){const r=$('hpRow');r.classList.remove('hit');void r.offsetWidth;r.classList.add('hit');clearTimeout(hpPulseT);hpPulseT=setTimeout(()=>r.classList.remove('hit'),340)}
 const mercy=()=>S.wave<=2?.7:S.wave<=5?.85:(S.elite&&S.elitesKilled<2)?.85:1 // 첫 판 이탈 방지: 초반 웨이브와 처음 두 보스전은 받는 피해를 줄인다
@@ -7561,7 +7669,7 @@ function director(wdt){
  if(w!==S.wave){startDefense(w);S.wave=w
   if(w%5===4){const next=BOSS_ORDER[((w+1)/5-1)%8];fleetPrime(next);introBox.querySelector('img').src='fleet/hero-'+next+'.webp'}
   const nz=Math.floor((w-1)/5),zoneNew=nz!==S.zone // ⑥ 5웨이브마다 존 전환
-  if(zoneNew){S.zone=nz;window.__setZone&&window.__setZone(nz);AU._drive(.54,.13)}
+  if(zoneNew){S.zone=nz;window.__setZone&&window.__setZone(nz);AU._drive(.54,.13);enterGate(nz)}
   S.lullUntil=S.t+1.3 // ③ 웨이브 시작 소강(1.3s 숨돌리기)
   if(w%5===0&&!S.elite){ // 마일스톤 보스 — 8보스 순환(웨5~40 전부 다른 보스, 이후 ++강화판 재순환)
    const kind=BOSS_ORDER[(w/5-1)%8]
@@ -7646,29 +7754,39 @@ function frame(now){if(!DEV||!window.__manual)requestAnimationFrame(frame)
   if(!frozen&&Math.random()<pdt*38)for(const sx of TRAIL_XS)
    trail(player.position.x+sx,0,player.position.z+1.15,0x35e6ff,rnd(.3,.5),.3)
   if(S.primary!=='laser'){S.fireT-=pdt // 레이저는 연속빔 → 타이머 발사 스킵
-   if(S.fireT<=0){S.fireT=((S.primary==='rail')?Math.max(.42,S.fireRate*2.4):S.fireRate)*(now<(S.abUntil||0)?.77:1);fire()}}
+   if(S.fireT<=0){S.fireT=Math.max(S.fireT,-.05)+((S.primary==='rail')?Math.max(.42,S.fireRate*2.4):S.fireRate)*(now<(S.abUntil||0)?.77:1);fire()}} // 자투리 시간을 이어 화면 속도와 상관없이 같은 연사
   if(S.primary==='laser'){const llv=S.plvs.laser,wide=llv>=5?1:0 // LASER — LV5 와이드 · LV10 스플릿(측면 2빔)
    if(!window.__beam){const bg=new THREE.Group();bg.add(new THREE.Mesh(flatQuad(1.7,34),beamMat(0x35dcff)));bg.children[0].renderOrder=2
     scene.add(bg);window.__beam=bg}
-   window.__beam.visible=true;window.__beam.position.set(player.position.x,0,player.position.z-18)
+   const stopAt=x=>{const s=beamStop(x);s.len=clamp(player.position.z-1-s.z,.6,34);return s} // 보스 선체에서 끊긴다
+   const lay=(mesh,len)=>{mesh.scale.z=len/34;mesh.position.z=17-len/2}
+   const front=stopAt(player.position.x)
+   window.__beam.visible=true;window.__beam.position.set(player.position.x,0,player.position.z-18);lay(window.__beam.children[0],front.len)
    const w=(1+(llv-1)*.16+wide*.5)*(1+Math.sin(now*.02)*.1);window.__beam.scale.x=.6+w*.4 // 레벨+진화로 빔 굵기 성장
    if(llv>=10){if(!window.__beam2){const bg2=new THREE.Group() // 스플릿 — ±1.6 측면 빔(60% 틱)
      for(const sx of [-1.6,1.6]){const m2=new THREE.Mesh(flatQuad(1,34),beamMat(0x7f9dff));m2.position.x=sx;m2.renderOrder=2;bg2.add(m2)} // 자홍은 적 탄의 색이라 쓰지 않는다
      scene.add(bg2);window.__beam2=bg2}
     window.__beam2.visible=true;window.__beam2.position.copy(window.__beam.position)}
    else if(window.__beam2)window.__beam2.visible=false
+   const wings=llv>=10?[-1.6,1.6].map(x=>stopAt(player.position.x+x)):[]
+   wings.forEach((s,i)=>lay(window.__beam2.children[i],s.len))
    S.beamTick-=pdt
-   if(S.beamTick<=0){S.beamTick=.1*clamp(S.fireRate/.18,.5,1)*(now<(S.abUntil||0)?.77:1);const bd=Math.round((3+llv*2+wide*3+(S.dmg-1))*(S.dmgMult||1)*(E.judgment?1.6:1)*(now<(S.resoUntil||0)?1.25:1)),hw=(.55+(llv-1)*.09)*(wide?1.45:1)*(E.judgment?1.3:1) // 틱뎀·판정폭 레벨+진화 스케일
+   if(S.beamTick<=0){S.beamTick=Math.max(S.beamTick,-.05)+.1*clamp(S.fireRate/.18,.5,1)*(now<(S.abUntil||0)?.77:1);const bd=Math.round((3+llv*2+wide*3+(S.dmg-1))*(S.dmgMult||1)*(E.judgment?1.6:1)*(now<(S.resoUntil||0)?1.25:1)),hw=(.55+(llv-1)*.09)*(wide?1.45:1)*(E.judgment?1.3:1) // 틱뎀·판정폭 레벨+진화 스케일
     for(let i=foes.length-1;i>=0;i--){const f=foes[i]
      const fx=f.m.position.x-player.position.x
      let dd=0
-     if(Math.abs(fx)<hw)dd=(ULV.crit&&Math.random()<ULV.crit*.08)?Math.round(bd*2.5):bd
+     if(f!==front.foe&&f.m.position.z<front.z&&Math.abs(fx)<hw)continue // 보스 뒤는 가려진다
+     if(f===front.foe)dd=Math.max(1,Math.round(bd*(Math.abs(fx)<hw?1:.6))) // 중심을 맞히면 온전한 피해, 날개는 60%
+     else if(wings.some(s=>s.foe===f))dd=Math.max(1,Math.round(bd*.6))
+     else if(Math.abs(fx)<hw)dd=(ULV.crit&&Math.random()<ULV.crit*.08)?Math.round(bd*2.5):bd
      else if(llv>=10&&(Math.abs(fx-1.6)<hw*.6||Math.abs(fx+1.6)<hw*.6))dd=Math.max(1,Math.round(bd*.6)) // 측면 빔
      if(dd&&f.m.position.z<player.position.z){
+      const spot=f.boss&&(f===front.foe?[player.position.x,front.z]:wings.map((s,i)=>s.foe===f&&[player.position.x+(i?1.6:-1.6),s.z]).find(Boolean))
+      if(spot)strike(f,spot[0],spot[1])
       if(shieldAbsorb(f,dd,f.m.position.x,f.m.position.z+2)){continue} // AEGIS 실드 흡수
       dd=coreDamage(f,dd);f.hp-=dd
       if(f.hp<=0)kill(f)
-      else{flashImpact(f,now+180);if(f.boss)hitSparks(f,now) // 지속 발열: 틱(100ms)보다 긴 180ms 플래시 → 빔 안에선 계속 흰색(깜박임 제거)
+      else{flashImpact(f,now+180);if(f.boss){hitSparks(f,now);bossTally(f,dd,now)} // 지속 발열: 틱(100ms)보다 긴 180ms 플래시 → 빔 안에선 계속 흰색(깜박임 제거)
        if(!f.boss&&Math.random()<.22)num(f.m.position.x,f.m.position.z-.6,'-'+dd,'#cdf6ff',11)}}}
     AU.laser()}}
   else{if(window.__beam)window.__beam.visible=false
@@ -8105,24 +8223,28 @@ function frame(now){if(!DEV||!window.__manual)requestAnimationFrame(frame)
     if(f.type!=='big'&&f.type!=='bomber'&&f.type!=='shielded'&&!f.boss){burst(m.position.x,m.position.z,0xff8fc4,6);releaseFoe(f);continue}}
    if(!f.boss&&m.position.z>PZ-2.5)S.lineDanger=1 // 방어선 접근 경고
    if(!f.boss&&m.position.z>PZ+3){leak(f);releaseFoe(f);continue}
-   let killed=false
+   if(f.boss)coolHull(f,rdt)
+   let killed=false,dealt=0
+   // 한 화면에 닿은 탄은 모두 처리한다. 한 발씩만 처리하면 나머지가 뚫고 나가고 느린 기기일수록 피해가 준다.
    for(let j=bullets.length-1;j>=0;j--){const b=bullets[j]
+    if(b.past===f)continue // 관통탄도 같은 적은 한 번만 맞힌다
     const bdx=b.m.position.x-m.position.x,bdz=b.m.position.z-m.position.z
-    if(Math.abs(bdx)<hitWide(f)&&Math.abs(bdz)<f.r+.5){
-     const red=(f.type==='elite'&&f.phase!=='hover'&&f.phase!=='back')?.4:(f.type==='shielded'?.35:1) // 방패병 정면 장갑
-     if(shieldAbsorb(f,b.dmg*red,b.m.position.x,b.m.position.z)){ // AEGIS 실드 — 탄이 세그에 먹힘
-      if(b.pierce>0)b.pierce--
-      else{bPool.put(b.m);bullets.splice(j,1)}
-      break}
-     let bd=coreDamage(f,b.dmg*red);if(ULV.crit&&Math.random()<ULV.crit*.08){bd=Math.round(bd*2.5*10)/10;if(now>S.critNumAt){S.critNumAt=now+220;num(m.position.x,m.position.z-.7,'CRIT','#ffcf4a',12);AU.crit()}}
-     f.hp-=bd
-     if(b.pierce>0)b.pierce--
-     else{bPool.put(b.m);bullets.splice(j,1)}
-     m.position.z-=(f.type==='elite'?0:f.boss?.05:(f.type==='big'?.05:(f.type==='diver'?.08:.3)))
-     if(f.hp<=0){kill(f);killed=true}else hitFX(f,bd,now)
-     break}}
+    if(Math.abs(bdx)>=hitWide(f))continue
+    if(f.boss?bdz>hullFront(f,bdx)+.2||bdz<-f.r-1:Math.abs(bdz)>=f.r+.5)continue
+    const hx=b.m.position.x,hz=f.boss?Math.max(b.m.position.z,m.position.z+hullFront(f,bdx)):b.m.position.z
+    if(b.pierce>0&&!f.boss){b.pierce--;b.past=f}
+    else{bPool.put(b.m);bullets.splice(j,1)} // 보스는 관통탄도 뚫지 못한다
+    if(f.boss)strike(f,hx,hz)
+    const red=(f.type==='elite'&&f.phase!=='hover'&&f.phase!=='back')?.4:(f.type==='shielded'?.35:1) // 방패병 정면 장갑
+    if(shieldAbsorb(f,b.dmg*red,hx,hz))continue // AEGIS 실드 — 탄이 세그에 먹힘
+    let bd=coreDamage(f,b.dmg*red);if(ULV.crit&&Math.random()<ULV.crit*.08){bd=Math.round(bd*2.5*10)/10;if(now>S.critNumAt){S.critNumAt=now+220;num(m.position.x,m.position.z-.7,'CRIT','#ffcf4a',12);AU.crit()}}
+    f.hp-=bd;dealt+=bd
+    if(f.hp<=0){kill(f);killed=true;break}}
+   if(dealt&&!killed){m.position.z-=(f.type==='elite'?0:f.boss?.05:(f.type==='big'?.05:(f.type==='diver'?.08:.3)));hitFX(f,dealt,now)}
    if(killed)continue
-   for(const lb of lances){if(!lb.hit.has(f)&&Math.abs(lb.m.position.x-m.position.x)<hitWide(f)+.15&&Math.abs(lb.m.position.z-m.position.z)<1.8){
+   for(const lb of lances){const ldx=lb.m.position.x-m.position.x,ldz=lb.m.position.z-m.position.z
+    if(!lb.hit.has(f)&&Math.abs(ldx)<hitWide(f)+.15&&(f.boss?ldz<hullFront(f,ldx)+.9&&ldz>-f.r-1.8:Math.abs(ldz)<1.8)){
+    if(f.boss){strike(f,lb.m.position.x,m.position.z+hullFront(f,ldx),true);lbPool.put(lb.m);lances.splice(lances.indexOf(lb),1)} // 레일도 보스에 박혀 멈춘다
     const lanceDamage=coreDamage(f,lb.dmg);lb.hit.add(f);f.hp-=lanceDamage // RAIL은 AEGIS 실드 관통(대구경 정체성 — 카운터픽)
     if(lb.chain){let bt=null,bd2=4.2 // LV10 체인 아크 — 인접 적으로 60% 전이
      for(const o of foes){if(o!==f&&!lb.hit.has(o)){const dd=Math.hypot(o.m.position.x-m.position.x,o.m.position.z-m.position.z);if(dd<bd2){bd2=dd;bt=o}}}
@@ -8240,6 +8362,233 @@ for(const ev of ['pointerdown','touchend','click'])document.addEventListener(ev,
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(b&&!b.classList.contains('card')&&b.id!=='rerollBtn')AU.ui()},true)
 resize();requestAnimationFrame(frame)
 
+/* ============ 항로와 기록 ============ */
+// 관문 하나는 다섯 웨이브와 문지기 하나다. 열린 관문은 그때의 무장과 함께 남아, 다음 비행을 거기서 잇는다.
+// 무전은 처음 지날 때만 흐르고 항로 화면에 남는다. 진행을 멈추지 않는다.
+const GATES=[
+ {nm:'DEEP SPACE',open:'Lantern convoy here. Eight gates to home. Lead us in.',shut:'Gate one is open. All twelve haulers are through.'},
+ {nm:'MARS ORBIT',open:'These machines once guided ships. Now they hunt them.',shut:'The crown is down. Its orders came from deeper in.'},
+ {nm:'ION NEBULA',open:'Same signal at every gate. Someone is calling them.',shut:'We decoded one line of it: NOTHING PASSES.'},
+ {nm:'RED GIANT',open:'Brood carrier ahead. Two haulers are damaged.',shut:'The nest is quiet. Both haulers are patched.'},
+ {nm:'WORMHOLE',open:'Halfway home. The signal has turned into a warning.',shut:'It says: CLOSE THE DOOR BEHIND YOU.'},
+ {nm:'SHATTER BELT',open:'Every mine here points at us, not at home.',shut:'The gates were sealed to keep the swarm in.'},
+ {nm:'PALE DWARF',open:'Leave them open and the swarm follows us home.',shut:'One gate left. The keeper is still at its post.'},
+ {nm:'LAST GATE',open:'It was never our enemy. We still have to get through.',shut:'Lantern is home. The gate will not close. Hold it, pilot.'}
+]
+const MEDALS=['Gate cleared','3 breaches or fewer','Hull above half'],MEDAL_PAY=[120,200,320]
+const GATE_LEVEL=[1,8,11,15,19,23,27,31] // 자동 비행으로 잰 관문별 평균 레벨. 이보다 낮게 닿았으면 강화 선택으로 메운다
+const WEAPONS=['pulse','spread','laser','rail']
+const BLANK_ROUTE=readRoute()
+const routeOf=()=>META.route||BLANK_ROUTE,startGate=()=>Math.min(routeOf().at[META.diff],routeOf().open[META.diff])
+const topGate=()=>Math.max(...routeOf().open),medalCount=d=>routeOf().medal[d].reduce((n,b)=>n+(b&1)+(b>>1&1)+(b>>2&1),0)
+let mission=null
+
+/* ── 오늘의 작전: 날짜마다 관문 하나와 규칙 하나 ── */
+function lockTo(w){const lv=Math.max(...WEAPONS.map(k=>S.plvs[k]));S.lock=w;S.plvs[w]=lv;S.primary=w}
+const DAILY=[
+ {nm:'Lance watch',ds:'RAIL only',on:()=>lockTo('rail')},
+ {nm:'Thin plating',ds:'Half hull · double salvage',on:()=>{S.maxhp=Math.round(S.maxhp/2);S.hp=S.maxhp;S.salvMult*=2}},
+ {nm:'Full swarm',ds:'35% more enemies',on:()=>{S.diffSpawn*=1.35}},
+ {nm:'Beam watch',ds:'LASER only',on:()=>lockTo('laser')},
+ {nm:'Hot barrels',ds:'Enemy shots 25% faster',on:()=>{S.diffEb*=1.25}},
+ {nm:'Storm engine',ds:'SURGE charges twice as fast · 30% less damage',on:()=>{S.srgMult*=2;S.dmgMult*=.7}},
+ {nm:'Wide watch',ds:'SPREAD only',on:()=>lockTo('spread')}
+]
+const DAILY_PAY=500
+function daily(){
+ const now=new Date(),key=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0')
+ const n=Math.round(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())/864e5)
+ return {key,mod:DAILY[n%DAILY.length],gate:n*5%(topGate()+1),done:routeOf().day===key}
+}
+
+/* ── 무장 보관 ── */
+function packKit(){
+ const u={};for(const c of UPG)if(!c.wpn&&lvOf(c))u[c.id]=lvOf(c)
+ return {l:S.lvl,w:S.primary,p:WEAPONS.map(k=>S.plvs[k]),u,q:(S.overdrive?1:0)|(S.phoenix===1?2:0)}
+}
+function loadKit(k){
+ WEAPONS.forEach((w,i)=>{S.plvs[w]=whole(k.p[i],1,MAXPLV)})
+ for(const c of UPG)if(!c.wpn)for(let i=whole(k.u?.[c.id],0,c.max);i>0;i--)c.ap()
+ EPICU.forEach((c,i)=>{if(whole(k.q,0,3)>>i&1)c.ap()})
+ if(WNAMES[k.w])S.primary=k.w
+ S.lvl=whole(k.l,1,99);for(let i=1;i<S.lvl;i++)S.xpNext=Math.min(180,Math.round(S.xpNext*1.3+3))
+ for(const key of readyEvolutions())evolve(key)
+}
+// 쉬운 난이도는 어려운 난이도에서 연 관문도 갈 수 있으므로, 제 무장이 없으면 위 난이도의 것을 쓴다.
+function kitFor(g,d){for(let k=d;k<3;k++)if(routeOf().kit[k][g])return routeOf().kit[k][g];return null}
+function stampKit(g){
+ const kits=META.route.kit[S.runDiff],old=kits[g]
+ if(!old||S.lvl>=whole(old.l,1,99))kits[g]=packKit()
+}
+function launchFrom(){
+ if(mission){mission=daily();if(mission.done)mission=null}
+ S.mission=mission
+ const g=S.from=mission?mission.gate:startGate()
+ if(g){
+  const kit=kitFor(g,S.runDiff);if(kit)loadKit(kit)
+  S.wave=g*5+1;S.waveTime=g*100;S.zone=g;S.elitesKilled=g
+  S.t=S.t0=g*122 // 증원 간격은 비행 시간으로 조여 든다. 관문까지 걸린 평균 시간을 이어받는다
+  S.nextOfferAt+=S.t;S.nextReward=S.t+20;S.spLancer=4;S.spSting=6;S.spBig=9;S.spDiver=5
+  for(let i=clamp(GATE_LEVEL[g]-S.lvl,0,3);i>0;i--)queueOffer('SUPPLY DROP')
+  S.hp=S.maxhp;startDefense(S.wave)
+ }
+ if(mission){mission.mod.on();renderWeaponSel()}
+ return g
+}
+function enterGate(z){
+ S.gateLeaks=S.leaks
+ if(z>7||S.mission)return
+ if(META.route){stampKit(z);saveMeta()}
+ gateRadio(z,'open',2400)
+}
+
+/* ── 관문 통과와 훈장 ── */
+function gateCleared(){
+ const g=S.wave/5-1,d=S.runDiff
+ if(!Number.isInteger(g)||g<0||g>7)return null
+ const leaks=S.leaks-S.gateLeaks,hull=Math.round(100*S.hp/S.maxhp)
+ if(S.mission){
+  if(g!==S.mission.gate||routeOf().day===S.mission.key)return null
+  syncFleet();const r=META.route=readRoute(META.route);r.day=S.mission.key;r.days++;mission=null
+  S.salvRun+=DAILY_PAY;S.honorPay+=DAILY_PAY;saveMeta()
+  toast('Daily contract done ◆ +'+DAILY_PAY,3200,'good');checkHonors()
+  return null
+ }
+ syncFleet()
+ const r=META.route=readRoute(META.route)
+ const heard=r.medal.some(m=>m[g]&1),had=r.medal[d][g],bits=1|(leaks<=3?2:0)|(hull>=50?4:0),fresh=bits&~had
+ if(!heard)gateRadio(g,'shut',g===7?4200:2800)
+ r.medal[d][g]=had|bits
+ // 어려운 난이도에서 연 관문은 더 쉬운 난이도에서도 열린다. 처음 연 관문이 다음 출발점이 된다.
+ if(g<7){for(let k=0;k<=d;k++)if(r.open[k]<g+1)r.open[k]=r.at[k]=g+1;stampKit(g+1)}
+ let pay=0;for(let i=0;i<3;i++)if(fresh>>i&1)pay+=MEDAL_PAY[d]
+ S.salvRun+=pay;S.honorPay+=pay
+ const l=META.log=readLog(META.log);if(!leaks)l.clean++;if(g===7&&!S.from)l.full++
+ saveMeta();checkHonors()
+ return {bits:had|bits,fresh,pay,note:'Breaches '+leaks+' · Hull '+hull+'%'}
+}
+function medalBars(bits,fresh=0){return '<i class="mdl" aria-hidden="true">'+[0,1,2].map(i=>'<s class="'+(bits>>i&1?'on':'')+(fresh>>i&1?' new':'')+'"></s>').join('')+'</i>'}
+
+/* ── 무전 ── */
+let radioT=null
+function radioOff(){clearTimeout(radioT);$('radio').className='off'}
+function radio(text,wait){
+ clearTimeout(radioT);$('radio').className='off'
+ const show=()=>{
+  if(ST==='over'||ST==='start')return
+  if(ST!=='play'||INTRO.on){radioT=setTimeout(show,400);return} // 강화 선택과 보스 화면이 끝난 뒤에 들려준다
+  $('radio').lastElementChild.textContent=text;$('radio').className='';radioT=setTimeout(radioOff,5600)
+ }
+ radioT=setTimeout(show,wait)
+}
+function gateRadio(g,key,wait){
+ if(S.mission||S.wave>41||(key==='open'&&routeOf().medal.some(m=>m[g]&1)))return
+ radio(GATES[g][key],wait)
+}
+
+/* ── 명예 ── */
+const HONORS=[
+ {id:'gate1',nm:'First light',ds:'Clear gate 1',goal:1,pay:200,now:()=>+routeOf().medal.some(m=>m[0]&1)},
+ {id:'gate4',nm:'Halfway home',ds:'Clear gate 4',goal:1,pay:400,now:()=>+routeOf().medal.some(m=>m[3]&1)},
+ {id:'gate8',nm:'Lantern is home',ds:'Clear gate 8',goal:1,pay:1000,now:()=>+routeOf().medal.some(m=>m[7]&1)},
+ {id:'full',nm:'One long night',ds:'Clear all eight gates in one flight',goal:1,pay:1500,now:l=>l.full},
+ {id:'hard4',nm:'Hard road',ds:'Clear gate 4 on HARD',goal:1,pay:800,now:()=>routeOf().medal[2][3]&1},
+ {id:'hard8',nm:'Keeper of the gate',ds:'Clear gate 8 on HARD',goal:1,pay:2000,now:()=>routeOf().medal[2][7]&1},
+ {id:'clean',nm:'Nothing passes',ds:'Clear a gate without a breach',goal:1,pay:400,now:l=>l.clean},
+ {id:'medal12',nm:'Decorated',ds:'Earn 12 medals on one difficulty',goal:12,pay:600,now:()=>Math.max(...[0,1,2].map(medalCount))},
+ {id:'medal24',nm:'Full colors',ds:'Earn all 24 medals on one difficulty',goal:24,pay:2000,now:()=>Math.max(...[0,1,2].map(medalCount))},
+ {id:'evo1',nm:'New shape',ds:'Evolve a weapon',goal:1,pay:300,now:l=>+!!l.evo},
+ {id:'evo5',nm:'Five storms',ds:'Evolve all five weapons',goal:5,pay:1000,now:l=>l.evo.toString(2).split('1').length-1},
+ {id:'graze',nm:'Paper thin',ds:'Graze 1,000 shots',goal:1000,pay:500,now:l=>l.grazes},
+ {id:'surge',nm:'Storm front',ds:'Release SURGE 100 times',goal:100,pay:500,now:l=>l.surges},
+ {id:'parry',nm:'Blade dance',ds:'Parry 300 shots with ORBIT',goal:300,pay:500,now:l=>l.parries},
+ {id:'chain',nm:'Unbroken',ds:'Reach a 100 kill chain',goal:100,pay:500,now:l=>l.chain},
+ {id:'kills',nm:'Swarm breaker',ds:'Destroy 10,000 enemies',goal:10000,pay:1000,now:l=>l.kills},
+ {id:'fleet',nm:'Full hangar',ds:'Own all three ships',goal:3,pay:500,now:()=>META.ships.owned.length},
+ {id:'tuned',nm:'Fully tuned',ds:'Max every upgrade on one ship',goal:18,pay:1000,now:()=>Math.max(...Object.values(META.ships.up).map(u=>u.hull+u.thr+u.ars+u.srg))},
+ {id:'daily',nm:'On duty',ds:'Finish 7 daily contracts',goal:7,pay:1000,now:()=>routeOf().days},
+ {id:'loop',nm:'Hold the door',ds:'Reach wave 50',goal:50,pay:1500,now:l=>l.wave}
+]
+const honorNow=(h,l)=>Math.min(h.goal,h.now(l))
+// 비행 중에 얻은 상금은 그 비행의 자원에 더하되 순위 점수에는 넣지 않는다.
+function checkHonors(){
+ const l=readLog(META.log),fresh=HONORS.filter(h=>!l.got.includes(h.id)&&h.now(l)>=h.goal)
+ if(!fresh.length)return
+ for(const h of fresh){l.got.push(h.id);S.honors.push(h.nm);S.salvRun+=h.pay;S.honorPay+=h.pay}
+ META.log=l
+ if(ST==='play')toast('✦ '+T(fresh[0].nm)+' ◆ +'+fmt(fresh.reduce((n,h)=>n+h.pay,0)),3000,'good')
+}
+// 부활한 비행은 다시 끝난다. 이미 적은 몫을 빼고 늘어난 만큼만 더한다.
+function logFlight(){
+ const l=META.log=readLog(META.log),p=S.logged||{},now={kills:S.kills,grazes:S.grazes,surges:S.surgeFired,parries:S.parries}
+ if(!S.logged)l.runs++
+ for(const k in now)l[k]+=now[k]-(p[k]||0)
+ S.logged=now
+ if(!S.mission||!S.from)l.wave=Math.max(l.wave,S.wave)
+ l.chain=Math.max(l.chain,S.comboMax)
+ Object.keys(EVONM).forEach((k,i)=>{if(E[k])l.evo|=1<<i})
+ checkHonors()
+}
+
+/* ── 항로 화면 ── */
+let viewGate=0,viewTab='gates'
+function labelFlight(){
+ const g=startGate(),deep=mission||routeOf().open[META.diff]
+ const line=mission?'Daily contract':'Gate '+(g+1)+' · '+T(GATES[g].nm)
+ for(const id of ['playBtn','retryBtn'])$(id).querySelector('small').textContent=deep?(id==='playBtn'?'Gate '+(g+1)+' · '+T(GATES[g].nm):line):''
+ const n=medalCount(META.diff);$('routeSum').textContent=n+' / 24'
+ $('routeBtn').classList.toggle('todo',topGate()>0&&!daily().done)
+}
+function routeOpen(tab='gates'){
+ syncFleet();AU.unlock();ST='route';viewTab=tab;viewGate=startGate()
+ $('start').classList.add('off');$('route').classList.remove('off');routeDraw();$('rBack').focus({preventScroll:true})
+}
+function routeClose(){syncFleet();labelFlight();$('route').classList.add('off');$('start').classList.remove('off');ST='start';$('routeBtn').focus({preventScroll:true})}
+function routeDraw(){
+ const el=$('route'),r=routeOf(),d=META.diff,day=daily(),isDay=viewTab==='daily',g=isDay?day.gate:viewGate
+ const G=GATES[g],kind=BOSS_ORDER[g],[color,rank]=BOSS_FILE[kind],shut=g>r.open[d],met=r.medal.some(m=>m[g]&1),bits=r.medal[d][g]
+ for(const b of el.querySelectorAll('.rtabs button'))b.setAttribute('aria-selected',String(b.dataset.tab===viewTab))
+ el.dataset.tab=viewTab;el.style.setProperty('--boss',color)
+ $('feats').hidden=viewTab!=='feats';$('gateCard').hidden=viewTab==='feats';$('gTrack').hidden=viewTab!=='gates'
+ $('rSum').innerHTML='<span>'+(viewTab==='feats'?'Earned':isDay?'Completed':DIFF[d].nm)+'</span><b>'+(viewTab==='feats'?readLog(META.log).got.length+' / '+HONORS.length:isDay?r.days:medalCount(d)+' / 24')+'</b>'
+ if(viewTab==='feats'){honorDraw();return}
+ $('gateCard').classList.toggle('shut',shut&&!isDay)
+ const art='fleet/hero-'+kind+'.webp';if($('gArt').getAttribute('src')!==art)$('gArt').src=art
+ $('gNo').textContent=isDay?'Daily contract':'Gate '+(g+1)
+ $('gName').textContent=isDay?day.mod.nm:G.nm
+ $('gBoss').textContent=isDay?day.mod.ds:shut&&!met?'Unknown keeper':T(BOSSNM[kind])+' · '+T(rank)
+ const say=(...a)=>a.map(x=>'<p>'+x+'</p>').join('')
+ $('gLog').innerHTML=isDay?say('Gate '+(g+1)+' · '+T(GATES[g].nm),topGate()?'A new rule every day. Clear the gate once for salvage.':'Clear gate 1 to unlock daily contracts.')
+  :shut?say('Clear gate '+g+' to open this route.'):say(G.open,...(met?[G.shut]:[]))
+ $('gMedals').innerHTML=isDay?'<div class="pay">'+(day.done?'Done today':'◆ +'+DAILY_PAY)+'</div>'
+  :MEDALS.map((m,i)=>'<div class="'+(bits>>i&1?'on':'')+'"><s class="mk"></s><span>'+m+'</span><em>'+(bits>>i&1?'✓':'◆ '+MEDAL_PAY[d])+'</em></div>').join('')
+ const go=$('rGo');go.disabled=isDay?day.done||!topGate():shut
+ go.textContent=isDay?(day.done?'Back tomorrow':topGate()?'Fly contract':'Locked'):shut?'Locked':'Fly gate '+(g+1)
+ if(!isDay)$('gTrack').innerHTML=GATES.map((x,i)=>{const b=r.medal[d][i],no=i>r.open[d]
+  return '<button type="button" data-g="'+i+'" class="gate'+(i===g?' cur':'')+(no?' no':'')+(b&1?' won':'')+'" aria-pressed="'+(i===g)+'" aria-label="Gate '+(i+1)+(no?' locked':'')+'" style="--boss:'+BOSS_FILE[BOSS_ORDER[i]][0]+';--face:url(fleet/hero-'+BOSS_ORDER[i]+'.webp)"><b>'+(i+1)+'</b>'+medalBars(b)+'</button>'}).join('')
+}
+function honorDraw(){
+ const l=readLog(META.log)
+ $('feats').innerHTML=HONORS.map(h=>{const v=honorNow(h,l),ok=l.got.includes(h.id)
+  return '<div class="feat'+(ok?' on':'')+'" style="--k:'+(100*(ok?1:v/h.goal))+'%"><b>'+h.nm+'</b><span>'+h.ds+'</span><em>'+(ok?'✓':'◆ '+fmt(h.pay))+'</em><u></u><small>'+(ok||h.goal===1?'':fmt(v)+' / '+fmt(h.goal))+'</small></div>'}).join('')
+}
+$('routeBtn').onclick=()=>routeOpen()
+$('rBack').onclick=routeClose
+$('route').querySelector('.rtabs').onclick=e=>{const b=e.target.closest('button');if(b){viewTab=b.dataset.tab;routeDraw()}}
+$('gTrack').onclick=e=>{const b=e.target.closest('.gate');if(!b)return
+ viewGate=+b.dataset.g;routeDraw();$('gTrack').children[viewGate].focus({preventScroll:true})}
+$('rGo').onclick=()=>{
+ if(ST!=='route'||$('rGo').disabled)return
+ if(viewTab==='daily')mission=daily()
+ else{
+  mission=null;syncFleet()
+  if(viewGate>routeOf().open[META.diff]){routeDraw();return}
+  if(META.route){META.route.at[META.diff]=viewGate;saveMeta()}
+ }
+ begin()
+}
+labelFlight()
+
 /* ============ 시작/리셋 ============ */
 function reset(){
  // 새 판에는 마지막 제안의 남은 대기 시간만 넘기고 첫 60초는 항상 비워 둔다.
@@ -8248,7 +8597,7 @@ function reset(){
  clearTimeout(hpPulseT);$('hpRow').classList.remove('hit')
  FLASH.r=FLASH.c=FLASH.w=0;defLine.material.opacity=.2
  heldAt=null;if(DEV)window.__firstGraze=null;player.rotation.set(0,0,0)
- clearTimeout(toastT);$('toast').style.opacity=0
+ clearTimeout(toastT);$('toast').style.opacity=0;radioOff()
  for(const f of [...foes])releaseFoe(f)
  for(let i=bullets.length-1;i>=0;i--){bPool.put(bullets[i].m)};bullets.length=0
  for(let i=lances.length-1;i>=0;i--){lbPool.put(lances[i].m)};lances.length=0
@@ -8287,6 +8636,7 @@ function reset(){
   spTurret:0,spCrab:0,spWorm:0,spLam:0, // 신규 잡몹 스폰 타이머 리셋
   eliteAt:180,eliteWarned:false,elite:null,elitesKilled:0,grazeToastDone:false,suggested:{},pendingOffers:0,offerLabels:[],sectorCleared:false,clearBonus:0,
   salvRun:0,collected:0,defense:null,heldUntil:0,adSalvUsed:false,leaks:0,spDiver:70,beamT:0,beamOn:0,beamHold:0,
+  from:0,t0:0,gateLeaks:0,mission:null,lock:'',logged:null,honorPay:0,honors:[],
   spScout:2,practiceShot:false,leakToastN:0,lineFlash:0,rerolls:2,barrier:0,barT:0,dropAt:-99,magUntil:0,abUntil:0,resoUntil:0,overdrive:0,phoenix:0,blasts:[],critNumAt:0}) // 3차-B 상태
  player.position.set(0,0,PZ);tx=0;novaRing=null;metReset()}
 function applyShip(){const sel=META.ships.sel||'A'
@@ -8303,15 +8653,18 @@ function applyShip(){const sel=META.ships.sel||'A'
 function begin(){
  const droneRetry=ST==='over'&&S.lastDmg==='leak-drone'
  syncFleet();AU.unlock();AU.flush();reset();applyShip()
+ const from=launchFrom()
  if(window.__hangarClose)window.__hangarClose()
- window.__setZone&&window.__setZone(0,true) // ⑥ 새 런 = 존1(딥 스페이스)로 즉시 리셋
- $('start').classList.add('off');$('over').classList.add('off');hideVictory();ST='play';renderLoadout();renderWeaponSel()
+ window.__setZone&&window.__setZone(from,true) // ⑥ 새 런 = 출발 관문의 구역으로 즉시 리셋
+ for(const id of ['start','route','over'])$(id).classList.add('off')
+ hideVictory();ST='play';renderLoadout();renderWeaponSel()
  $('wlap').textContent=''
- $('wtag').textContent='WAVE 1' // 재시작 시 스테일 라벨(이전 런 WAVE n·LOOP) 제거
- banner('◆ WAVE 1','#35e6ff',droneRetry?'Line up with marked drones to shoot':'Escort the convoy through eight gates');S.lullUntil=S.t+1.8;syncPortalGame()} // ③ WAVE1 먼저 → 적 소강 후 · CG 게임플레이 시작
-$('playBtn').onclick=begin
+ $('wtag').textContent='WAVE '+S.wave // 재시작 시 스테일 라벨(이전 런 WAVE n·LOOP) 제거
+ banner('◆ WAVE '+S.wave,from?'#ffcf4a':'#35e6ff',S.mission?S.mission.mod.ds:from?'▸ ENTERING '+GATES[from].nm:droneRetry?'Line up with marked drones to shoot':'Escort the convoy through eight gates')
+ S.lullUntil=S.t+1.8;gateRadio(from,'open',2600);syncPortalGame();maybeOffer()} // ③ WAVE1 먼저 → 적 소강 후 · CG 게임플레이 시작
+$('playBtn').onclick=()=>{mission=null;begin()}
 function renderDiffSel(){const el=$('diffSel');if(!el)return;el.innerHTML=DIFF.map((d,i)=>'<button type="button" class="dchip '+'enh'[i]+(i===META.diff?' on':'')+'" aria-pressed="'+(i===META.diff)+'" data-d="'+i+'">'+d.nm+'</button>').join('')}
-$('diffSel').addEventListener('click',e=>{const c=e.target.closest('.dchip');if(!c)return;syncFleet();META.diff=+c.dataset.d;saveMeta()
+$('diffSel').addEventListener('click',e=>{const c=e.target.closest('.dchip');if(!c)return;syncFleet();META.diff=+c.dataset.d;saveMeta();labelFlight()
  for(const b of $('diffSel').children){const active=+b.dataset.d===META.diff;b.classList.toggle('on',active);b.setAttribute('aria-pressed',String(active))}})
 renderDiffSel()
 // 리더보드 UI
@@ -8333,7 +8686,7 @@ $('retryBtn').onclick=()=>{if(ST==='over')requestAd('retryBtn',begin)} // 재시
 // ── 일시정지 ──
 function showFlightHold(){
  AU._listenUntil=0
- const seconds=Math.floor(S.t),hp=Math.max(0,Math.ceil(S.hp)),charge=Math.floor(clamp(S.surge,0,100))
+ const seconds=Math.floor(S.t-S.t0),hp=Math.max(0,Math.ceil(S.hp)),charge=Math.floor(clamp(S.surge,0,100))
  $('holdWave').textContent='WAVE '+S.wave
  $('holdClock').textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')
  function gauge(el,label,percent){
@@ -8370,8 +8723,11 @@ document.addEventListener('focusin',e=>{
 function quitToMenu(){
  quitDisarm()
  const score=settleScore()
- if(score>PBEST){PBEST=score;pSet('ns2_best',''+PBEST)}
- submitScore(score,S.wave,S.runDiff,Math.round(S.t));syncPortalGame()
+ if(!S.from&&!S.mission){
+  if(score>PBEST){PBEST=score;pSet('ns2_best',''+PBEST)}
+  submitScore(score,S.wave,S.runDiff,Math.round(S.t))
+ }
+ mission=null;syncPortalGame()
  reset();$('pause').classList.add('off');hideVictory();$('start').classList.remove('off');ST='start';$('playBtn').focus({preventScroll:true})}
 let quitArm=null
 function quitDisarm(){if(!quitArm)return;clearTimeout(quitArm);quitArm=null;$('quitBtn').textContent='← Quit to Menu';$('quitBtn').classList.remove('arm')}
@@ -8381,7 +8737,7 @@ $('quitBtn').onclick=()=>{if(ST!=='pause'||$('ui').inert||document.hidden)return
  $('quitBtn').textContent='Tap again to end this run';$('quitBtn').classList.add('arm');quitArm=setTimeout(quitDisarm,3000)}
 /* ============ 행어(함대) ============ */
 const HG={yaw:0,pending:new Set(),cur:'A',ready:false,cache:{},r:null,sc:null,cam:null,grp:null}
-function flightTime(){const s=S.t|0;return (s/60|0)+':'+('0'+(s%60)).slice(-2)}
+function flightTime(){const s=S.t-S.t0|0;return (s/60|0)+':'+('0'+(s%60)).slice(-2)}
 function fmt(n){return n.toLocaleString('en-US')}
 function hgInit(){if(HG.r)return
  const cv2=$('hcv')
@@ -8594,7 +8950,7 @@ if(DEV)window.__hangar={open:hgOpen,state:()=>({cur:HG.cur,ready:HG.ready,owned:
 drawOrbital()
 window.__hangarRefresh() // SHIPS/META 선언 이후 시점에 초기 로드(TDZ 회피)
 updateStartBal() // 타이틀 최초 진입에도 보유 골드 표시(복귀 유저)
-if(DEV)window.__begin=begin
+if(DEV)window.__begin=from=>{mission=null;if(META.route)META.route.at[META.diff]=from||0;begin()} // 시험은 늘 정한 관문에서 시작한다
 window.__surge=fireSurge
 if(PF&&PF.attach)PF.attach({AU,state:()=>ST,pause:pauseGame,resume:resumeGame,isPaused:()=>ST==='pause'})
 if(DEV)window.__test={audio:AU,bossCue:k=>{for(const f of [...foes])if(f.boss)releaseFoe(f);fleetPrime(k);bossIntro(k);AU.boss();return !!spawnFoe(k,0,TOPZ-2)}, intro:()=>({...INTRO}), arm:id=>setPrimary(id), fleet:()=>({ready:!!FLEET.parts,wait:Object.fromEntries(Object.entries(FLEET.wait).map(([k,v])=>[k,v.length])),skins:Object.keys(FLEET.skin),draws:renderer.info.render.calls,tris:renderer.info.render.triangles,tex:renderer.info.memory.textures}), // 하네스 전용 검증 레버 (DEV 게이트 — 공개 데모 치팅 방지)
@@ -8663,6 +9019,8 @@ if(DEV)window.__test={audio:AU,bossCue:k=>{for(const f of [...foes])if(f.boss)re
  hp:()=>S.hp, maxhp:()=>S.maxhp, kill:()=>{S.hp=0}, sysMuted:()=>AU.sysMuted, adMuted:()=>AU.muted, // 뮤트 검증
  crateCount:()=>crates.length, grab:()=>grabCrate(), bannerToast:(b,t)=>{banner(b);toast(t,2600,'good')}, // 크레이트 흐름 검증
  adThen:()=>{grantBonus();AU.pick();closeReward()}, // #rwAd 광고완료 콜백과 동일(로컬 CG 광고 우회 검증)
+ breach:()=>{S.leaks++}, toMenu:()=>quitToMenu(),
+ routeWords:()=>[...GATES.flatMap(g=>[g.open,g.shut]),...DAILY.flatMap(d=>[d.nm,d.ds]),...HONORS.flatMap(h=>[h.nm,h.ds])],
  killBoss:()=>{const f=foes.find(x=>x.boss);if(f)kill(f);return !!f}, // 보스→크레이트 경로 검증
  bgSRGB:()=>'#'+(scene.background?scene.background.clone().convertLinearToSRGB().getHexString():'000000') // 표시 sRGB 배경색
 }

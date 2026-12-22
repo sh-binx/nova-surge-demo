@@ -58,6 +58,7 @@ try {
   assert(start[1].includes('vulcan'))
   await page.keyboard.press('Space')
   const result=await page.evaluate(phase=>{
+   __test.bossHp(50) // 예고가 끝까지 이어지도록 강한 화력에도 버티게 한다
    labels.length=0
    tick(time+=25)
    const t=time,cue=labels.find(([text])=>/Dodge|Dive|beam/.test(text))?.[0],ms=__test.surgeState().ms
