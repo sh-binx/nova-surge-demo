@@ -52,7 +52,9 @@ try{
  for(const [width,height,cut=0] of [[568,320,44],[844,390,44],[568,320],[844,390],[1280,720]]){
   const page=await browser.newPage({viewport:{width,height},reducedMotion:width===568?'reduce':'no-preference'})
   const errors=[]
-  page.on('pageerror',e=>errors.push(e.message))
+  // 앞 장면의 기체 그림(blob)을 읽는 중에 화면을 넘기면 끊긴 요청이 오류로 온다. 넘기는 동안의 그 오류만 뺀다.
+  let moving=false
+  page.on('pageerror',e=>{if(!(moving&&/due to access control checks/.test(e.message)))errors.push(e.message)})
   await page.route('**/*',r=>{
    const href=r.request().url()
    if(!href.startsWith(base))return r.abort()
@@ -70,7 +72,9 @@ try{
    Object.defineProperty(performance,'now',{value:()=>window.time})
   })
   for(const [type,edge] of [['elite',8.5],['elite',5.4],['warden',0]])for(const dir of [-1,1])for(const block of [true,false]){
+   moving=true
    await page.goto(base+'?dev')
+   moving=false
    await page.waitForFunction(()=>!!window.tick&&!!window.dual)
    await page.evaluate(([cut,dir])=>{
     document.documentElement.style.setProperty(dir<0?'--sa-l':'--sa-r',cut+'px')
