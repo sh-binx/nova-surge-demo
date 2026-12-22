@@ -34,6 +34,8 @@ try{
   await page.waitForFunction(()=>window.connect && window.__test)
   const connect=()=>page.evaluate(async()=>{window.connect();await new Promise(requestAnimationFrame)})
   const state=()=>page.evaluate(()=>__slice.state.ST)
+  // SDK의 1초 제한보다 짧은 전환은 verify-portal-pace-webkit.mjs에서 본다.
+  const beat=()=>page.waitForTimeout(1150)
   if(at==='menu')await connect()
   await page.tap('#playBtn')
   if(at==='paused')await page.tap('#pauseBtn')
@@ -63,6 +65,7 @@ try{
    if(at==='paused')await page.tap('#resumeBtn')
    if(!reward)await page.evaluate(()=>__test.grab())
    assert.equal(await state(),'levelup')
+   await beat()
    await page.tap('#cards .card:first-child')
    if(reward){
     assert.equal(await state(),'reward')
@@ -71,6 +74,7 @@ try{
    }
   }
   assert.equal(await state(),'play')
+  await beat()
   if(at==='pagehide'){
    await page.evaluate(()=>window.dispatchEvent(new Event('pagehide')))
    assert.equal(await state(),'pause',at)
