@@ -16,8 +16,9 @@ const scripts=files?Object.keys(files).filter(name=>/^sources\/assets\/.*\.js$/.
 assert(scripts.includes('ait-ad-test-rewarded-id')&&!scripts.includes('ait.v2.live.'))
 const browser=await webkit.launch()
 try{
- const page=await browser.newPage({viewport:{width:844,height:390},hasTouch:true,isMobile:true})
  const errors=[]
+ const open=async()=>{
+ const page=await browser.newPage({viewport:{width:844,height:390},hasTouch:true,isMobile:true})
  page.on('pageerror',e=>errors.push(e.message))
  await page.route('**/*',r=>{
   const u=new URL(r.request().url()),name=u.pathname.slice(1)||'index.html'
@@ -49,6 +50,9 @@ try{
  })()`})
  await page.goto('http://127.0.0.1:3030/?dev')
  await page.waitForFunction(()=>window.__toss&&window.__die)
+ return page
+ }
+ const page=await open()
  const state=()=>page.evaluate(()=>({slot:__toss.state().ads.rewarded,loads:probe.rewards().length,
   shows:probe.shows.length,paused:__toss.state().audio.holds.includes('ad'),blocked:document.querySelector('#over').inert,
   balance:__slice.state.metaSalv,game:__slice.state.ST}))
@@ -80,7 +84,7 @@ try{
   console.log('직접 이어하기 뒤 부활 재지급 없음')
  }else{
  const advance=ms=>page.clock.fastForward(ms)
- for(const wait of [15000,5000,15000,15000,15000,45000,15000,60000])await advance(wait+100)
+ for(const wait of [15000,15000,15000,45000,15000,120000,15000,180000])await advance(wait+100)
  const exhausted=await state()
  console.log('광고 무응답',exhausted.slot,exhausted.loads)
  assert.equal(exhausted.slot,'idle')
@@ -147,5 +151,87 @@ try{
  assert.deepEqual(await page.evaluate(()=>probe.shows.map(r=>r.releases)),[1,1,1,1])
  assert.deepEqual(errors,[])
  console.log('늦은 응답 무시, 취소 후 부활, 두 배 지급 한 번',balance,earned,final.balance)
+ await page.close()
+ await verifyLimits()
  }
+
+// 12월 26일부터 방문자가 적은 지면은 1005, 줄 광고가 없으면 1003을 준다. 옛 안드로이드는 번호 없이 NO_AD 문구만 준다.
+async function verifyLimits(){
+ const count=page=>page.evaluate(()=>({all:probe.loads.length,reward:probe.rewards().length,slots:__toss.state().ads}))
+ const adButtons=page=>page.evaluate(()=>['reviveAd','salvAd','rwAd'].filter(id=>getComputedStyle(document.getElementById(id)).display!=='none'))
+ const wreck=async page=>{await page.tap('#playBtn');await page.evaluate(()=>{__test.setT(80);__die()})}
+ const free=page=>page.evaluate(()=>[document.querySelector('#over').inert,__toss.state().audio.holds.includes('ad'),__slice.state.ST])
+
+ // 불러올 때 1005. 번호가 문자로 와도 같다.
+ for(const code of [1005,'1005']){
+  const page=await open()
+  await page.evaluate(code=>{for(const r of [...probe.loads])r.onError(Object.assign(new Error('ad blocked'),{code}))},code)
+  await page.clock.fastForward(600000)
+  let n=await count(page)
+  assert.deepEqual([n.all,n.slots.rewarded,n.slots.interstitial],[2,'blocked','blocked'],'제한된 지면에 다시 요청함')
+  await wreck(page)
+  assert.deepEqual(await adButtons(page),[],'제한된 지면에 광고 단추가 남음')
+  for(const [width,height] of [[844,390],[390,844],[667,375]]){
+   await page.setViewportSize({width,height})
+   await page.evaluate(()=>new Promise(requestAnimationFrame))
+   const box=await page.locator('#retryBtn').boundingBox()
+   assert(box&&box.x>=0&&box.y>=0&&box.x+box.width<=width&&box.y+box.height<=height&&box.height>=44,'다시 출격 자리 '+width)
+   if(code===1005&&process.env.SHOT)await page.screenshot({path:process.env.SHOT+`/limit-${width}.png`})
+  }
+  // 전면 광고도 막힌 채로 다시 출격은 기다림 없이 이어진다.
+  await page.tap('#retryBtn')
+  assert.deepEqual(await free(page),[false,false,'play'])
+  n=await count(page)
+  assert.deepEqual([n.all,await page.evaluate(()=>probe.shows.length)],[2,0])
+  await page.close()
+ }
+
+ // 줄 광고가 없을 때. 15·45·120초 간격으로 세 번만 더 묻고, 단추를 거듭 눌러도 10초에 한 번만 묻는다.
+ for(const reply of [{code:1003,message:'no inventory'},'NO_AD',{message:'NO_AD'}]){
+  const page=await open()
+  const miss=()=>page.evaluate(reply=>probe.rewards().at(-1).onError(reply),reply)
+  await miss()
+  let expected=1
+  for(const gap of [15000,45000,120000]){
+   await page.clock.fastForward(gap-1000)
+   assert.equal((await count(page)).reward,expected,gap+'ms 전에 다시 요청함')
+   await page.clock.fastForward(1100)
+   assert.equal((await count(page)).reward,++expected)
+   await miss()
+  }
+  await page.clock.fastForward(600000)
+  assert.equal((await count(page)).reward,4)
+  await wreck(page)
+  assert((await adButtons(page)).includes('reviveAd'),'재고 부족은 단추를 지우지 않는다')
+  await page.tap('#reviveAd')
+  assert.equal((await count(page)).reward,5)
+  await miss()
+  for(let i=0;i<3;i++)await page.tap('#reviveAd')
+  assert.equal((await count(page)).reward,5,'거듭 누르면 요청이 몰림')
+  await page.clock.fastForward(10100)
+  await page.tap('#reviveAd')
+  assert.equal((await count(page)).reward,6)
+  assert.deepEqual(await free(page),[false,false,'over'])
+  await page.close()
+ }
+
+ // 준비된 광고를 여는 순간 1005. 소리와 결과 화면을 돌려주고 단추를 거둔다.
+ {
+  const page=await open()
+  await wreck(page)
+  await page.evaluate(()=>probe.rewards().at(-1).onEvent({type:'loaded'}))
+  await page.tap('#reviveAd')
+  await page.evaluate(()=>probe.shows[0].onError({code:1005}))
+  assert.deepEqual(await free(page),[false,false,'over'])
+  assert.deepEqual(await adButtons(page),[])
+  await page.clock.fastForward(600000)
+  const n=await count(page)
+  assert.deepEqual([n.reward,n.slots.rewarded],[1,'blocked'])
+  await page.tap('#retryBtn')
+  assert.equal((await free(page))[2],'play')
+  await page.close()
+ }
+ assert.deepEqual(errors,[])
+ console.log('제한된 지면은 요청 중지와 단추 숨김, 재고 부족은 간격을 둔 재시도, 다시 출격은 그대로')
+}
 }finally{await browser.close()}

@@ -798,11 +798,12 @@ body:has(#modal.on,#reward.on) #toast{visibility:hidden}
 @media(orientation:portrait){
  .pickhead{flex:none;margin-bottom:10px}
  .cards{flex-direction:column;max-width:480px;gap:9px}
- :is(#cards,#pickFx) button.card{display:grid;flex:none;width:100%;max-width:none;min-height:0;grid-template-columns:84px 1fr;grid-template-rows:auto auto auto 1fr;gap:0 12px;padding:11px 12px 12px 9px}
+ :is(#cards,#pickFx) button.card{display:grid;flex:none;width:100%;max-width:none;min-height:0;grid-template-columns:84px minmax(0,1fr);grid-template-rows:auto auto auto 1fr;gap:0 12px;padding:11px 12px 12px 9px}
  :is(#cards,#pickFx) .card .kd{display:none}
  :is(#cards,#pickFx) .card .icw{grid-area:1/1/5/2;align-self:center;height:84px;margin:0}:is(#cards,#pickFx) .card .icw .art{width:74px;height:74px}
  :is(#cards,#pickFx) .card .icw:after{width:70px}
- :is(#cards,#pickFx) .card .nm{grid-area:1/2;padding-right:84px}
+ :is(#cards,#pickFx) .card .nm{grid-area:1/2}
+ :is(#cards,#pickFx) .card:has(.rr) .nm{padding-right:84px}
  :is(#cards,#pickFx) .card .lv{grid-area:2/2;margin:4px 0 5px}
  :is(#cards,#pickFx) .card .ds{grid-area:3/2}
  :is(#cards,#pickFx) .card .evo{grid-area:4/2;padding-top:4px}
@@ -814,6 +815,14 @@ body:has(#modal.on,#reward.on) #toast{visibility:hidden}
  #bossIn strong{font-size:min(12vw,8vh)}
  #bossIn .ghost{top:0;bottom:auto}
  #bossIn.win{height:22%}#bossIn.win .tell{bottom:50%;transform:translateY(50%)}
+}
+/* 아주 좁은 세로 화면: 그림을 줄여 단계 눈금과 진화 조건이 카드 안에 들어오게 한다. */
+@media(orientation:portrait) and (max-width:350px){
+ .pickhead{margin-bottom:6px}.cards{gap:6px}
+ :is(#cards,#pickFx) button.card{grid-template-columns:58px minmax(0,1fr);gap:0 9px;padding:7px 11px 9px 9px}
+ :is(#cards,#pickFx) .card .lv{margin:2px 0 3px}:is(#cards,#pickFx) .card .evo{padding-top:2px}
+ :is(#cards,#pickFx) .card .icw{height:62px}:is(#cards,#pickFx) .card .icw .art{width:56px;height:56px}:is(#cards,#pickFx) .card .icw:after{width:52px}
+ :is(#cards,#pickFx) .card .evo .recipe{flex-wrap:wrap;gap:1px 8px}
 }
 @media(prefers-reduced-motion:reduce){
  #modal.on .card,#modal.on .card .art,.pips i.up,#ui #ebar.in,#ui #ebar.in .hull,#ui #ebar.enraged .hull i,#bossIn *{animation:none!important}

@@ -38,15 +38,27 @@ function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
   })
 }
 
+/** 토스 광고 오류 번호. 옛 토스 앱은 번호 없이 `NO_AD` 문구만 보낸다. */
+const AD_EMPTY = 1003, AD_BLOCKED = 1005
+function adErrorCode(err: unknown): number {
+  const code = Number((err as { code?: unknown } | null)?.code)
+  if (Number.isFinite(code) && code) return code
+  return /NO_AD/.test(String((err as { message?: unknown } | null)?.message ?? err)) ? AD_EMPTY : 0
+}
+
 /** 광고 그룹 1개의 load → loaded → show → 재로드 수명주기(그룹당 동시에 1개만 미리 로드). */
 class AdSlot {
-  state: 'idle' | 'loading' | 'loaded' = 'idle'
+  // blocked: 광고가 제한된 지면(1005). 앱을 다시 열 때까지 요청하지 않는다.
+  state: 'idle' | 'loading' | 'loaded' | 'blocked' = 'idle'
+  /** 마지막 요청이 광고 없이 끝난 시각. 단추를 거듭 눌러도 요청이 몰리지 않게 한다. */
+  private failedAt = -Infinity
   private unsub: (() => void) | null = null
   private retries = 0
   private retryTimer: ReturnType<typeof setTimeout> | null = null
-  private static readonly RETRY_MS = [5_000, 15_000, 45_000]
+  private static readonly RETRY_MS = [15_000, 45_000, 120_000]
+  private static readonly TAP_GAP_MS = 10_000
 
-  constructor(private readonly sdk: TossSdk, readonly adGroupId: string, private readonly supported: () => boolean) {}
+  constructor(private readonly sdk: TossSdk, readonly adGroupId: string, private readonly supported: () => boolean, private readonly changed: () => void) {}
 
   load(): void {
     if (this.state !== 'idle' || !this.supported()) return
@@ -61,8 +73,9 @@ class AdSlot {
       clearTimeout(deadline)
       console.warn('[toss] 광고 로드 실패', err)
       this.state = 'idle'
+      this.failedAt = performance.now()
       this.release()
-      this.retry()
+      if (!this.block(err)) this.retry()
     }
     try {
       const u = this.sdk.loadFullScreenAd({
@@ -77,11 +90,21 @@ class AdSlot {
         onError: fail,
       })
       // SDK가 구독 해제 함수를 반환하기 전에 동기 오류를 보낼 수도 있다.
-      if ((this.state as AdSlot['state']) === 'idle') { try { u?.() } catch { /* no-op */ } }
+      if ((this.state as AdSlot['state']) === 'idle' || (this.state as AdSlot['state']) === 'blocked') { try { u?.() } catch { /* no-op */ } }
       else this.unsub = typeof u === 'function' ? u : null
     } catch (e) { fail(e) }
   }
-  consumeAndReload(): void { this.release(); this.state = 'idle'; this.load() }
+  consumeAndReload(): void { this.release(); if (this.state === 'blocked') return; this.state = 'idle'; this.load() }
+  /** 사람이 단추를 눌렀을 때. 방금 실패한 광고는 잠시 두었다가 다시 부른다. */
+  nudge(): void { if (performance.now() - this.failedAt >= AdSlot.TAP_GAP_MS) this.load() }
+  /** 제한된 지면이면 더 요청하지 않는다. 표시 단계에서 온 오류도 같은 규칙을 쓴다. */
+  block(err: unknown): boolean {
+    if (adErrorCode(err) !== AD_BLOCKED) return false
+    if (this.retryTimer) { clearTimeout(this.retryTimer); this.retryTimer = null }
+    this.state = 'blocked'
+    this.changed()
+    return true
+  }
   private release() { const u = this.unsub; this.unsub = null; try { u?.() } catch { /* no-op */ } }
   private retry() {
     if (this.retries >= AdSlot.RETRY_MS.length) return
@@ -123,7 +146,7 @@ export class TossPlatform {
     this.t = translate
     const ids = tossAdGroupIds()
     const ok = () => this.adsSupported()
-    this.ads = { interstitial: new AdSlot(sdk, ids.interstitial, ok), rewarded: new AdSlot(sdk, ids.rewarded, ok) }
+    this.ads = { interstitial: new AdSlot(sdk, ids.interstitial, ok, () => {}), rewarded: new AdSlot(sdk, ids.rewarded, ok, () => this.hideAdButtons()) }
     this.lastInterstitialAt = this.now() // 부트 직후 전면형 금지 — 첫 전면형은 부트 후 쿨다운 경과 뒤
   }
   private now() { return (this.opts.now ?? Date.now)() }
@@ -471,6 +494,9 @@ export class TossPlatform {
     try { return !!this.sdk.loadFullScreenAd.isSupported() && !!this.sdk.showFullScreenAd.isSupported() } catch { return false }
   }
 
+  /** 광고가 제한되면 광고 단추만 거둔다. 다시 출격·결과·강화 선택은 그대로 쓴다. */
+  private hideAdButtons(): void { document.documentElement.classList.toggle('no-reward-ads', this.ads.rewarded.state === 'blocked') }
+
   private showAd(slot: AdSlot, done: (rewarded: boolean, skipped: boolean) => void): void {
     let finished = false, rewarded = false, displayed = false
     let unsub: (() => void) | null = null
@@ -507,17 +533,17 @@ export class TossPlatform {
             default: break
           }
         },
-        onError: err => { console.warn('[toss] 광고 표시 실패', err); finish() },
+        onError: err => { console.warn('[toss] 광고 표시 실패', err); slot.block(err); finish() },
       })
       if (typeof u === 'function') { if (finished) { try { u() } catch { /* no-op */ } } else unsub = u }
-    } catch (e) { console.warn('[toss] showFullScreenAd 호출 실패', e); finish() }
+    } catch (e) { console.warn('[toss] showFullScreenAd 호출 실패', e); slot.block(e); finish() }
   }
 
   /** 판과 판 사이(다시 시작) — 사전 고지 → 전면형. 쿨다운·미로드면 광고 없이 바로 진행. */
   midgame(then: () => void): void {
     const slot = this.ads.interstitial, now = this.now()
     if (this.adShowing || now - this.lastInterstitialAt < (this.opts.cooldownMs ?? INTERSTITIAL_COOLDOWN_MS)) { then(); return }
-    if (slot.state !== 'loaded') { slot.load(); then(); return } // 실시간 로딩 금지
+    if (slot.state !== 'loaded') { slot.nudge(); then(); return } // 실시간 로딩 금지
     // 고지 중 화면을 떠나면 복귀 시점과 관계없이 해당 광고는 건너뛴다.
     const notice = this.adNotice = new AbortController()
     void showAdNotice(this.opts.noticeMs ?? AD_NOTICE_MS, notice.signal).then(() => {
@@ -537,8 +563,8 @@ export class TossPlatform {
     const slot = this.ads.rewarded
     if (this.adShowing) { onNope(); return }
     if (slot.state !== 'loaded') {
-      showToast(this.adsSupported() ? '광고를 준비하고 있어요. 잠시 후 다시 눌러 주세요' : '이 환경에서는 광고를 볼 수 없어요')
-      slot.load(); onNope(); return
+      showToast(!this.adsSupported() ? '이 환경에서는 광고를 볼 수 없어요' : slot.state === 'blocked' ? '지금은 광고를 볼 수 없어요' : '광고를 준비하고 있어요. 잠시 후 다시 눌러 주세요')
+      slot.nudge(); onNope(); return
     }
     this.showAd(slot, (ok, skipped) => {
       if (ok) { try { onReward() } catch (e) { console.warn('[toss] 보상 지급 예외', e) } }
