@@ -941,10 +941,15 @@ test('무음 보스 진입 8종과 격추 원인별 대응, 재출격 초기화'
     },i)
     await expect.poll(async()=>[await mock(page,'__test.boss()?.type'),await shown(hint)],{intervals:[60]}).toEqual([kind,true])
     if(!i){
-      await expect.poll(()=>mock(page,'__test.boss()?.phase'),{timeout:9000}).toBe('charge') // 등장 화면이 전장을 늦춘 만큼 뒤에 온다
-      await expect.poll(()=>mock(page,'__test.boss()?.phase'),{timeout:6000,intervals:[40]}).toBe('beam') // 광선보다 잔챙이가 먼저 닿지 않게 한다
-      await mock(page,'__test.setHp(8)')
-      await expect.poll(()=>st(page).then(s=>s.ST),{timeout:14000}).toBe('over')
+      // 무작위 잔챙이가 광선보다 먼저 부딪힌 판은 광선 격추를 본 것이 아니므로 다시 한다.
+      for(let turn=0;turn<4;turn++){
+        if(turn)await page.evaluate(()=>{const w=window as any;w.__begin();w.__test.setT(80)})
+        await expect.poll(()=>mock(page,'__test.boss()?.phase'),{timeout:9000}).toBe('charge') // 등장 화면이 전장을 늦춘 만큼 뒤에 온다
+        await expect.poll(()=>mock(page,'__test.boss()?.phase'),{timeout:6000,intervals:[40]}).toBe('beam')
+        await mock(page,'__test.setHp(8)')
+        await expect.poll(()=>st(page).then(s=>s.ST),{timeout:14000}).toBe('over')
+        if((await st(page)).lastDmg!=='ram')break
+      }
       expect((await st(page)).lastDmg).toBe('beam')
       await expect(page.locator('.result-cause')).toHaveText('광선 피격 · 빛나는 구역에서 벗어나세요')
       await page.tap('#retryBtn')

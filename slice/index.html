@@ -228,7 +228,7 @@ THE SOFTWARE.
   .hbal{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:#ffcf4a;margin-top:12px}
   .hback{pointer-events:auto;cursor:pointer;font-family:ui-monospace,Menlo,monospace;font-size:12.5px;color:#8b97b9;margin-top:8px;padding:15px 26px;display:inline-block} /* 모바일 터치 히트영역 ≥44 */
 </style>
-<link rel="stylesheet" href="polish.css?v=cards-20261222">
+<link rel="stylesheet" href="polish.css?v=layers-20261222">
 </head>
 <body>
 <canvas id="c" tabindex="-1" style="outline:none"></canvas>
@@ -236,8 +236,8 @@ THE SOFTWARE.
 <div class="vig"></div>
 <div id="ui">
   <div class="side left" id="sideL">
-    <div class="barwrap hprow" id="hpRow"><span class="ic24" id="icHp"></span><div class="bar hp"><i id="hpb" style="width:100%"></i></div><span class="hpn" id="hpn">100</span></div>
-    <div class="barwrap"><span class="lvl" id="lvl">LV 1</span><div class="bar xp"><i id="xpb" style="width:0%"></i></div></div>
+    <div class="barwrap hprow" id="hpRow"><span class="ic24" id="icHp"></span><div class="bar hp"><i id="hpb"></i></div><span class="hpn" id="hpn">100</span></div>
+    <div class="barwrap"><span class="lvl" id="lvl">LV 1</span><div class="bar xp"><i id="xpb" style="transform:scaleX(0)"></i></div></div>
     <div class="wselrow"><span class="plabel">PULSE</span><span class="wmastery" id="wmastery">LV 1</span></div>
     <div class="wsel" id="wsel"></div>
     <div class="prow"><span class="k" id="kills">0</span><span class="t" id="time">0:00</span></div>
@@ -246,7 +246,7 @@ THE SOFTWARE.
   </div>
   <div class="side right" id="sideR">
     <div class="pcard gcard"><span class="plabel">SALVAGE</span><span class="gold"><b id="salvAdd" aria-hidden="true"></b><i class="art" style="--x:80%;--y:100%" id="salvIc" aria-hidden="true"></i><span id="salv">0</span></span></div>
-    <div class="barwrap wv"><span id="wlap"></span><span class="lvl wtag" id="wtag">WAVE 1</span><div class="bar wave"><i id="wpb" style="width:0%"></i></div><span class="wrem" id="wrem">20s</span></div>
+    <div class="barwrap wv"><span id="wlap"></span><span class="lvl wtag" id="wtag">WAVE 1</span><div class="bar wave"><i id="wpb" style="transform:scaleX(0)"></i></div><span class="wrem" id="wrem">20s</span></div>
     <div id="defensePay" hidden></div>
     <div id="sbtn" aria-describedby="surgeCharge surgeCue"><output id="surgeCue" aria-live="off"></output><div class="in"><span>SURGE</span><b id="surgeCharge">0%</b></div></div>
   </div>
@@ -6732,17 +6732,21 @@ function purseFX(dt){
   else{c.fillStyle='#ffcf4a';c.beginPath();c.arc(x,y,s*.4,0,7);c.fill()}
   c.restore()}
 }
-function setUI(){$('hpb').style.width=Math.max(0,S.hp/S.maxhp*100)+'%'
- $('hpn').textContent=Math.max(0,Math.ceil(S.hp));$('sideL').classList.toggle('low',S.hp/S.maxhp<=.3);$('sideL').classList.toggle('mid',S.hp/S.maxhp<=.6&&S.hp/S.maxhp>.3)
- $('xpb').style.width=clamp(S.xp/S.xpNext*100,0,100)+'%'
- $('lvl').textContent='LV '+S.lvl
- $('kills').lastChild.textContent=' '+S.kills
+// 같은 글자를 다시 써도 WebKit은 그 묶음 전체를 새로 그린다. 바뀐 값만 쓴다.
+const say=(el,text)=>{text=String(text);if(el.textContent!==text)el.textContent=text}
+// 막대는 폭 대신 배율로 줄인다. 폭을 바꾸면 매 화면 자리를 다시 잡고 새로 그린다.
+const fillTo=(el,k)=>el.style.transform='scaleX('+Math.round(clamp(k,0,1)*200)/200+')'
+function setUI(){fillTo($('hpb'),S.hp/S.maxhp)
+ say($('hpn'),Math.max(0,Math.ceil(S.hp)));$('sideL').classList.toggle('low',S.hp/S.maxhp<=.3);$('sideL').classList.toggle('mid',S.hp/S.maxhp<=.6&&S.hp/S.maxhp>.3)
+ fillTo($('xpb'),S.xp/S.xpNext)
+ say($('lvl'),'LV '+S.lvl)
+ say($('kills').lastChild,' '+S.kills)
  const WD=20,wt=(S.waveTime||0)%WD // 웨이브 진행바(20s/웨이브)
- $('wpb').style.width=(wt/WD*100)+'%'
- $('wtag').textContent='WAVE '+S.wave
- $('wlap').textContent=S.wave>40?'LOOP '+Math.ceil(S.wave/40):''
- $('wrem').textContent=S.elite?'BOSS':Math.max(0,Math.ceil(WD-wt))+'s'
- $('time').textContent=flightTime()
+ fillTo($('wpb'),wt/WD)
+ say($('wtag'),'WAVE '+S.wave)
+ say($('wlap'),S.wave>40?'LOOP '+Math.ceil(S.wave/40):'')
+ say($('wrem'),S.elite?'BOSS':Math.max(0,Math.ceil(WD-wt))+'s')
+ say($('time'),flightTime())
  salvHUD()
  defenseHUD()
  // 99.9에서 준비 표시가 먼저 뜨지 않게 실제 발동 기준에 맞춘다.
@@ -6758,14 +6762,14 @@ function setUI(){$('hpb').style.width=Math.max(0,S.hp/S.maxhp*100)+'%'
  const eb=$('ebar')
  if(S.elite&&!INTRO.covers){
   const e=S.elite,k=clamp(e.hp/e.max*100,0,100),[last,fill]=eb.querySelectorAll('u,.hull i')
-  if(eb.style.display!=='block'){eb.style.display='block';eb.classList.remove('in');void eb.offsetWidth;eb.classList.add('in')}
+  if(eb.style.display!=='block'){radioOff();eb.style.display='block';eb.classList.remove('in');void eb.offsetWidth;eb.classList.add('in')}
   if(eb.dataset.boss!==e.kind){eb.dataset.boss=e.kind||'';eb.style.setProperty('--boss',(BOSS_FILE[e.kind]||['#ff4476'])[0])
    eb.firstElementChild.style.backgroundImage=e.kind?'url(fleet/hero-'+e.kind+'.webp)':''
    eb.querySelector('em').innerHTML=(e.kind==='gatekeeper'?[66,33]:e.kind==='aegis'?[]:[50]).map(x=>'<s style="left:'+x+'%"></s>').join('')}
-  fill.style.width=last.style.width=k+'%'
+  fillTo(fill,k/100);fillTo(last,k/100)
   const label=T(e.label||'BOSS'),step='   /   '+['','Ⅰ','Ⅱ','Ⅲ'][e.phase||1],tag=eb.querySelector('span')
   if(tag.textContent!==label+step){tag.textContent=label;tag.append(Object.assign(document.createElement('b'),{textContent:step}));eb.classList.toggle('enraged',e.phase>1)}
-  eb.lastElementChild.textContent=Math.ceil(k)+'%'}
+  say(eb.lastElementChild,Math.ceil(k)+'%')}
  else if(eb.style.display!=='none')eb.style.display='none'}
 /* ============ 보스 등장 ============ */
 // 색, 분류. 공략 한 줄은 BOSS_TACTIC 을 함께 쓴다.
@@ -8482,7 +8486,7 @@ function radio(text,wait){
  clearTimeout(radioT);$('radio').className='off'
  const show=()=>{
   if(ST==='over'||ST==='start')return
-  if(ST!=='play'||INTRO.on){radioT=setTimeout(show,400);return} // 강화 선택과 보스 화면이 끝난 뒤에 들려준다
+  if(ST!=='play'||INTRO.on||S.elite){radioT=setTimeout(show,400);return} // 강화 선택과 보스전이 끝난 뒤에 들려준다. 같은 자리에 보스 체력이 있다
   $('radio').lastElementChild.textContent=text;$('radio').className='';radioT=setTimeout(radioOff,5600)
  }
  radioT=setTimeout(show,wait)
