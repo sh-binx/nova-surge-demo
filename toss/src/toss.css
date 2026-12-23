@@ -41,7 +41,6 @@ body:has(#ui:not(.playing)) #fx{visibility:hidden}
   /* 보유 자원: 컬럼 맨 아래(기체와 겹침) → 좌상단 사운드 버튼 아래 */
   .startbal{position:absolute;left:14px;top:56px;margin:0;text-align:left;font-size:14px}
 
-
   /* 기체 화면: 세로 스택 → 좌(3D 미리보기) · 우(정보) 2열 */
   #hangar{padding-top:var(--nav,52px)} /* ▶ 버튼이 우상단 토스 X 영역과 겹치지 않게 */
   #hangar .hwrap{width:min(92vw,700px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);column-gap:18px;align-items:center;
@@ -96,14 +95,9 @@ body:has(#ui:not(.playing)) #fx{visibility:hidden}
  #hangar .hbal{margin-top:2px}
  #hcv{grid-area:cv;max-height:240px;height:60vh}
 }
-/* 결과 화면 뒤 전장·배너 잔상을 차단한다. */
-/* WebKit26.6에서 완전 불투명 배경은 자식 버튼 글자를 누락했다. .99 알파로 렌더 경로 유지. */
-#over{background:rgba(7,18,28,.99)}
-body:has(#over:not(.off)) #fx{visibility:hidden}
-.ait-snd{border:0;background:#172b39;font-family:system-ui,-apple-system,NSKR,sans-serif}
 
-/* 결과 정보와 행동을 독립 영역으로 배치. 한글은 자간과 기준선을 통일한다. */
-#over{font-family:system-ui,-apple-system,NSKR,sans-serif;letter-spacing:0}
+body:has(#over:not(.off)) #fx{visibility:hidden}
+.ait-snd{border:0;border-radius:0;clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px);background:#13263fe6;font-family:system-ui,-apple-system,NSKR,sans-serif}
 
 @media(max-height:700px) and (orientation:landscape){
  #start .startbal{position:static;top:auto;left:auto;grid-column:1;grid-row:6;margin:10px 0 0;align-self:start}
@@ -145,7 +139,7 @@ body:has(#modal.on) #fx,body:has(#reward.on) #fx{visibility:hidden}
  #hangar .hback{background:#1d3341;border-radius:8px;padding:0 14px;color:#c7f4ff}
 }
 .card .ds{word-break:keep-all}
-.result-cause{word-break:keep-all}
+
 @media(orientation:landscape) and (max-height:380px){
  #hangar .hups{gap:2px 12px}
  #hangar .hup button{min-height:44px}
@@ -155,7 +149,7 @@ body:has(#modal.on) #fx,body:has(#reward.on) #fx{visibility:hidden}
  #hangar .hact{margin-top:2px}
 }
 /* 글자 하한 12px */
-.center .hint,.hpass,#over .btn small{font-size:12px!important}
+.center .hint,.hpass{font-size:12px!important}
 
 /* 짧은 가로 화면에서는 두 열이 아래로 밀리지 않도록 왼쪽 안내와 오른쪽 조작 높이를 분리한다. */
 @media (orientation:landscape) and (max-height:440px) {

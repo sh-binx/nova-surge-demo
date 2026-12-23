@@ -22,14 +22,22 @@ export interface GameHooks {
   pause(): void
   resume(): void
   isPaused(): boolean
+  setLevel?(raw: string): void
 }
 
 type Insets = { top: number; bottom: number; left: number; right: number }
 
 /** 영구 저장 키 — 게임 메타(샐비지·기체·강화·난이도) · 최고 점수 · 이름 · 사운드 설정. */
 export const PERSIST_KEYS = ['ns2_meta', 'ns2_best', 'ns2_name', 'ns2_snd', 'ns2_mus', 'ns2_sfx', 'ns2_music_level'] as const
+const SOUND_KEYS: readonly string[] = ['ns2_snd', 'ns2_mus', 'ns2_sfx', 'ns2_music_level']
 type Pending = { base: string | null; value: string | null; writing?: string | null }
 const OWNER_KEY = 'ns2_toss_owner' // localStorage 미러의 주인(유저 식별키) — 같은 기기에서 토스 계정이 바뀌면 미러를 비운다
+
+function landscapeReady(): Promise<void> {
+  const wide = matchMedia('(orientation: landscape)')
+  if (wide.matches) return Promise.resolve()
+  return new Promise(resolve => wide.addEventListener('change', () => resolve(), { once: true }))
+}
 
 function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
   return new Promise<T>((resolve, reject) => {
@@ -157,17 +165,23 @@ export class TossPlatform {
     this.applyInsets(this.readInsets())
     try { this.sdk.SafeArea.subscribe({ onEvent: i => this.applyInsets(i) }) } catch (e) { console.warn('[toss] SafeArea.subscribe 실패', e) }
 
-    const orient = this.orient('landscape')
+    const t0 = performance.now()
+    const mark = (what: string) => { this.bootLog.push(`${what} ${Math.round(performance.now() - t0)}ms`) }
+    const orient = this.orient('landscape').then(() => mark('방향'))
 
     try {
       const r = await withTimeout(this.sdk.User.getAnonymousKey(), this.stepMs)
       if (r && r.type === 'HASH' && r.hash) this.userKey = r.hash
     } catch (e) { console.warn('[toss] 유저 식별키 조회 실패 — 임시 세션으로 진행', e) }
 
+    mark(this.userKey === 'anon' ? '계정없음' : '계정')
     // 계정 식별이 되지 않으면 기존 조종사의 저장을 지우거나 공유 키로 복사하지 않는다.
     if (this.userKey !== 'anon') await this.hydrate()
     else this.readSoundPref()
-    await orient
+    mark(`저장 ${this.readable.size}/${PERSIST_KEYS.length}`)
+    // 화면이 이미 가로면 전환 응답을 기다리지 않는다. 응답이 늦는 기기에서 시작이 2.5초씩 밀린다.
+    await Promise.race([orient, landscapeReady()])
+    mark('준비')
 
     try {
       this.sdk.graniteEvent.addEventListener('backEvent', { onEvent: () => this.onBack(), onError: e => console.warn('[toss] backEvent 오류', e) })
@@ -190,6 +204,8 @@ export class TossPlatform {
     this.ads.rewarded.load()
   }
 
+  /** 준비 단계별 걸린 시간. 시험판의 진단 줄에서만 보여 준다. */
+  readonly bootLog: string[] = []
   private scoped(k: string) { return `u:${this.userKey}:${k}` }
 
   // 계정별 미전송 함대가 있으면 그 사본에 이번 출격분도 이어서 기록한다.
@@ -270,11 +286,18 @@ export class TossPlatform {
 
   private async hydrate(): Promise<void> {
     const records = await Promise.all(PERSIST_KEYS.map(async k => {
+      let answer: Promise<string | null> | undefined
       try {
-        const value = await withTimeout(this.sdk.Storage.getItem(this.scoped(k)), this.stepMs)
+        answer = this.sdk.Storage.getItem(this.scoped(k))
+        const value = await withTimeout(answer, this.stepMs)
         this.readable.add(k)
         return { k, remote: value ?? null }
       } catch {
+        // 늦으면 도착할 때, 실패했으면 잠시 뒤 한 번 더 읽어 소리 설정을 맞춘다.
+        if (SOUND_KEYS.includes(k)) {
+          const again = () => new Promise(r => setTimeout(r, 1500)).then(() => this.sdk.Storage.getItem(this.scoped(k)))
+          void (answer ? answer.catch(again) : again()).then(v => this.lateSound(k, v ?? null), () => {})
+        }
         return { k, remote: undefined }
       }
     }))
@@ -312,6 +335,21 @@ export class TossPlatform {
       else if (change) this.journal(k)
     }
     this.readSoundPref()
+  }
+
+  /** 제한 시간을 넘겨 도착한 소리 설정. 그사이 직접 바꾼 값이 있으면 그 값을 계정에 쓴다. */
+  private lateSound(k: string, remote: string | null) {
+    if (this.readable.has(k)) return
+    this.readable.add(k)
+    const mine = this.pending.get(k)
+    if (mine) { this.persist(k, mine.value); return }
+    if (remote === null) return
+    this.persisted.set(k, remote)
+    this.writeMirror(k, remote)
+    if (k === 'ns2_music_level') this.game?.setLevel?.(remote)
+    this.readSoundPref()
+    this.applySound()
+    this.repaintSound?.()
   }
 
   persist(k: string, v: string | null): void {
@@ -362,20 +400,20 @@ export class TossPlatform {
   private readSoundPref() {
     // 예전 단일 스위치(ns2_snd=0)로 꺼 둔 사용자는 둘 다 꺼진 상태로 이어받는다
     const legacy = this.readSaved('ns2_snd')
-    const enabled = (key: string) => {
-      const saved = this.readSaved(key)
-      if (saved != null) return saved !== '0'
-      // 조회가 끝난 빈 항목만 이전 스위치나 신규 설치 기본값을 따른다.
-      if (this.userKey === 'anon') return true
-      return this.readable.has(key) && (legacy == null ? this.readable.has('ns2_snd') : legacy !== '0')
-    }
-    // 저장한 음량이 불명확하면 기본 70%로 갑자기 재생하지 않는다.
-    const volumeKnown = this.userKey === 'anon' || this.readable.has('ns2_music_level') || this.readSaved('ns2_music_level') != null
-    this.musicOn = volumeKnown && enabled('ns2_mus')
+    // 못 읽었다고 끄면 새 이용자도 이유를 모른 채 무음으로 시작한다. 꺼 둔 기록이 있을 때만 끄고,
+    // 늦게 도착한 기록은 lateSound가 반영한다.
+    const enabled = (key: string) => (this.readSaved(key) ?? legacy) !== '0'
+    this.musicOn = enabled('ns2_mus')
     this.sfxOn = enabled('ns2_sfx')
   }
+  private silentHint = false
   setSound(k: 'music' | 'sfx', on: boolean): void {
     if (k === 'music') this.musicOn = on; else this.sfxOn = on
+    // 웹 소리는 iPhone의 무음 스위치를 따르고, 앱에서는 그 상태를 읽을 수 없다.
+    if (on && !this.silentHint && /iPhone|iPad/.test(navigator.userAgent)) {
+      this.silentHint = true
+      showToast('소리가 들리지 않으면 휴대폰의 무음 모드를 풀어 주세요.', 3200)
+    }
     const target = k === 'music' ? 'ns2_mus' : 'ns2_sfx'
     const other = k === 'music' ? 'ns2_sfx' : 'ns2_mus'
     const save = (key: string, value: boolean) => {
@@ -423,6 +461,16 @@ export class TossPlatform {
         if (ac.state !== 'running') void ac.resume().catch(() => {}) // iOS interrupted 포함
       }
     } catch { /* no-op */ }
+  }
+  /** 진단 줄용. 게임 소리의 마지막 단계에서 잰 순간 크기. */
+  private probe: AnalyserNode | null = null
+  soundPeak(): number {
+    const au = this.game?.AU as (GameHooks['AU'] & { comp?: AudioNode }) | undefined
+    if (!au?.ac || !au.comp) return 0
+    if (!this.probe) { this.probe = au.ac.createAnalyser(); this.probe.fftSize = 2048; au.comp.connect(this.probe) }
+    const wave = new Float32Array(this.probe.fftSize)
+    this.probe.getFloatTimeDomainData(wave)
+    return wave.reduce((m, v) => Math.max(m, Math.abs(v)), 0)
   }
   audioState() { return { holds: [...this.holds], ctx: this.game?.AU.ac?.state ?? 'none', muted: this.game?.AU.muted, sysMuted: this.game?.AU.sysMuted } }
 
@@ -601,6 +649,7 @@ export class TossPlatform {
     try { void this.sdk.Device.triggerHaptic({ type }).catch(() => {}) } catch { /* 미지원 */ }
   }
 
+  gameState() { return this.game?.state() ?? 'none' }
   debugState() {
     return {
       userKey: this.userKey, storageOk: this.storageOk, insets: { ...this.insets },

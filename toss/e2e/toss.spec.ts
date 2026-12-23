@@ -161,7 +161,7 @@ test('보상형 — 끝까지 안 보면(skip) · 표시 실패(fail) 보상 없
   await page.evaluate(() => (window as any).__die())
   await expect(page.locator('#over')).not.toHaveClass(/off/)
   await expect(page.locator('#retryBtn')).toBeFocused()
-  await page.keyboard.press('Shift+Tab')
+  await page.keyboard.press('Tab') // 화면에 놓인 순서대로 다시 시작 다음은 부활이다
   await expect(page.locator('#reviveAd')).toBeFocused()
   for (const mode of ['skip', 'fail']) {
     await page.evaluate(m => { (window as any).__mock.adMode = m }, mode)

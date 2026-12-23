@@ -341,14 +341,17 @@ THE SOFTWARE.
   </div>
 
   <div class="center off" id="over">
-    <h1 style="color:#ff5d6c;text-shadow:0 0 24px rgba(255,93,108,.6)">GAME OVER</h1>
-    <div class="ovst" id="overStats"></div>
+    <div class="overGate" id="overGate"></div>
+    <div class="overScore">
+      <h1>GAME OVER</h1>
+      <div class="ovst" id="overStats"></div>
+    </div>
     <div class="flightActions">
-      <div class="play" id="retryBtn" style="background:#35e6ff"><span class="go">Restart<small></small></span></div>
+      <div class="play" id="retryBtn"><span class="go">Restart<small></small></span></div>
+      <div class="btn ad" id="reviveAd" tabindex="0" role="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h20v14H2zM9.500 7.300v7.400l6.300-3.700zM7 20h10v1.700H7z" fill-rule="evenodd"/></svg><span>Watch ad · Revive<small>Gift · Free · Once</small></span></div>
+      <div class="btn ad" id="salvAd" tabindex="0" role="button" style="display:none"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.500 3 15 12l-6.500 9L2 12zM16.500 5l5.500 7-5.500 7-1.300-1.700L19 12l-3.800-5.300z"/></svg><span>Watch ad · Double salvage<small>Gift · Free</small></span></div>
       <div class="hbtn" id="hgBtn2">Ships &amp; upgrades</div>
-      <div class="hbtn" id="lbBtn2" style="margin-top:12px;color:#ffcf4a;background:rgba(255,207,74,.1);border-color:rgba(255,207,74,.5)">Leaderboard</div>
-      <div class="btn ad" id="reviveAd" tabindex="0" role="button" style="margin-bottom:12px">Watch ad · Revive<small>Gift · Free · Once</small></div>
-      <div class="btn ad" id="salvAd" tabindex="0" role="button" style="margin-bottom:12px;display:none">Watch ad · Double salvage<small>Gift · Free</small></div>
+      <div class="hbtn" id="lbBtn2">Leaderboard</div>
     </div>
   </div>
 
@@ -7519,7 +7522,7 @@ function die(){if(S.phoenix===1&&ST==='play'){S.phoenix=2;S.hp=Math.round(S.maxh
  S.lastEarned=earned
  const score=settleScore()
  const ranked=!S.from&&!S.mission // 첫 관문부터 난 비행만 순위와 최고 기록에 올린다
- const newBest=ranked&&score>PBEST&&PBEST>0;if(newBest)AU.best()
+ const goal=ranked?PBEST:0,newBest=goal>0&&score>goal;if(newBest)AU.best()
  if(ranked){
   if(score>PBEST){PBEST=score;pSet('ns2_best',''+PBEST)}
   submitScore(score,S.wave,S.runDiff,Math.round(S.t))
@@ -7531,17 +7534,29 @@ function die(){if(S.phoenix===1&&ST==='play'){S.phoenix=2;S.hp=Math.round(S.maxh
   S.lastDmg==='beam'?'Beam strike — exit the lit lane':
   S.lastDmg==='wall'?'Bullet wall — aim for the gap':
   S.lastDmg==='cargo'?'Cargo strike — exit the marked lane':
-  S.lastDmg==='shot'?(S.surge>=100?'Enemy fire — use SURGE before impact':'Enemy fire — slip between shots'):'Hull destroyed by enemy fire')+'</div><div class="result-label">SCORE'+(newBest?'<b class="result-best">NEW BEST</b>':ranked?'':'<b class="result-from">'+(S.mission?'Daily contract':'From gate '+(S.from+1))+'</b>')+'</div><div class="result-score">'+fmt(score)+'</div><div class="result-metrics"><div><span>Wave</span><strong>'+S.wave+'</strong></div><div><span>Kills</span><strong>'+S.kills+'</strong></div><div><span>Max combo</span><strong>×'+S.comboMax+'</strong></div><div><span>Time</span><strong>'+flightTime()+'</strong></div>'
-  +'<div><span>Grazes</span><strong>'+S.grazes+'</strong></div><div><span>Surges</span><strong>'+S.surgeFired+'</strong></div></div>'
+  S.lastDmg==='shot'?(S.surge>=100?'Enemy fire — use SURGE before impact':'Enemy fire — slip between shots'):'Hull destroyed by enemy fire')+'</div><div class="result-label">SCORE'+(newBest?'<b class="result-best">NEW BEST</b>':ranked?'':'<b class="result-from">'+(S.mission?'Daily contract':'From gate '+(S.from+1))+'</b>')+'</div><div class="result-score">'+fmt(score)+'</div>'
+   +(goal?'<div class="result-goal'+(newBest?' won':'')+'"><i style="--k:'+Math.min(100,100*score/goal).toFixed(1)+'%"></i><span>'+(newBest?'Previous best ':'Best ')+fmt(goal)+'</span></div>':'')
+   +'<div class="result-metrics"><div><span>Wave</span><strong>'+S.wave+'</strong></div><div><span>Kills</span><strong>'+fmt(S.kills)+'</strong></div><div><span>Max combo</span><strong>×'+S.comboMax+'</strong></div><div><span>Time</span><strong>'+flightTime()+'</strong></div>'
+  +'<div><span>Grazes</span><strong>'+fmt(S.grazes)+'</strong></div><div><span>Surges</span><strong>'+S.surgeFired+'</strong></div></div>'
   +(S.sectorCleared?'<div class="result-clear">SECTOR CLEARED ✦ '+clearRewardText()+'</div>':'')
   +(S.honors.length?'<div class="result-clear">✦ '+S.honors.slice(-2).map(T).join(' · ')+'</div>':'')
-  +'<div class="result-salvage"><span>SALVAGE</span><b>◆ +'+earned+'</b><span>Balance</span><strong>◆ '+fmt(META.salv)+'</strong></div>'
- $('reviveAd').style.display=S.revived?'none':'block'
- $('salvAd').style.display=(earned>0&&!S.adSalvUsed)?'block':'none'
+  +'<div class="result-salvage"><span>SALVAGE</span><b>◆ +'+fmt(earned)+'</b><span>Balance</span><strong>◆ '+fmt(META.salv)+'</strong></div>'
+ gateReport()
+ $('reviveAd').style.display=S.revived?'none':'flex'
+ $('salvAd').style.display=(earned>0&&!S.adSalvUsed)?'flex':'none'
  $('hgBtn2').classList.toggle('can',META.salv>=400) // 가장 싼 강화(◆400)를 살 수 있으면 강조
  if(window.__hangarRefresh)window.__hangarRefresh()
  clearTimeout(toastQ);clearTimeout(toastT);$('toast').style.opacity=0
  radioOff();labelFlight();$('over').classList.remove('off');focusChoice($('retryBtn'))}
+// 어디까지 갔고 다음 보스까지 얼마나 남았는지. 보스와 싸우다 졌으면 남은 내구도를 보여 준다.
+function gateReport(){
+ const g=S.elitesKilled%8,foe=S.elite,kind=foe?.kind||BOSS_ORDER[g],left=foe?Math.max(1,Math.ceil(100*foe.hp/foe.max)):0
+ const wait=Math.max(1,(S.elitesKilled+1)*5-S.wave),part=foe?100-left*.2:100-20*Math.min(5,wait+1)
+ $('overGate').style.setProperty('--boss',BOSS_FILE[kind][0])
+ $('overGate').innerHTML='<img src="fleet/hero-'+kind+'.webp" alt=""><div class="gatePlace">'+('Gate '+(g+1)+' · '+GATES[g].nm)+'</div><div class="gateNext">'
+  +(foe?BOSSNM[kind]+' · '+left+'% hull left':wait+(wait>1?' waves':' wave')+' to '+BOSSNM[kind])
+  +'</div><div class="gateTrack" aria-hidden="true">'+GATES.map((_,i)=>'<i'+(i<g||S.elitesKilled>=8?' class="done"':i===g?' style="--k:'+part+'%"':'')+'></i>').join('')+'</div>'
+}
 let hpPulseT=null
 function hpPulse(){const r=$('hpRow');r.classList.remove('hit');void r.offsetWidth;r.classList.add('hit');clearTimeout(hpPulseT);hpPulseT=setTimeout(()=>r.classList.remove('hit'),340)}
 const mercy=()=>S.wave<=2?.7:S.wave<=5?.85:(S.elite&&S.elitesKilled<2)?.85:1 // 첫 판 이탈 방지: 초반 웨이브와 처음 두 보스전은 받는 피해를 줄인다
@@ -8962,7 +8977,9 @@ window.__hangarRefresh() // SHIPS/META 선언 이후 시점에 초기 로드(TDZ
 updateStartBal() // 타이틀 최초 진입에도 보유 골드 표시(복귀 유저)
 if(DEV)window.__begin=from=>{mission=null;if(META.route)META.route.at[META.diff]=from||0;begin()} // 시험은 늘 정한 관문에서 시작한다
 window.__surge=fireSurge
-if(PF&&PF.attach)PF.attach({AU,state:()=>ST,pause:pauseGame,resume:resumeGame,isPaused:()=>ST==='pause'})
+if(PF&&PF.attach)PF.attach({AU,state:()=>ST,pause:pauseGame,resume:resumeGame,isPaused:()=>ST==='pause',
+ // 계정에 저장된 음량이 시작 뒤에 도착하면 그때 맞춘다.
+ setLevel(raw){const level=readLevel(raw);if(level!==null&&!changedKeys.has(volumeKey)){lastLevel=AU.musicLevel=level;paintVolume()}}})
 if(DEV)window.__test={audio:AU,bossCue:k=>{for(const f of [...foes])if(f.boss)releaseFoe(f);fleetPrime(k);bossIntro(k);AU.boss();return !!spawnFoe(k,0,TOPZ-2)}, intro:()=>({...INTRO}), arm:id=>setPrimary(id), fleet:()=>({ready:!!FLEET.parts,wait:Object.fromEntries(Object.entries(FLEET.wait).map(([k,v])=>[k,v.length])),skins:Object.keys(FLEET.skin),draws:renderer.info.render.calls,tris:renderer.info.render.triangles,tex:renderer.info.memory.textures}), // 하네스 전용 검증 레버 (DEV 게이트 — 공개 데모 치팅 방지)
  relayStep,cargoStep, // 격추 보상과 분리해 관문 통과·조준 판정만 재현
  flight:()=>({relay:S.relay?.z,route:S.route,chainPay:S.chainPay,combo:S.combo,shield:S.barrier,bounty:S.bounty&&{...S.bounty},bonusPaid:S.bonusPaid,chainLeft:S.chainLeft}),

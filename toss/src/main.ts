@@ -12,7 +12,7 @@ import { installMeshopt } from './meshopt'
  * 토스 웹뷰에는 외부 스크립트 주입 수단이 없으므로 운영 영향은 없다(주입 없으면 항상 실제 SDK).
  */
 declare global {
-  interface Window { __TOSS_SDK__?: TossSdk; __NS_PF?: TossPlatform; __NS_GO?: () => void; __toss?: unknown; __bootT?: number; __nsDiag?: (m: string) => void }
+  interface Window { __TOSS_SDK__?: TossSdk; __NS_PF?: TossPlatform; __NS_GO?: () => void; __toss?: unknown; __bootT?: number; __nsDiag?: (m: string) => void; __nsDiagLive?: (m: string, hide: boolean) => void }
 }
 
 async function boot() {
@@ -31,6 +31,14 @@ async function boot() {
       const c = document.getElementById('c') as HTMLCanvasElement | null
       const g = (c?.getContext('webgl2') ?? c?.getContext('webgl')) as WebGLRenderingContext | null
       window.__nsDiag('GO done gl=' + (g ? (g.isContextLost() ? 'lost' : 'ok') : 'none'))
+      window.__nsDiag(pf.bootLog.join(' · '))
+      // 시작 화면과 일시정지에서만 보인다. 최대는 앱을 켠 뒤 게임이 낸 가장 큰 소리다.
+      let peak = 0
+      setInterval(() => {
+        const s = pf.debugState(), a = s.audio, quiet = !['start', 'pause'].includes(pf.gameState())
+        peak = Math.max(peak, pf.soundPeak())
+        window.__nsDiagLive?.(`소리 음악${s.music ? '켬' : '끔'} 효과${s.sfx ? '켬' : '끔'} 장치 ${a.ctx} 멈춤 ${a.holds.join() || '없음'} 최대 ${peak.toFixed(2)}`, quiet)
+      }, 250)
     }
   }
   else console.error('[toss] 게임 부트 훅(__NS_GO)이 없다 — slice/index.html 의 NS_BOOT 마커 확인')

@@ -62,7 +62,6 @@ button,input{font:inherit}
 @media(max-height:540px) and (orientation:landscape){#hangar{padding:12px 24px}.hnav button{min-height:40px;padding:6px 16px}.hstats{gap:3px}.hact .b{padding:9px 18px}.hback{padding:6px;min-height:32px}.hbal{font-size:12px}#hangar .hwrap{gap:4px 28px}}
 /* 네이티브 성장 선택 버튼: 상속·키보드 포커스 유지 */
 
-
 /* 표시/조작/보상을 서로 다른 위계로 구분한다. */
 #ui{font-family:system-ui,-apple-system,sans-serif;font-variant-numeric:tabular-nums}
 .barwrap,.prow,.wmastery,.lvl,.wtag,.wrem,.plabel,.lonm,.lolv,.pcard .gold,.hname,.hrole,.hst,.hup,.hbal,.hback{font-family:inherit;text-shadow:none}
@@ -89,7 +88,7 @@ button,input{font:inherit}
 .btn.ad{border:0;background:#d0e7eb;color:#102d38;font:650 15px system-ui;box-shadow:none;border-radius:8px;min-height:48px}
 .btn.ad small{color:#47616c}.btn.skip{font:500 14px system-ui;color:#c2d2dd;min-height:44px}
 .reward .crate{filter:none;width:52px;height:52px;margin-bottom:22px}
-.center:not(#start) h1{font:650 clamp(32px,5vw,56px) system-ui!important;letter-spacing:-.05em;text-shadow:none!important;color:#eff5fa!important}
+.center:not(#start,#over) h1{font:650 clamp(32px,5vw,56px) system-ui!important;letter-spacing:-.05em;text-shadow:none!important;color:#eff5fa!important}
 #hangar{background:#08131d}.hname{font-weight:650;letter-spacing:-.02em}.hnav button{border:0;border-radius:6px;box-shadow:none;background:#1b303e;color:#c6dce6}
 .hact .sel.on{background:#cde7eb;color:#102d38}.hup button{border-radius:5px}.hup button:disabled{opacity:.55}
 #hcv{border:0;box-shadow:none}.lbname input{border:0;background:#1b303e;padding:10px}.lbrow.me{outline:0;background:#2b3e42}.tagmini{display:none}
@@ -99,21 +98,9 @@ button,input{font:inherit}
 }
 /* 희귀도와 관계없이 아이콘·이름·레벨 기준선을 맞춘다. */
 
-
-
-
 .hrole{letter-spacing:0;text-transform:lowercase;font-weight:400;color:#a9bbc9}
 .hst .bb i{background:#7eb7c6!important}
 #ui:has(.modal.on) #pauseBtn,#ui:has(.reward.on) #pauseBtn{display:none}
-/* 보상 버튼이 모두 표시돼도 작은 가로 화면에서 결과가 잘리지 않도록 배치 */
-@media(max-height:540px) and (orientation:landscape){
- #over:not(.off){display:grid;grid-template-columns:minmax(220px,1fr) minmax(240px,1fr);column-gap:32px;row-gap:8px;align-content:center;padding:18px 6vw;overflow-y:auto}
- #over h1{grid-column:1;grid-row:1;font-size:32px!important;line-height:1.1}
- #overStats{grid-column:1;grid-row:2/5;margin:0;font-size:12px;line-height:1.5}
- #reviveAd{grid-column:2;grid-row:1;margin:0!important}#salvAd{grid-column:2;grid-row:2;margin:0!important}
- #retryBtn{grid-column:2;grid-row:3;min-height:46px;padding:12px}#lbBtn2{grid-column:2;grid-row:4;margin:0!important}
- #over .btn{min-width:0;padding:10px 14px}
-}
 /* 40웨이브 돌파 후에도 전투가 이어지므로 입력은 통과시키고 HUD 위에만 표시한다. */
 #victory{pointer-events:none;background:radial-gradient(ellipse at center,#251c39da,rgba(2,4,12,.62) 74%);word-break:keep-all;text-wrap:balance;line-height:1.3}
 .clear-wave{font-size:12px;letter-spacing:.14em;color:#ceacff}
@@ -127,20 +114,6 @@ button,input{font:inherit}
  #clearReward{margin-block:10px}
  .clear-title{font-size:clamp(26px,7vw,40px)}
 }
-#over{background:#07121cf5}#overStats,#overStats div{font-family:inherit!important}
-#over .btn.ad{background:#1d3341;color:#ccdde7}#over .btn.ad small{color:#a0b6c5}
-#retryBtn{background:#d2f8ff!important;color:#09222b}
-
-/* 웹·토스 공통 결과 지표 */
-#overStats{text-align:left;min-width:0;width:100%;letter-spacing:0}
-#overStats .result-label{font-size:12px;color:#9dafc0;letter-spacing:0}
-#overStats .result-score{font-size:42px;line-height:1.15;font-weight:800;color:#35e6ff;margin:3px 0 18px}
-.result-metrics{display:grid;grid-template-columns:1fr 1fr;gap:10px 20px}
-.result-metrics>div{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:12px;color:#9dafc0}
-.result-metrics strong{font-size:14px;color:#edf5fa;font-weight:600}
-.result-salvage{display:grid;grid-template-columns:auto 1fr auto auto;align-items:baseline;gap:8px;margin-top:18px;font-size:12px;color:#9dafc0}
-.result-salvage b{color:#ffcf4a}.result-salvage strong{font-weight:500;color:#c4d5e1}
-.result-clear{font-size:12px;color:#ffcf4a;margin-top:8px}
 
 /* ===== 2026-11-26 UI 1차: HUD 우선순위 · 터치 영역 · 흐름 (docs/ui-pass1-20261126.md) ===== */
 /* 일시정지는 왼쪽 위 모서리 — 전장 가운데와 콤보 표시를 가리지 않는다 */
@@ -202,14 +175,10 @@ button,input{font:inherit}
 .reward .btn{min-width:260px;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:8px;padding:8px 20px}
 .reward .btn.skip{margin-top:10px;background:#1d3341;color:#d3e2ec;font:600 15px system-ui,sans-serif}
 /* 결과: 원인 · 최고 기록 · 다음 행동 */
-.result-cause{font-size:12px;color:#e9a6b1;min-height:16px;margin-bottom:8px;letter-spacing:0}
-.result-best{display:inline-block;margin-left:8px;padding:1px 6px;border-radius:3px;background:#ffcf4a;color:#2b2206;font:700 11px/1.5 system-ui,sans-serif;letter-spacing:.02em;vertical-align:1px}
-#overStats .result-score{margin-bottom:14px}
-#hgBtn2.can{background:#274737!important;color:#dcf7e3!important}
+
 #hgBtn2.can::after{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#ffcf4a;margin-left:8px;vertical-align:1px}
 @media(max-height:540px) and (orientation:landscape){
  #sideL{padding-top:62px}
- #hgBtn2{grid-column:2;grid-row:5;margin:0!important}
 }
 @media(prefers-reduced-motion:reduce){#sideL.low .hp>i,.hprow.hit{animation:none}}
 
@@ -231,7 +200,7 @@ button,input{font:inherit}
 @media(max-height:400px){.reroll{margin-top:8px}}
 @media(max-height:380px){#loadout.cmp{gap:1px 9px}#loadout.cmp .loic,#loadout.cmp .loic svg{width:15px;height:15px}}
 /* 글자 하한 12px — 화면 전 지면 공통(작은 라벨·칩 숫자·보스 이름 포함) */
-.wclv,#ebar>span,.lonm,.hrole,.ptitle,.plabel,.card .rr,.result-best,.lolv,#loadout.cmp .lolv,.hup .ue,.startbal small,.loempty,.wrem,.btn.ad small,.center .difflabel,#lb .lbsub,.lbrow .df,.lbrow .wv,.tagmini,.hst,.hst .dl,.hup button,.card .ds{font-size:12px!important}
+.wclv,#ebar>span,.lonm,.hrole,.ptitle,.plabel,.card .rr,.lolv,#loadout.cmp .lolv,.hup .ue,.startbal small,.loempty,.wrem,.btn.ad small,.center .difflabel,#lb .lbsub,.lbrow .df,.lbrow .wv,.tagmini,.hst,.hst .dl,.hup button,.card .ds{font-size:12px!important}
 /* 타이틀은 중앙 기체 위에 버튼을 놓지 않는다. */
 #start{--wake:#6aeeff;--cut:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,12px 100%,0 calc(100% - 12px));
  background:linear-gradient(90deg,#020817ed,#050d1d70 31%,transparent 52%,#02112a50 67%,#030817ed),url('keyart.webp') center/cover}
@@ -248,10 +217,10 @@ button,input{font:inherit}
 #start .dchip.on{color:#edfeff;background:#174454;box-shadow:inset 0 -3px var(--wake)}
 #start .dchip.e.on{background:#104435;box-shadow:inset 0 -3px #7fffb0}
 #start .dchip.h.on{background:#5c203a;box-shadow:inset 0 -3px #ff6a93}
-#start #playBtn,#over #retryBtn{background:var(--wake,#6aeeff)!important;clip-path:var(--cut);color:#021a26;font-weight:800;letter-spacing:0;display:flex;align-items:center;justify-content:center;gap:14px;border-radius:0;min-width:0;min-height:52px;padding:12px 18px}
+#start #playBtn{background:var(--wake,#6aeeff)!important;clip-path:var(--cut);color:#021a26;font-weight:800;letter-spacing:0;display:flex;align-items:center;justify-content:center;gap:14px;border-radius:0;min-width:0;min-height:52px;padding:12px 18px}
 #playBtn:after,#retryBtn:after{content:"";width:18px;height:15px;background:currentColor;clip-path:polygon(0 0,26% 0,56% 50%,26% 100%,0 100%,30% 50%,0 0,44% 0,70% 0,100% 50%,70% 100%,44% 100%,74% 50%,44% 0)}
 #start .hbtn,#start #lbBtn{display:flex;align-items:center;justify-content:center;background:rgba(6,21,36,.86)!important;box-shadow:inset 0 0 0 1px #47637b;border-radius:3px;padding:10px 12px;min-width:0;min-height:44px;margin:0!important}
-#start #playBtn:is(:hover,:focus-visible),#over #retryBtn:is(:hover,:focus-visible){background:#fff!important;box-shadow:inset 0 0 0 3px #0396ac}
+#start #playBtn:is(:hover,:focus-visible){background:#fff!important;box-shadow:inset 0 0 0 3px #0396ac}
 #start :is(.hbtn,#lbBtn):is(:hover,:focus-visible){box-shadow:inset 0 0 0 2px var(--wake);color:#fff!important;background:#123045!important}
 @media(orientation:landscape){
  #ui #start:not(.off){display:grid;grid-template-columns:minmax(0,1fr) clamp(222px,27vw,336px);align-items:center;align-content:center;column-gap:0;row-gap:clamp(8px,1.7vh,20px);padding:clamp(26px,8vh,100px) 5.8vw 5vh}
@@ -281,76 +250,24 @@ body:has(#over:not(.off),#modal.on,#reward.on,#pause:not(.off)) #fx{visibility:h
 #modal h2{font-weight:850;letter-spacing:-.025em;line-height:1.12}
 #modal .sub{color:#bccfdf}
 
-
-
-
-
-
 #cards .card :is(.nm,.lv,.ds,.evo){width:100%;text-align:left;word-break:keep-all}
-
-
-
-
-
-
 
 @media(hover:hover){#cards .card:hover,#rerollBtn:not(:disabled):hover{border-color:#ecfbff;filter:brightness(1.22)}}
 
-#over{--cut:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,12px 100%,0 calc(100% - 12px));background:#050f1d}
-#over h1{align-self:end;text-align:left}
-#overStats .result-metrics{gap:5px 20px;line-height:1.35;font-variant-numeric:tabular-nums}
-#overStats .result-salvage{margin-top:12px;border-top:1px solid #283a4d;padding-top:8px;line-height:1.4}
-#overStats .result-score{margin:0 0 10px;font-variant-numeric:tabular-nums}
-#over .flightActions{display:grid;grid-template-columns:1fr 1fr;align-content:center;gap:8px;width:100%}
-#over .flightActions #retryBtn{grid-area:auto / 1 / auto / -1;flex-direction:row}
-#over .flightActions :is(#hgBtn2,#lbBtn2){display:flex;align-items:center;justify-content:center;grid-area:auto;min-width:0;width:100%;min-height:44px;padding:9px 7px;margin:0!important;border-radius:3px;font-size:13px!important}
-#over .flightActions .btn.ad{grid-area:auto / 1 / auto / -1;min-height:54px;margin:0!important;min-width:0;font-size:13px;line-height:1.15;padding:10px;background:#11202f;color:#bed2df;border-radius:3px}
-#over .flightActions .btn.ad small{line-height:1.2;margin-top:3px;color:#afc2d5}
-@media(orientation:landscape){
- #ui #over:not(.off){display:grid;grid-template-columns:minmax(0,322px) minmax(0,304px);grid-template-rows:auto auto;gap:8px clamp(36px,7vw,106px);
-  justify-content:center;align-content:center;justify-items:stretch;padding:20px 5vw}
- :lang(ko) #ui #over:not(.off){padding:60px 4vw 10px}
- #ui #over h1{grid-area:1/1;margin:0;font-size:clamp(25px,7.5vh,44px)!important;line-height:1.1}
- #ui #overStats{grid-area:2/1;margin:0;align-self:start;line-height:1.25}
- #ui #over .flightActions{grid-area:1/2/3/3}
-}
-@media(max-height:430px){
- #overStats .result-score{font-size:34px;margin-bottom:7px}
- #overStats .result-cause{margin-bottom:5px}
- #overStats .result-metrics{gap:4px 16px}
- #overStats .result-salvage{margin-top:7px;padding-top:6px}
-}
-
-
-#over .flightActions .btn.ad{font-family:inherit}
-#overStats .result-best{padding:4px 8px}
 @media(orientation:landscape) and (max-height:395px){
  #modal .sub{margin-bottom:9px}
 
-
-
 }
 #start .dchip.n{flex-grow:1.38}
-#over .flightActions :is(#hgBtn2,#lbBtn2){padding-inline:12px;line-height:1.25}
-@media(max-width:740px) and (orientation:landscape){
- #over .flightActions :is(#hgBtn2,#lbBtn2){font-size:12px!important}
-}
+
 /* 세로로 열린 포털에서도 이동 영역과 조작 영역이 분리된다. */
 @media(orientation:portrait){
- #ui #over:not(.off){align-items:stretch;padding:18px max(18px,6vw);gap:8px;overflow:auto;justify-content:safe center}
- #ui #over h1{align-self:start;font-size:28px!important;margin:0}
- #ui #overStats{margin:0;line-height:1.25}
- #ui #over .flightActions{margin-top:5px}
+ 
+ 
+ 
+ 
  #ui #modal{overflow:auto;touch-action:pan-y;padding:14px 0;justify-content:safe center}
  #modal .sub{margin-bottom:10px}
-
-
-
-
-
-
-
-
 
  #rerollBtn{flex-shrink:0}
  #ui .side{background:none;width:100%;padding:12px 10px;gap:5px}
@@ -622,12 +539,6 @@ body:has(#over:not(.off),#modal.on,#reward.on,#pause:not(.off)) #fx{visibility:h
 @media(orientation:portrait){#ui #ebar{left:12%;right:12%;top:91px}}
 /* 선택 직후의 두 재료를 분리해 표시한다. */
 body:has(#modal.on,#reward.on) #toast{visibility:hidden}
-
-
-
-
-
-
 
 /* 게임 시야는 화면 끝까지, 조작 영역만 기기 여백 안에 둔다. 웹뷰 여백과 브라우저 여백은 중복하지 않는다. */
 @media(orientation:landscape){
@@ -916,7 +827,7 @@ body:has(#modal.on,#reward.on) #toast{visibility:hidden}
 #ui #route .feat.on{background:linear-gradient(100deg,#3a2c12,#141f33 60%)}
 .feat.on b{color:#ffd98a}.feat.on u{background:#ffc14e}
 .wchip.shut{opacity:.32;pointer-events:none}
-#overStats .result-from{margin-left:8px;font:700 12px system-ui,sans-serif;color:#ffcb6a}
+
 @media(orientation:landscape) and (max-height:640px),(orientation:landscape) and (max-width:960px){
  #ui #start #deck{grid-area:7/2}
 }
@@ -951,3 +862,138 @@ body:has(#modal.on,#reward.on) #toast{visibility:hidden}
  #playBtn small,#retryBtn small{font-size:12px}
 }
 @media(prefers-reduced-motion:reduce){#bossIn.win .mdl s.new{animation:none!important}#radio{transition:none}}
+
+/* 게임 오버: 멈춘 전장 위로 다음 보스가 다가온다. 왼쪽은 기록, 가운데는 항로, 오른쪽은 선택 */
+/* 배경을 완전히 불투명하게 칠하면 WebKit이 버튼 글자를 빠뜨린다. */
+#ui #over{--gap:clamp(6px,1.9vh,18px);--ice:#60f4ff;--hot:#ff447d;--bevel:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px);text-align:left;color:#eaf6ff;background:
+ linear-gradient(90deg,#040c1af7 18%,#040c1a8f 46%,#040c1a80 58%,#040c1af2 82%),
+ linear-gradient(0deg,#040c1afa 12%,#040c1ab8 46%,transparent 78%)}
+#ui #over:not(.off){display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.9fr) minmax(218px,clamp(218px,29vw,380px));gap:0 clamp(16px,2.6vw,48px);align-content:center;align-items:center;justify-content:stretch;padding:5vh 5vw}
+.overScore{grid-area:1/1;min-width:0;position:relative;z-index:1}
+#over h1{margin:0;font:950 italic clamp(25px,6.4vh,58px)/1.05 system-ui;letter-spacing:-.045em;white-space:nowrap;color:#fff;text-shadow:none}
+#over h1:after{content:"";display:inline-block;width:.74em;height:.42em;margin-left:.3em;vertical-align:.24em;background:var(--hot);clip-path:polygon(22% 0,100% 0,82% 34%,4% 34%,22% 0,14% 62%,72% 62%,56% 100%,0 100%,14% 62%)}
+#overStats{margin:0;min-width:0;letter-spacing:0;text-align:left;font-variant-numeric:tabular-nums}
+.result-cause{margin:3px 0 var(--gap);font:600 clamp(12px,2.9vh,16px)/1.35 system-ui;color:#ffa6ba;word-break:keep-all;text-wrap:balance}
+.result-label{display:flex;align-items:center;gap:8px;font:600 12px/1.3 system-ui;color:#a9c0d8}
+#overStats :is(.result-best,.result-from){font:800 12px/1.3 system-ui;padding:2px 8px;color:#2a1a02;background:#ffcb6a;clip-path:polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%)}
+#overStats .result-from{color:#ffcb6a;background:#ffcb6a24}
+.result-score{font:950 italic clamp(38px,12.5vh,104px)/1 system-ui;letter-spacing:-.055em;color:var(--ice);margin:1px 0 0 -2px}
+.result-goal{display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px;margin-top:5px;font:600 12px/1.3 system-ui;color:#a9c0d8}
+.result-goal i{height:5px;transform:skewX(-20deg);background:linear-gradient(var(--ice),var(--ice)) 0/var(--k) 100% no-repeat #24374f}
+.result-goal.won i{background:#ffcb6a}
+.result-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(4px,1.5vh,14px) 14px;margin-top:var(--gap);padding-top:var(--gap);border-top:1px solid #ffffff24}
+.result-metrics>div{display:flex;flex-direction:column;min-width:0}
+.result-metrics span{font:600 12px/1.25 system-ui;color:#a9c0d8}
+.result-metrics strong{font:850 italic clamp(16px,4.6vh,30px)/1.12 system-ui;letter-spacing:-.03em;color:#fff}
+.result-clear{margin-top:6px;font:700 12px/1.35 system-ui;color:#ffcb6a;word-break:keep-all}
+.result-salvage{display:flex;white-space:nowrap;align-items:baseline;gap:7px;margin-top:var(--gap);font:600 12px/1.3 system-ui;color:#a9c0d8}
+.result-salvage b{margin-right:auto;font:850 clamp(15px,4vh,24px)/1.1 system-ui;color:#ffcb6a}
+.result-salvage strong{font:700 13px/1.3 system-ui;color:#e2eefa}
+.overGate{grid-area:1/2;position:relative;align-self:stretch;display:flex;flex-direction:column;justify-content:flex-end;min-width:0;--boss:#ff5168}
+.overGate img{position:absolute;left:50%;bottom:clamp(64px,22vh,170px);width:min(32vw,76vh);max-width:none;transform:translateX(-50%);pointer-events:none;filter:drop-shadow(0 0 26px color-mix(in srgb,var(--boss) 55%,transparent))}
+.gatePlace,.gateNext{position:relative;text-align:center;text-shadow:0 1px 3px #000,0 0 12px #000}
+.gatePlace{font:600 12px/1.35 system-ui;color:#c6d8ea}
+.gateNext{margin:1px 0 9px;font:900 italic clamp(16px,4.9vh,34px)/1.12 system-ui;letter-spacing:-.03em;color:color-mix(in srgb,var(--boss) 72%,#fff);word-break:keep-all;text-wrap:balance}
+.gateTrack{position:relative;display:grid;grid-template-columns:repeat(8,1fr);gap:4px;transform:skewX(-20deg)}
+.gateTrack i{height:7px;background:linear-gradient(var(--boss),var(--boss)) 0/var(--k,0%) 100% no-repeat #ffffff2b}
+.gateTrack .done{background:var(--ice)}
+#over .flightActions{grid-area:1/3;position:relative;z-index:1;display:grid;grid-template-columns:1fr 1fr;gap:clamp(6px,1.9vh,14px);width:100%;min-width:0;margin:0}
+#over .flightActions>*{min-width:0;margin:0!important;box-sizing:border-box;cursor:pointer}
+#over #retryBtn{grid-column:1/-1;position:relative;display:flex;align-items:center;justify-content:center;gap:14px;min-height:clamp(54px,14vh,92px);padding:8px 14px;border-radius:0;clip-path:var(--bevel);background:linear-gradient(105deg,#ffcf58,#ff873d);box-shadow:none;color:#291308;font:950 italic clamp(19px,5.4vh,34px)/1 system-ui;letter-spacing:-.04em;text-transform:none}
+#over #retryBtn small{font:700 12px/1.2 system-ui;letter-spacing:0}
+#over #retryBtn small:empty{display:none}
+#over .btn.ad{grid-column:1/-1;align-items:center;gap:13px;min-height:clamp(48px,12.6vh,80px);padding:6px 14px 6px 17px;border:0;border-radius:0;clip-path:var(--bevel);text-align:left;color:#fff;background:linear-gradient(115deg,#14506a,#0a2038);box-shadow:inset 4px 0 var(--ice);font:850 italic clamp(15px,4.1vh,23px)/1.15 system-ui;letter-spacing:-.02em}
+#over .btn.ad svg{flex:none;width:clamp(22px,6vh,32px);fill:var(--ice)}
+#over .btn.ad small{display:block;margin:2px 0 0;font:600 12px/1.25 system-ui;letter-spacing:0;color:#b9d6e6;opacity:1}
+#over #salvAd{background:linear-gradient(115deg,#4d3a18,#161f33);box-shadow:inset 4px 0 #ffcb6a}
+#over #salvAd svg{fill:#ffcb6a}
+#over .hbtn{display:flex;align-items:center;justify-content:center;min-height:44px;padding:6px 8px;border:0;border-radius:0;clip-path:var(--bevel);text-align:center;color:#d5e6f6;background:#13263fe6;box-shadow:none;font:750 clamp(13px,3.4vh,17px)/1.2 system-ui;letter-spacing:-.01em;word-break:keep-all}
+#over #hgBtn2.can{color:#ffdc95;background:#3b301ee6}
+#over .flightActions>:is(:hover,:focus-visible){outline:none;filter:brightness(1.18);box-shadow:inset 0 0 0 3px #fff}
+#over .flightActions>:active{transform:scale(.97)}
+@media(orientation:landscape) and (max-height:440px){
+ /* 위쪽은 소리 단추와 앱의 닫기 단추가 쓴다. */
+ :lang(ko) #ui #over:not(.off){padding:58px 4vw 12px}
+ .result-label:not(:has(b)),.result-goal.won{display:none}
+}
+@media(max-width:800px){
+ .result-salvage>span:first-child{display:none}
+}
+@media(max-width:960px){
+ :root:not(:lang(ko)) .result-salvage>span:first-child{display:none}
+}
+@media(orientation:landscape) and (max-width:680px){
+ .gatePlace{display:none!important}
+}
+@media(orientation:landscape) and (max-height:380px){
+ #ui #over{--gap:5px}
+ :lang(ko) #ui #over:not(.off){padding-bottom:4px}
+}
+@media(orientation:landscape) and (max-width:739px){
+ #ui #over:not(.off){grid-template-columns:minmax(0,1fr) minmax(218px,38vw);gap:8px 36px}
+ #ui #over{--gap:5px}
+ .overGate{grid-area:2/1;align-self:start;position:static}
+ .overGate img{left:45%;bottom:auto;top:26px;width:200px;opacity:.85}
+ .gatePlace,.gateNext{display:inline;text-align:left}
+ .gatePlace:after{content:" "}
+ .gateNext{font-size:14px;margin:0}
+ .gateTrack{margin-top:6px}
+ #over .flightActions{grid-area:1/2/3/3}
+ .overGate{display:block}
+}
+@media(orientation:landscape) and (max-height:340px){
+ #ui #over{--gap:4px}
+ :lang(ko) #ui #over:not(.off){padding:58px 4vw 3px}
+ .result-metrics strong{line-height:1.05}
+ #ui #over:not(.off){grid-template-columns:minmax(0,1fr) minmax(204px,37vw);gap:4px 24px}
+ .overGate img,.gateTrack{display:none}
+ .result-cause{margin-top:0;font-size:12px}
+ .result-salvage b{font-size:14px}
+ .result-metrics strong{font-size:14px}
+ .result-metrics{gap:3px 10px}
+ .gateNext{font-size:13px}
+ #over #retryBtn{min-height:48px}
+ #over .btn.ad{min-height:46px}
+ #over h1{font-size:20px;line-height:1}
+ .result-score{font-size:34px}
+ .result-metrics span{line-height:1.15}
+}
+@media(orientation:portrait){
+ #ui #over:not(.off){grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;gap:clamp(10px,2.1vh,26px);align-content:safe center;overflow:auto;padding:22px max(20px,7vw)}
+ #ui #over{background:linear-gradient(0deg,#040c1af7 30%,#040c1ab0 70%,#040c1ad9)}
+ .overGate{grid-area:1/1;padding-top:clamp(70px,17vh,240px)}
+ .overGate img{width:min(70vw,34vh);bottom:clamp(44px,8vh,76px)}
+ .gateNext{font-size:clamp(17px,5vw,34px)}
+ #over h1{font-size:clamp(25px,8vw,58px)}
+ .result-cause{font-size:clamp(12px,3.4vw,16px)}
+ .result-metrics strong{font-size:clamp(16px,5vw,30px)}
+ .result-salvage b{font-size:clamp(15px,4.4vw,24px)}
+ #over #retryBtn{min-height:56px;font-size:clamp(20px,6vw,34px)}
+ #over .btn.ad{font-size:clamp(15px,4.3vw,23px)}
+ .overScore{grid-area:2/1}
+ #over .flightActions{grid-area:3/1}
+ .result-score{font-size:clamp(38px,12.5vw,84px)}
+ #over .btn.ad{min-height:50px}
+}
+@media(orientation:portrait) and (max-height:700px){
+ #ui #over{--gap:5px}
+ #ui #over:not(.off){gap:7px;padding-block:12px}
+ .overGate{padding-top:0}
+ .overGate img,.gatePlace{display:none}
+ .gateNext{font-size:15px;margin-bottom:5px;text-align:left}
+ .result-score{font-size:34px}
+ #over .flightActions{gap:6px}
+ #over #retryBtn{min-height:48px}
+ #over .btn.ad{min-height:44px;padding-block:3px}
+}
+@media(prefers-reduced-motion:no-preference){
+ #over:not(.off){animation:overIn .45s ease-out}
+ #over:not(.off) .overScore>*{animation:overSlide .42s cubic-bezier(.2,.8,.2,1) backwards}
+ #over:not(.off) #overStats{animation-delay:.08s}
+ #over:not(.off) .overGate img{animation:bossLoom .9s cubic-bezier(.16,.8,.3,1) backwards}
+ #over:not(.off) :is(.result-goal i,.gateTrack i){animation:barFill .7s .25s ease-out backwards}
+ @keyframes overIn{from{opacity:0}}
+ @keyframes overSlide{from{opacity:0;translate:-16px 0}}
+ @keyframes bossLoom{from{opacity:0;scale:.86}}
+ @keyframes barFill{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+}

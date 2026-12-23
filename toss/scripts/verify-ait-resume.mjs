@@ -363,11 +363,11 @@ async function verifyPartialRead(page){
  assert.deepEqual(await page.evaluate(()=>[
   JSON.parse(localStorage.ns2_meta).salv,JSON.parse(__mock.store()['u:secondPilot:ns2_meta']).salv
  ]),[6300,350])
- // 음악을 읽지 못해 일시 음소거하더라도 효과음만 켜면 원래 음악 설정은 바뀌지 않는다.
+ // 음악 설정을 읽지 못하면 켠 채 시작하고, 효과음만 바꿔도 계정의 음악 설정은 그대로다.
  await page.evaluate(()=>sessionStorage.dropRead='ns2_mus')
  await page.reload()
  await ready()
- assert.deepEqual(await snapshot(),[true,true,45,350,'4200'])
+ assert.deepEqual(await snapshot(),[false,true,45,350,'4200'])
  await page.evaluate(async()=>{__NS_PF.setSound('sfx',true);await __NS_PF.flushAll()})
  assert.deepEqual(await page.evaluate(()=>[
   __mock.store()['u:secondPilot:ns2_mus'],localStorage.getItem('ns2_pending_u:secondPilot:ns2_mus')
@@ -376,15 +376,27 @@ async function verifyPartialRead(page){
  await page.reload()
  await ready()
  assert.deepEqual(await snapshot(),[false,false,45,350,'4200'])
- // 새 기기에서 음량만 읽지 못한 경우도 70%로 갑자기 재생하지 않는다.
+ // 새 기기에서 음량만 읽지 못하면 기본 음량으로 재생한다. 무음으로 시작하면 고장으로 보인다.
  await page.evaluate(()=>{delete localStorage.ns2_music_level;sessionStorage.dropRead='ns2_music_level'})
  await page.reload()
  await ready()
- assert.equal((await snapshot())[0],true,'음량 조회 중단 시 기본 음량 자동 재생 차단')
+ assert.deepEqual((await snapshot()).slice(0,3),[false,false,70],'음량 조회 중단 시 기본 음량으로 재생')
  await page.evaluate(async()=>{__NS_PF.setSound('sfx',false);await __NS_PF.flushAll()})
  await page.evaluate(()=>sessionStorage.removeItem('dropRead'))
  await page.reload()
  await ready()
  assert.deepEqual(await snapshot(),[false,true,45,350,'4200'])
- console.log('전투 음악 끔, 35% 복귀, 다른 계정 45%, 지연 응답과 최고점 보호 통과')
+ // 조회가 늦어도 켜진 채 시작하고, 뒤늦게 도착한 「끔」과 음량을 그때 반영한다.
+ await page.evaluate(()=>{
+  for(const k of ['ns2_mus','ns2_sfx','ns2_snd','ns2_music_level'])delete localStorage[k]
+  delete sessionStorage.pilot2;sessionStorage.lateSound='1'
+ })
+ // 받는 중인 음원이 새로고침으로 끊기면 오류로 잡히므로 다 받은 뒤 다시 연다.
+ await page.waitForLoadState('networkidle')
+ await page.reload()
+ await ready()
+ assert.deepEqual((await snapshot()).slice(0,3),[false,false,70],'설정 도착 전에는 소리를 켠 채 시작')
+ await page.waitForFunction(()=>__toss.platform.game.AU.musOff)
+ assert.deepEqual((await snapshot()).slice(0,3),[true,false,35],'늦게 도착한 음악 끔과 음량 반영')
+ console.log('전투 음악 끔, 35% 복귀, 다른 계정 45%, 지연 응답과 최고점 보호, 늦은 소리 설정 반영 통과')
 }

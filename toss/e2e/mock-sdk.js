@@ -43,6 +43,7 @@
   const St = () => sdk.Storage
   sdk.Storage.getItem = strict(St, 'Storage.getItem', async k => {
     if (k.endsWith(':' + sessionStorage.getItem('dropRead'))) throw new Error('한 항목 조회 중단')
+    if (sessionStorage.getItem('lateSound') && /ns2_(mus|sfx|snd|music_level)$/.test(k)) return new Promise(resolve => setTimeout(() => resolve(readStore()[k] ?? null), 4200))
     if (k.endsWith(':' + sessionStorage.getItem('stallRead'))) return new Promise(resolve => { window.finishRead = () => resolve(readStore()[k] ?? null) })
     if (sessionStorage.getItem('offline')) throw new Error('조회 중단')
     const o = readStore(); return k in o ? o[k] : null
