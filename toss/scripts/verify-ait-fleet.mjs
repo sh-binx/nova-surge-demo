@@ -164,6 +164,10 @@ try{
    console.log('계정 변경과 읽기 중단 뒤 임시 구매·강화·추가 자원, 두 계정 동기화 통과')
  }else{
    const purchased=await buyWithStorageBlocked()
+   // 격납고의 뒤로가기는 시작 화면으로 돌아가고, 저장 안 된 기록 경고는 그다음 종료 확인에서 뜬다.
+   await back()
+   await page.waitForFunction(()=>__slice.state.ST==='start')
+   assert.equal(await modal.count(),0)
    await warning()
    await page.setViewportSize({width:568,height:320})
    await page.waitForFunction(()=>innerWidth===568)
