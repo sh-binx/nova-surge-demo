@@ -332,7 +332,7 @@ test('캔버스 문구(배너·수치) 번역 — 게임이 만드는 문자열 
       'Break the rotating shields', 'Fly through the gap in the wall',
       'Enemy fire — slip between shots', 'Enemy fire — use SURGE before impact',
       'GRAZE', 'safe', 'AEGIS SHIELDS DOWN', 'WINGMAN DOWN — VIPER ENRAGED', 'GATEKEEPER — FINAL PHASE', 'WARDEN — OVERLOAD', 'DREAD CROWN — FRENZY', 'MONARCH — MIRAGE', 'HIVE MOTHER — BROOD FRENZY', 'MINELAYER — BROADSIDE',
-      '✦ REPAIR', '✦ MAGNET', '✦ BOMB', '✦ BARRIER', '✦ SECOND WIND', 'CRIT', 'BLOCK',
+      '✦ REPAIR', '✦ MAGNET', '✦ BOMB', '✦ BARRIER', '✦ SEEKER', 'Hold foes ahead to lock on', 'Locked on', 'Full lock', '✦ SECOND WIND', 'CRIT', 'BLOCK',
       'CHAFF wings — both flanks', 'SCOUT line & WEAVER', 'SPLITTER & BOMBER', 'WEAVER — evasive fliers', 'SPLITTER — splits on death', 'LANCER pincer attack', 'high-density swarm', 'TURRET emplacements', 'CRAB flankers', 'WORM chains', 'LAMPREY — curving shots',
       '✦ RAPID FIRE · LV3', '✦ OVERCHARGE · LV2 ×2', '✦ Emergency Repair', '✦ PULSE +1 · LV4', 'Joined fleet — VOID RAY', 'EVOLVE — VULCAN STORM']
     for (const b of boss) s.push('⚠ ' + b, '⚠ ' + b + ' ++', b + ' DOWN')
@@ -523,6 +523,31 @@ test('3차-B — 카드 재뽑기 · 필드 아이템 4종 · 방어막 · 진�
   // 그 뒤의 치명 피해는 격추(도중에 주운 방어막이 한 번 막을 수 있어 최대 3번까지 가한다)
   for (let i = 0; i < 3 && (await st(page)).ST === 'play'; i++) await T('__test.hurtNow(9999)')
   expect((await st(page)).ST).toBe('over'); expect(await T<number>('__test.b3().phoenix')).toBe(2)
+  expect(errs, errs.join(' | ')).toHaveLength(0)
+})
+
+test('탐색기 — 앞의 적을 하나씩 겨눠 네 칸이 차면 유도탄 네 발이 나간다', async ({ page }) => {
+  const { errs } = await open(page)
+  await page.click('#playBtn')
+  const T = <R>(fn: string) => page.evaluate(fn) as Promise<R>
+  // 줍기 전에는 아무 표시도 없고, 앞이 비어 있으면 겨눠지지 않는다
+  expect(await T<any>('__test.seek()')).toBeNull()
+  await T('(()=>{__test.setT(20);__test.setHp(9999);__test.drop("seeker",__snap().px,4.2)})()')
+  await expect.poll(() => T<any>('__test.seek()')).not.toBeNull()
+  await T('(()=>{for(const [t,x,z] of [["shielded",-1.5,-10],["shielded",1.5,-12],["bomber",0,-15],["shielded",0,-18]])__test.spawnAt(t,x,z)})()')
+  const seen = await T<any[]>(`new Promise(done=>{const o=[],t0=performance.now();(function f(){__test.setHp(9999);const q=__test.seek();if(q)o.push([q.marks,q.lock>0,q.firing,q.flying,q.locks]);
+    if(q&&q.fired&&!q.flying||performance.now()-t0>15000)done(o);else requestAnimationFrame(f)})()})`)
+  const filled = [...new Set(seen.map(q => q[0]))]
+  for (const n of [0, 1, 2, 3, 4]) expect(filled, '칸이 하나씩 찬다').toContain(n)
+  const lock = seen.findIndex(q => q[1]), shot = seen.findIndex(q => q[3] > 0)
+  expect(lock, '다 겨눈 뒤').toBeGreaterThan(0)
+  expect(shot, '신호가 울린 다음에 발사').toBeGreaterThan(lock)
+  expect(seen.slice(0, lock).every(q => q[3] === 0 && q[4] === 0), '겨누는 동안에는 나가지 않는다').toBe(true)
+  expect(Math.max(...seen.map(q => q[3])), '네 발').toBe(4)
+  expect(seen.at(-1)![4]).toBeGreaterThanOrEqual(1)
+  // 다시 시작하면 남지 않는다
+  await T('__begin()')
+  expect(await T<any>('__test.seek()')).toBeNull()
   expect(errs, errs.join(' | ')).toHaveLength(0)
 })
 
