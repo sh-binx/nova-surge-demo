@@ -60,7 +60,7 @@ try{
  await page.mouse.up()
  assert(await page.evaluate(()=>!probe.HG.drag))
  console.log('주 포인터 회전 및 해제',delta.toFixed(2))
- for(const key of ['A','B','C']){
+ for(const key of ['A','B','D','C','E','F']){
   await page.waitForFunction(k=>window.probe?.HG.ready&&probe.HG.cur===k,key)
   for(const [width,height] of [[844,390],[1000,450],[1280,720],[667,375],[568,320],[390,844]]){
    await page.setViewportSize({width,height})
@@ -88,7 +88,7 @@ try{
       hgFrame(((Math.ceil(performance.now()*.00078/6.28)+1)*Math.PI*2+wave*Math.PI/2)/.00078)
       HG.grp.updateMatrixWorld(true);HG.cam.updateMatrixWorld(true)
       vp.multiplyMatrices(HG.cam.projectionMatrix,HG.cam.matrixWorldInverse)
-      HG.grp.children[0].traverseVisible(obj=>{
+      for(const part of HG.grp.children.filter((c,i)=>!i||c.userData.dock))part.traverseVisible(obj=>{
        if(!obj.isMesh)return
        const pos=obj.geometry.attributes.position
        // r128의 getX/Y/Z는 정규화된 GLB 위치도 원본 정수로 읽는다.
@@ -118,7 +118,7 @@ try{
    }
    if(!box.every(Number.isFinite)||box[0]<3||box[1]<4||box[3]<3)failures.push({key,width,box})
   }
-  if(key!=='C')await page.tap('#hNext')
+  if(key!=='F')await page.tap('#hNext')
  }
  await page.setViewportSize({width:844,height:390})
  await page.focus('#hBack')

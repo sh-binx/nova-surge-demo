@@ -10,5 +10,21 @@
   "ship.glb": {
     "source": "88338bedff24d0ba5d93de14613e7c4bb1a555d1386b7e2ca01da1880939e948",
     "packed": "41e9991fb8ce3414a67d9f13d000b3230f9b5fab0d0e8eeaff76f87cb059f7f0"
+  },
+  "ship-D.glb": {
+    "source": "1d6de65e8db19652999d140d8f2d4d7879b8dfb27f1db83bdf22eb43ad9e97b0",
+    "packed": "70192637caf92b76a34c646541002aa72fa189adf0494884b34106d0eca4e405"
+  },
+  "ship-E.glb": {
+    "source": "d11406a659a5e4f75acae95e68d0375795462210fbbed4252a5f93c2b68f84aa",
+    "packed": "2647c14764751abf511d69fbc1e77eab4d68d221176dd3e4909de8008c056ea1"
+  },
+  "ship-F.glb": {
+    "source": "f80d18891f5203b4cecababec8c69651ad100fd43274fa68ae69c96489a8d39d",
+    "packed": "b1027c3a5f313e760a0d316ac2edd0efbdc05be744feb6e480ff5e989879313d"
+  },
+  "ship-wing.glb": {
+    "source": "568876fbacec3362fc73a2c85d2fde18fd2ec5dc9f8b49cfdfe461ed49fecdaf",
+    "packed": "7fd93a0b6af733902c267307577329b13c51600e0b994d005725fb5e3580ff62"
   }
 }

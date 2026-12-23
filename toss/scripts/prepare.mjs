@@ -2,7 +2,7 @@
 //  1) 포털 전용 영역(<!--@portal{-->…<!--@portal}--> · //@portal{ … //@portal}) 제거 — CrazyGames SDK·Supabase·OG 메타
 //  2) lang=ko · 제목 · 한글 폰트 폴백을 폰트 스택에 삽입(CSS·캔버스 공용 문자열)
 //  3) 게임 부트 지연(__NS_DEFER) + 플랫폼 모듈(src/main.ts) 주입
-//  4) 기체 GLB 3종을 WebP 텍스처로 재압축해 public/ 에 배치(파일명 유지 — 게임 코드가 상대경로 'ship.glb' 로 읽는다)
+//  4) 기체 GLB 6종과 호위기를 WebP 텍스처로 재압축해 public/ 에 배치(파일명 유지 — 게임 코드가 상대경로 'ship.glb' 로 읽는다)
 //  5) 한국어 사전에 쓰인 글자만 남긴 Pretendard 서브셋(woff2) 생성
 import { createHash } from 'node:crypto'
 import { readFileSync, writeFileSync, mkdirSync, existsSync, statSync, copyFileSync, cpSync, rmSync } from 'node:fs'
@@ -74,7 +74,7 @@ for (const n of ['title', 'combat', 'boss']) copyFileSync(join(SLICE, `bgm-${n}.
 const gt = join(ROOT, 'node_modules', '.bin', 'gltf-transform')
 const ships = JSON.parse(readFileSync(join(ROOT, 'scripts', 'ships.json')))
 const fileHash = path => createHash('sha256').update(readFileSync(path)).digest('hex')
-for (const n of ['ship', 'ship-B', 'ship-C']) {
+for (const n of ['ship', 'ship-B', 'ship-C', 'ship-D', 'ship-E', 'ship-F', 'ship-wing']) {
   const src = join(SLICE, `${n}.glb`), out = join(ROOT, 'public', `${n}.glb`)
   const expected = ships[n + '.glb']
   if (fileHash(src) !== expected.source) throw Error('기체 원본 변경, 변환본과 함께 확인 필요 ' + n)

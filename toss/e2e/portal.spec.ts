@@ -371,9 +371,12 @@ test('6웨이브 방어 수당은 80격추부터 한 번만 정산하고 기존 
   await page.waitForFunction(() => (window as any).__test.auState().bgm.split(",").length === 3)
   await page.reload()
   await page.waitForFunction(() => !!(window as any).__hangar)
-  const salv = legacy.salv + runs.reduce((sum, r) => sum + r.amount, 0)
+  // 세 판이 이어져 임무 「100기 격추」와 「서지 3회」의 몫 300씩이 한 번만 더해진다.
+  const salv = legacy.salv + runs.reduce((sum, r) => sum + r.amount, 0) + 600
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('ns2_meta')!))
-  expect(saved).toEqual({ ...legacy, salv, log: saved.log })
+  expect(saved).toEqual({ ...legacy, salv, log: saved.log, orders: { rank: 0, prog: [100, 0, 3], ok: 5 }, ships: { ...legacy.ships, up: saved.ships.up, paint: saved.ships.paint } })
+  expect(saved.ships.up).toMatchObject(legacy.ships.up)
+  expect(new Set(Object.values(saved.ships.paint))).toEqual(new Set(['std']))
   expect(saved.log).toMatchObject({ runs: 3, kills: runs.reduce((sum, r) => sum + r.kills, 0) })
   expect(saved.route).toBeUndefined()
   expect(await page.evaluate(() => (window as any).__hangar.state())).toMatchObject({ ...legacy.ships, salv })
@@ -439,7 +442,7 @@ test('모나크 격파 즉시 자원 전액이 확정되고 사망과 재도전 
       reset:w.__slice.state.salvRun, bank }
   })
   // 기본 기체, 첫 연쇄 +2%에 올림. 보급품 획득과 별개로 즉시 확정.
-  expect(result).toMatchObject({ wave:15, boss:'monarch', gain:174, honor:1000, crates:1, repeat:false, banked:174, reset:0 }) // 훈장 600 + 돌파 없는 통과 명예 400
+  expect(result).toMatchObject({ wave:15, boss:'monarch', gain:174, honor:1600, crates:1, repeat:false, banked:174, reset:0 }) // 훈장 600 + 돌파 없는 통과 명예 400 + 손상 없는 통과 명예 600
   await page.waitForFunction(() => (window as any).__test.auState().bgm.split(",").length === 3)
   await page.reload()
   await page.waitForFunction(() => !!(window as any).__hangar)
@@ -573,11 +576,11 @@ test('무기를 충분히 키우면 다음 레벨에서 짝을 제안하고 거�
   expect(errs).toEqual([])
 })
 
-for (const ship of ['A','B','C']) test.describe('기체 ' + ship, () => {
+for (const ship of ['A','B','C','D','E','F']) test.describe('기체 ' + ship, () => {
   test.beforeEach(async ({page})=>{
     await page.addInitScript(selected=>{
       const up={hull:0,thr:0,ars:0,srg:0}
-      const ships={owned:['A','B','C'],sel:selected,up:{A:up,B:up,C:up}}
+      const ships={owned:['A','B','C','D','E','F'],sel:selected,up:{[selected]:up}}
       localStorage.setItem('ns2_meta',JSON.stringify({salv:0,diff:1,ships}))
     },ship)
   })
@@ -610,7 +613,7 @@ for (const ship of ['A','B','C']) test.describe('기체 ' + ship, () => {
     })
     for(const {dt,offset,hit,grazes,charge} of outcomes){
       const distance=Math.abs(offset)
-      expect(charge).toBeCloseTo(grazes*(ship==='B'?7.2:6))
+      expect(charge).toBeCloseTo(grazes*6*({B:1.2,F:1.1}[ship]??1)) // 서지 충전 보정이 있는 기체
       expect({hit,grazes},dt+'ms · '+offset).toEqual({
         hit:distance<.6,grazes:distance>=.6&&distance<1.5?1:0
       })
@@ -734,14 +737,14 @@ test('첫 관문을 깨면 훈장과 다음 관문이 남고, 죽은 뒤에는 �
     t.setT(100.1); w.__fast(.05)
     return { boss: boss.wave, elite: boss.elite, pay: after.honorPay, from: w.__slice.state.from, wave: w.__slice.state.wave, lvl: w.__slice.state.lvl }
   })
-  // 훈장 세 개 600과 첫 명예 200, 돌파 없이 통과한 명예 400
-  expect(won).toMatchObject({ boss: 5, pay: 1200, from: 0, wave: 6 })
+  // 훈장 세 개 600과 첫 명예 200, 돌파 없이 통과한 명예 400, 선체 손상 없는 통과 명예 600
+  expect(won).toMatchObject({ boss: 5, pay: 1800, from: 0, wave: 6 })
   expect(won.elite).toBeGreaterThan(0)
   const m = await meta(page)
   expect(m.route).toMatchObject({ open: [1, 1, 0], at: [1, 1, 0] })
   expect(m.route.medal[1][0]).toBe(7)
   expect(m.route.kit[1][1]).toMatchObject({ l: won.lvl, w: 'pulse' })
-  expect(m.log.got.sort()).toEqual(['clean', 'gate1'])
+  expect(m.log.got.sort()).toEqual(['clean', 'gate1', 'solid'])
   await page.evaluate(() => (window as any).__die())
   await expect(page.locator('#retryBtn small')).toHaveText('Gate 2 · MARS ORBIT')
   await expect.poll(() => sb.filter(x => x.startsWith('POST')).length).toBe(0) // 시험 주소에서는 순위를 보내지 않는다
@@ -790,7 +793,7 @@ test('이미 받은 훈장은 다시 주지 않고, 어려움에서 연 관문�
   expect(m.route).toMatchObject({ open: [1, 1, 1] })
   expect(m.route.medal[2][0]).toBe(5)
   expect(await run(4)).toBe(0)
-  expect(await run(0)).toBe(320 + 400) // 돌파 훈장, 돌파 없는 통과 명예
+  expect(await run(0)).toBe(320 + 400 + 600) // 돌파 훈장, 돌파 없는 통과와 손상 없는 통과 명예
   m = await meta(page)
   expect(m.route.medal[2][0]).toBe(7)
   expect(m.route.medal[0][0]).toBe(0)
@@ -874,4 +877,121 @@ test('항로 화면은 포털과 휴대폰 크기에서 넘치지 않고 글자�
     const small = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('#deck *, #playBtn *')].filter(el => el.offsetParent && el.scrollWidth > el.clientWidth + 2 && getComputedStyle(el).display !== 'inline').map(el => el.id || el.className))
     expect(small, `${width} 첫 화면`).toEqual([])
   }
+})
+
+/* ── 임무·계급·새 기체 ── */
+const quiet = (errs: string[]) => errs.filter(e => !/crazygames|ERR_FAILED|Failed to load/i.test(e))
+
+test('임무 세 개를 끝내면 계급이 오르고, 부활하거나 다시 정산해도 몫은 한 번만 남는다', async ({ page }) => {
+  await seed(page, { salv: 0, diff: 1, ships: {}, log: { runs: 3 } })
+  const { errs } = await open(page, { blockCG: true })
+  await expect(page.locator('#startOrders .order')).toHaveCount(3)
+  await expect(page.locator('#start .hint')).toBeHidden()
+  await page.click('#playBtn')
+  await page.evaluate(() => { const w = window as any; w.__test.fly({ kills: 60, grazes: 10 }); w.__fast(1) })
+  let o = await page.evaluate(() => (window as any).__test.orders())
+  expect(o.rows.map((r: any) => r.now)).toEqual([60, 10, 0])
+  await page.evaluate(() => (window as any).__die())
+  await expect(page.locator('#overOrders .order.on')).toHaveCount(1)
+  let m = await meta(page)
+  expect(m.orders).toMatchObject({ rank: 0, ok: 2 })
+  expect(m.orders.prog[0]).toBeGreaterThanOrEqual(60)
+  const first = m.salv
+  // 다음 비행에서 남은 둘을 채운다. 앞 비행의 60기가 이어진다.
+  await page.click('#retryBtn')
+  await expect.poll(async () => (await st(page)).ST, { timeout: 8000 }).toMatch(/play|levelup/)
+  await page.evaluate(() => { const w = window as any; w.__test.fly({ kills: 40, surgeFired: 3 }); w.__die() })
+  await expect(page.locator('#overOrders')).toHaveClass(/up/)
+  await expect(page.locator('#overOrders > b')).toContainText('Flight rank 1')
+  m = await meta(page)
+  expect(m.orders).toEqual({ rank: 1, prog: [0, 0, 0], ok: 0 })
+  const won = m.salv
+  expect(won - first).toBeGreaterThanOrEqual(300 + 300 + 500)
+  // 부활 뒤에 더 채워도 이번 비행에서는 다음 묶음으로 넘어가지 않는다.
+  await page.click('#reviveAd')
+  await expect.poll(async () => (await st(page)).ST, { timeout: 5000 }).toBe('play')
+  await page.evaluate(() => { const w = window as any; w.__test.fly({ gatesRun: 5, comboMax: 99, kills: 900 }); w.__die() })
+  m = await meta(page)
+  expect(m.orders).toEqual({ rank: 1, prog: [0, 0, 0], ok: 0 })
+  expect(quiet(errs)).toEqual([])
+})
+
+test('막힌 임무는 두 번 눌러야 자원으로 넘어가고, 마지막 하나를 넘기면 계급이 오른다', async ({ page }) => {
+  await seed(page, { salv: 5000, diff: 1, ships: {}, log: { runs: 9 }, orders: { rank: 1, prog: [1, 0, 900], ok: 6 } })
+  const { errs } = await open(page, { blockCG: true })
+  await page.click('#startOrders')
+  await expect(page.locator('#orders .order')).toHaveCount(3)
+  await expect(page.locator('#rSum')).toHaveText('Done2 / 3')
+  const skip = page.locator('#orders button')
+  await expect(skip).toHaveCount(1)
+  await skip.click()
+  expect((await meta(page)).salv).toBe(5000)
+  await expect(skip).toHaveText(/Skip it/)
+  await skip.click()
+  const m = await meta(page)
+  expect(m.orders).toEqual({ rank: 2, prog: [0, 0, 0], ok: 0 })
+  expect(m.salv).toBe(5000 - 450 * 4 + 900) // 넘기는 값과 1계급의 승급 몫
+  await expect(page.locator('.rankCard strong')).toHaveText('2')
+  expect(quiet(errs)).toEqual([])
+})
+
+test('조건으로 얻는 기체와 도색은 채우기 전에는 잠기고, 얻은 뒤에는 다시 열어도 남는다', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.addInitScript(() => { if (!localStorage.getItem('ns2_meta')) localStorage.setItem('ns2_meta', JSON.stringify({ salv: 12000, diff: 1, ships: { owned: ['A'], sel: 'A', up: {} }, log: { runs: 9 }, orders: { rank: 7, prog: [0, 0, 0], ok: 0 } })) })
+  const { errs } = await open(page, { blockCG: true })
+  await page.click('#hangarBtn')
+  const at = (k: string) => page.waitForFunction(k => { const s = (window as any).__hangar.state(); return s.ready && s.cur === k }, k)
+  await at('A')
+  await page.click('#hPaint [data-p=acid]')
+  await page.click('#hPaint [data-p=gold]') // 10계급 색은 아직 잠겨 있다
+  expect((await meta(page)).ships.paint).toMatchObject({ A: 'acid' })
+  await page.click('#hPrev'); await at('F')
+  await expect(page.locator('#hBuy')).toBeDisabled()
+  await expect(page.locator('#hBuy')).toHaveText('Reach flight rank 8 · 7 / 8')
+  await page.click('#hPrev'); await at('E')
+  await expect(page.locator('#hBuy')).toHaveText('Earn 12 medals on one difficulty · 0 / 12')
+  await page.click('#hPrev'); await page.click('#hPrev'); await at('D')
+  await page.click('#hBuy')
+  expect(await page.evaluate(() => (window as any).__hangar.state())).toMatchObject({ salv: 0, owned: ['A', 'D'] })
+  await page.evaluate(() => { const m = JSON.parse(localStorage.getItem('ns2_meta')!); m.orders.rank = 8; localStorage.setItem('ns2_meta', JSON.stringify(m)) })
+  await page.reload(); await page.waitForFunction(() => typeof (window as any).__begin === 'function')
+  await expect(page.locator('#hangarBtn')).toHaveClass(/todo/)
+  await page.click('#hangarBtn'); await at('A'); await page.click('#hPrev'); await at('F')
+  await page.click('#hBuy'); await page.click('#hSel')
+  const s = await page.evaluate(() => (window as any).__hangar.state())
+  expect(s).toMatchObject({ salv: 0, sel: 'F' }); expect(s.owned.sort()).toEqual(['A', 'D', 'F'])
+  expect((await meta(page)).ships.paint).toMatchObject({ A: 'acid', D: 'std', F: 'std' })
+  expect(quiet(errs)).toEqual([])
+})
+
+test('새 기체 세 대의 능력은 자기 기체에서만 작동하고 새 판에서 초기화된다', async ({ page }) => {
+  const own = { salv: 0, diff: 0, ships: { owned: ['A', 'B', 'C', 'D', 'E', 'F'], sel: 'A', up: {} } }
+  await seed(page, own)
+  await open(page, { blockCG: true })
+  const run = (k: string) => page.evaluate(k => {
+    const w = window as any, t = w.__test, m = JSON.parse(localStorage.getItem('ns2_meta')!)
+    if (w.__hangar.state().sel !== k) { w.__hangar.pick(k) }
+    w.__begin(0); w.__fast(.2)
+    const line = t.biteLine(), out: any = { near: t.bite(line + .5, 10), far: t.bite(line - .5, 10), tail: t.tail(), wings: t.wings().filter((g: any) => g.on).length }
+    t.fly({ tail: 40 }); out.tail40 = t.tail(); t.hurt(1); out.hit = t.tail()
+    w.__begin(0); out.fresh = t.tail()
+    return out
+  }, k)
+  expect(await run('A')).toMatchObject({ near: 10, far: 10, wings: 0, tail: 1 })
+  expect(await run('D')).toMatchObject({ near: 14.5, far: 10, wings: 0 })
+  await run('E'); await page.waitForTimeout(300)
+  expect(await run('E')).toMatchObject({ near: 10, wings: 2 })
+  expect(await run('F')).toMatchObject({ near: 10, wings: 0, tail: 1, tail40: 1.25, hit: 1.1, fresh: 1 })
+})
+
+test('예전 저장은 기체와 자원을 지키고, 망가진 임무·도색 값은 고쳐서 연다', async ({ page }) => {
+  await seed(page, { salv: 777, diff: 1, ships: { owned: ['A', 'C', 'Z'], sel: 'C', up: { C: { hull: 2 } }, paint: { C: 5, A: 'nope' } }, orders: { rank: -4, prog: 'x', ok: 99 } })
+  const { errs } = await open(page, { blockCG: true })
+  expect(await page.evaluate(() => (window as any).__hangar.state())).toMatchObject({ salv: 777, sel: 'C', up: { C: { hull: 2 } } })
+  expect(await page.evaluate(() => (window as any).__test.orders())).toMatchObject({ rank: 0 })
+  await page.click('#hangarBtn')
+  await expect(page.locator('#hPaint .on')).toHaveAttribute('data-p', 'std')
+  await page.click('#hBack'); await page.click('#playBtn')
+  expect((await st(page)).ST).toBe('play')
+  expect(quiet(errs)).toEqual([])
 })

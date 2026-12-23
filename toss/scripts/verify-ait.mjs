@@ -83,7 +83,7 @@ export function verifyAit(bytes, receipt, channel) {
   }
   verifyStartAssets(data)
   const ships = JSON.parse(read('scripts/ships.json'))
-  for (const name of ['ship.glb', 'ship-B.glb', 'ship-C.glb']) {
+  for (const name of ['ship.glb', 'ship-B.glb', 'ship-C.glb', 'ship-D.glb', 'ship-E.glb', 'ship-F.glb', 'ship-wing.glb']) {
     assert.equal(sha(read('../slice/' + name)), ships[name].source, '기체 원본 변경 ' + name)
     assert.equal(sha(data(name)), ships[name].packed, '기체 변환본 불일치 ' + name)
   }
@@ -93,7 +93,7 @@ export function verifyAit(bytes, receipt, channel) {
   for (const [name, path] of [['Meshoptimizer-MIT.txt', 'meshoptimizer/LICENSE.md'], ['Pretendard-OFL.txt', 'pretendard/dist/LICENSE.txt']]) {
     assert(sha(data(name)) === sha(read('node_modules/' + path)), '고지 내용 불일치 ' + name)
   }
-  console.log('[AIT]', channel, paths.length, '개 파일과 첫 화면 그림, 한글 글꼴 2개, 기체 3개, 음원 4개, 고지 3개 확인')
+  console.log('[AIT]', channel, paths.length, '개 파일과 첫 화면 그림, 한글 글꼴 2개, 기체 6개와 호위기, 음원 4개, 고지 3개 확인')
   return files
 }
 

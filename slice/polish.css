@@ -997,3 +997,112 @@ body:has(#modal.on,#reward.on) #toast{visibility:hidden}
  @keyframes bossLoom{from{opacity:0;scale:.86}}
  @keyframes barFill{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
 }
+
+/* 임무: 세 줄이 어디서나 같은 모양으로 보인다(제목·일시정지·결과·항로) */
+.order{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:0 10px;padding:3px 0 6px;font:600 12px/1.3 system-ui,sans-serif;color:#c6d8ea;text-align:left}
+.order span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.order em{font-style:normal;font-weight:750;color:#a9c0d8;font-variant-numeric:tabular-nums;white-space:nowrap}
+.order u{position:absolute;left:0;right:0;bottom:1px;height:3px;transform:skewX(-20deg);background:linear-gradient(#60f4ff,#60f4ff) 0/var(--k) 100% no-repeat #ffffff24}
+.order.on{color:#ffe3ab}.order.on em{color:#ffcb6a}.order.on u{background:#ffcb6a}
+#holdOrders{margin-top:12px;border-top:1px solid #ffffff1f;padding-top:7px}
+#ui #start #startOrders{grid-area:10/1;align-self:end;display:block;position:relative;width:min(100%,clamp(250px,25vw,400px));padding:0;border:0;background:none;cursor:pointer;text-shadow:0 1px 3px #000,0 0 10px #010713}
+#ui #start #startOrders[hidden],#ui #start.known .hint{display:none}
+#startOrders:before{content:"";position:absolute;inset:-34% -8% -30% -26%;background:radial-gradient(ellipse at 34% 50%,#030917f2 22%,transparent 68%);z-index:-1}
+#startOrders>b,#overOrders>b{display:flex;align-items:baseline;gap:9px;font:900 italic 14px/1.3 system-ui,sans-serif;color:#eaf6ff;letter-spacing:-.01em;margin-bottom:2px}
+#startOrders>b i,#overOrders>b i{font:650 12px/1.3 system-ui,sans-serif;color:#ffcb6a}
+#startOrders:focus-visible{outline:3px solid #fff;outline-offset:5px}
+#hangarBtn{position:relative}
+#hangarBtn.todo:after{content:"";position:absolute;right:16px;top:50%;width:9px;height:9px;margin-top:-5px;transform:rotate(45deg);background:#ffb64a}
+#overOrders{grid-area:2/3;align-self:start;margin-top:clamp(7px,1.8vh,16px);min-width:0;position:relative;z-index:1}
+#overOrders.up>b{color:#ffcb6a;font-size:16px}
+#ui #over:not(.off) :is(.overScore,.overGate){grid-row:1/3}
+
+/* 항로의 임무 칸: 왼쪽은 계급, 오른쪽은 임무 세 개 */
+#route[data-tab=orders] .rtabs button[aria-selected=true]{box-shadow:inset 0 -4px #60f4ff}
+#orders{grid-row:2/4;display:grid;grid-template-columns:minmax(190px,29%) minmax(0,1fr);gap:clamp(18px,4vw,64px);align-items:center;min-height:0;overflow-y:auto;touch-action:pan-y;scrollbar-width:none}
+#orders[hidden]{display:none}
+.rankCard{text-align:left}
+.rankCard>span{display:block;font:700 13px/1.3 system-ui,sans-serif;color:#a9bfd8}
+.rankCard strong{display:block;font:950 italic clamp(62px,23vh,190px)/.92 system-ui,sans-serif;letter-spacing:-.06em;color:#fff;margin:0 0 clamp(8px,2.4vh,22px) -3px;font-variant-numeric:tabular-nums}
+.rankSteps{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;transform:skewX(-20deg);align-items:end}
+.rankSteps i{height:7px;background:#ffffff24}
+.rankSteps .on{background:#60f4ff}.rankSteps .cur{background:linear-gradient(90deg,#60f4ff 34%,#ffffff24 34%)}
+.rankSteps .gift{height:19px;border-top:7px solid var(--c,#fff);background-clip:content-box}
+.rankCard p{display:grid;gap:1px;margin:11px 0 0;font:600 12px/1.35 system-ui,sans-serif;color:#a9bfd8}
+.rankCard p b{font:850 italic 16px/1.25 system-ui,sans-serif;color:#ffd98a}
+.orderList{display:grid;gap:clamp(6px,1.7vh,14px)}
+.orderList .order{grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;padding:clamp(6px,1.8vh,16px) 12px clamp(10px,2.4vh,19px) 16px;background:#0d1b31;font:800 italic clamp(15px,3.9vh,21px)/1.25 system-ui,sans-serif;color:#e6effa}
+.orderList .order span{white-space:normal;text-wrap:balance;word-break:keep-all}
+.orderList .order em{font:750 clamp(14px,3.4vh,18px)/1.3 system-ui,sans-serif;color:#ffcb6a}
+.orderList .order:not(.on){grid-template-columns:minmax(0,1fr) auto auto}
+.orderList .order button{grid-area:1/3/3/4;align-self:center;display:grid;gap:1px;min-width:84px;min-height:44px;margin:0;padding:5px 10px;border:0;border-radius:0;cursor:pointer;color:#cfe0f2;background:#1a2f4d;clip-path:var(--bevel);--bevel:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}
+.orderList button b{font:750 13px/1.25 system-ui,sans-serif}.orderList button i{font:650 12px/1.25 system-ui,sans-serif;color:#a9bfd8;font-variant-numeric:tabular-nums}
+.orderList button.ask{background:#ffcb6a;color:#2a1a02}.orderList button.ask i{color:#4a3208}
+.orderList button:disabled{opacity:.5;cursor:default}
+.orderList button:not(:disabled):is(:hover,:focus-visible){outline:none;box-shadow:inset 0 0 0 2px #fff}
+.orderList .order em{grid-row:1/3;align-self:center}
+.orderList .order small{grid-area:2/1;font:650 12px/1.3 system-ui,sans-serif;color:#a9bfd8;font-variant-numeric:tabular-nums}
+.orderList .order u{left:0;right:0;bottom:0;height:4px;transform:none;background:linear-gradient(#60f4ff,#60f4ff) 0/var(--k) 100% no-repeat #20314e}
+.orderList .order.on{background:linear-gradient(100deg,#3a2c12,#141f33 60%);color:#ffd98a}.orderList .order.on u{background:#ffc14e}
+.orderBonus{display:flex;justify-content:space-between;gap:12px;padding:2px 16px 0;font:650 13px/1.4 system-ui,sans-serif;color:#a9bfd8}
+.orderBonus b{color:#ffcb6a;font-weight:800;white-space:nowrap}
+
+/* 격납고: 도색대와 여섯 대 */
+#bay #hIndex{gap:4px}
+#hIndex i{width:15px}#hIndex .own{background:#5f7da6}#hIndex .lit{width:32px;background:var(--ice)}
+#hPaint{position:absolute;left:4vw;top:50%;transform:translateY(-50%);display:grid;gap:0;z-index:1}
+#ui #hangar #hPaint button{position:relative;width:46px;height:clamp(29px,8.6vh,46px);padding:0;margin:0;border:0;background:none;border-radius:0;cursor:pointer;display:grid;place-items:center;clip-path:none}
+#hPaint button:before{content:"";position:absolute;left:7px;right:9px;top:50%;height:12px;margin-top:-6px;transform:skewX(-20deg);background:var(--c,linear-gradient(90deg,#7dffd8 50%,#ff57b4 50%));opacity:.86;transition:.16s}
+#hPaint .on:before{height:20px;margin-top:-10px;right:3px;opacity:1;box-shadow:0 0 0 2px #050d1c,0 0 0 4px #fff}
+#hPaint .no:before{opacity:.32}
+#hPaint b{position:relative;font:850 italic 13px/1 system-ui,sans-serif;color:#fff;text-shadow:0 1px 3px #000,0 0 3px #000;margin-left:-2px}
+#hPaint button:focus-visible{outline:2px solid #fff;outline-offset:-1px}
+.systems .hact .buy.goal{background:#17253e;color:#ffdc95;font-size:13px;line-height:1.3;opacity:1!important}
+@media(orientation:landscape) and (max-height:540px){
+ #ui #start #startOrders{grid-area:auto;position:absolute;left:4vw;bottom:clamp(8px,4vh,26px);width:min(29vw,250px)}
+ #orders{padding-bottom:4px}
+}
+@media(max-width:700px){#ui #start #startOrders{width:min(100%,240px)}}
+@media(orientation:landscape) and (max-width:739px){
+ #overOrders{display:none}
+ .orderBonus{padding-inline:12px}
+}
+@media(orientation:landscape) and (max-height:372px){#overOrders{display:none}}
+@media(orientation:portrait){
+ #ui #start #startOrders{grid-area:8/1;width:100%}
+ #orders{grid-template-columns:1fr;align-content:start;gap:20px}
+ .rankCard strong{font-size:clamp(54px,18vw,120px)}
+ #overOrders{grid-area:4/1;margin:0}
+ #ui #over:not(.off) :is(.overScore,.overGate){grid-row:auto}
+ #ui #over:not(.off) .overGate{grid-row:1}#ui #over:not(.off) .overScore{grid-row:2}
+ #hPaint{top:42%}
+}
+@media(orientation:portrait) and (max-height:700px){#overOrders{display:none}}
+/* 좁은 화면: 몫을 진행 수치 옆으로 내리고, 도색대는 세로 화면에서 위쪽 한 줄로 눕힌다 */
+@media(max-width:700px){
+ .orderList .order:not(.on){grid-template-columns:auto minmax(0,1fr) auto}
+ .orderList .order span{grid-area:1/1/2/3}
+ .orderList .order small{grid-area:2/1;white-space:nowrap}
+ .orderList .order em{grid-area:2/2;justify-self:start;font-size:13px}
+ .orderList .order.on em{grid-area:1/2/3/3;justify-self:end}
+ .orderList .order{font-size:15px;padding-inline:12px 10px}
+}
+@media(orientation:landscape) and (max-width:739px){
+ #ui #start #startOrders{width:min(37vw,250px)}
+ #orders{grid-template-columns:minmax(116px,25%) minmax(0,1fr);gap:18px}
+ .rankCard strong{font-size:clamp(48px,20vh,76px)}
+ .orderList{gap:5px}
+ .orderList .order{padding-block:5px 9px;font-size:14px}
+}
+@media(orientation:portrait){
+ #hPaint{left:auto;right:3vw;top:4vh;transform:none;grid-auto-flow:column}
+ #ui #hangar #hPaint button{width:clamp(35px,11vw,46px);height:44px}
+ #hPaint button:before{left:4px;right:5px}#hPaint .on:before{right:4px}
+}
+@media(orientation:landscape) and (max-width:600px){#route[data-tab=orders] #rSum span{display:none}}
+@media(orientation:landscape) and (max-width:739px){:root:not(:lang(ko)) #ui #start #startOrders{width:min(42vw,260px)}}
+/* 낮은 화면에서 보상 단추가 둘 다 보이면 임무는 제목 줄만 남긴다. 다시 시작이 앱의 닫기 단추 자리로 밀리지 않는다. */
+@media(orientation:landscape) and (max-height:440px){
+ #over:has(#salvAd:not([style*="none"])) #overOrders .order{display:none}
+ #overOrders{margin-top:6px}
+}

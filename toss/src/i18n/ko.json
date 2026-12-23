@@ -284,8 +284,8 @@
     "Honors": "명예",
     "LANTERN": "랜턴",
     "Earned": "획득",
-  "Completed": "완료",
-  "Unknown keeper": "정체 모를 문지기",
+    "Completed": "완료",
+    "Unknown keeper": "정체 모를 문지기",
     "LAST GATE": "마지막 관문",
     "SHATTER BELT": "파편 지대",
     "PALE DWARF": "백색 왜성",
@@ -347,7 +347,7 @@
     "Full colors": "빈칸 없는 훈장함",
     "Earn all 24 medals on one difficulty": "한 난이도에서 훈장 24개 모두",
     "New shape": "새로운 형태",
-    "Evolve a weapon": "무기 진화",
+    "Evolve a weapon": "무기 1개 진화",
     "Five storms": "다섯 폭풍",
     "Evolve all five weapons": "다섯 가지 진화 모두",
     "Paper thin": "종이 한 장",
@@ -361,19 +361,161 @@
     "Swarm breaker": "떼를 부순 자",
     "Destroy 10,000 enemies": "적 10,000기 격추",
     "Full hangar": "가득 찬 격납고",
-    "Own all three ships": "기체 세 대 보유",
     "Fully tuned": "완전 정비",
     "Max every upgrade on one ship": "한 기체의 강화 모두 최대",
     "On duty": "근무 중",
     "Finish 7 daily contracts": "오늘의 작전 7번 완료",
     "Hold the door": "문을 지키며",
-    "Reach wave 50": "웨이브 50 도달"
+    "Reach wave 50": "웨이브 50 도달",
+    "IRON TIDE": "아이언 타이드",
+    "HALO HIVE": "헤일로 하이브",
+    "LAST COMET": "라스트 코멧",
+    "CLOSE ASSAULT": "근접 돌격형",
+    "ESCORT CARRIER": "호위 모함형",
+    "STREAK RACER": "연속 격추형",
+    "HP +15% / Speed −5%": "체력 +15% / 속도 −5%",
+    "Breakwater": "방파제",
+    "DMG −20% · HP −5%": "공격력 −20% · 체력 −5%",
+    "Wing Pair": "한 쌍의 날개",
+    "Two escorts fly and fire beside you": "호위기 두 대가 양옆에서 함께 사격",
+    "Speed +15% · Surge +10% / HP −35% · DMG −10%": "속도 +15% · 서지 +10% / 체력 −35% · 공격력 −10%",
+    "Long Tail": "긴 꼬리",
+    "Every 8 kills +5% damage, up to +60%. A hit halves it": "8기를 격추할 때마다 공격력 +5%, 최대 +60%. 맞으면 절반",
+    "Factory finish": "기본 도색",
+    "Ember": "잔불",
+    "Acid": "산성비",
+    "Violet": "보랏빛",
+    "Gold": "금빛",
+    "Frost": "서리",
+    "Paint": "도색",
+    "Join fleet": "함대에 합류",
+    "Orders": "임무",
+    "Flight rank": "비행 계급",
+    "Done": "완료",
+    "All rank rewards earned": "계급 보상을 모두 받았습니다",
+    "Finish all three to rank up": "세 임무를 모두 끝내면 계급 상승",
+    "Evolve a weapon in one flight": "한 번의 비행에서 무기 1개 진화",
+    "Own all six ships": "기체 여섯 대 모두 보유",
+    "Flight leader": "편대장",
+    "Reach flight rank 6": "비행 계급 6 달성",
+    "Wing commander": "비행단장",
+    "Reach flight rank 12": "비행 계급 12 달성",
+    "Toll collector": "통행료 징수원",
+    "Clear 50 gates": "관문 50회 통과",
+    "Not a scratch": "흠집 하나 없이",
+    "Clear a gate without hull damage": "맞지 않고 관문 통과",
+    "Three quiet minutes": "고요한 3분",
+    "Fly 180 seconds without a hit": "맞지 않고 180초 비행",
+    "Long haul": "먼 길의 벌이",
+    "Clear gate 4 with this ship": "이 기체로 4관문 통과",
+    "Reach flight rank 8": "비행 계급 8 달성",
+    "+45% damage inside the amber line. Kills there charge SURGE": "호박색 선 안쪽의 적에게 공격력 +45%. 거기서 격추하면 서지 충전",
+    "Bring home 100,000 salvage": "자원 100,000 모으기",
+    "Finish a daily contract": "오늘의 작전 완료",
+    "Skip": "건너뛰기",
+    "Skip it": "정말 넘기기"
   },
   "patterns": [
-    ["^Best ([\\d,]+)$", "최고 기록 $1"],
-    ["^Previous best ([\\d,]+)$", "이전 최고 $1"],
-    ["^(\\d+) waves? to (.+)$", "§2까지 $1웨이브"],
-    ["^(.+) · (\\d+)% hull left$", "§1 내구도 $2% 남음"],
+    [
+      "^(.+) in one flight$",
+      "한 번의 비행에서 §1"
+    ],
+    [
+      "^Destroy ([\\d,]+) enemies$",
+      "적 $1기 격추"
+    ],
+    [
+      "^Graze ([\\d,]+) shots$",
+      "적탄 $1회 스치기"
+    ],
+    [
+      "^Release SURGE (\\d+) times$",
+      "서지 $1회 발동"
+    ],
+    [
+      "^Parry ([\\d,]+) shots with ORBIT$",
+      "궤도 칼날로 적탄 $1발 베기"
+    ],
+    [
+      "^Reach a (\\d+) kill chain$",
+      "$1연쇄 격추"
+    ],
+    [
+      "^Clear (\\d+) gates$",
+      "관문 $1개 통과"
+    ],
+    [
+      "^Clear (\\d+) gates without a breach$",
+      "돌파 없이 관문 $1개 통과"
+    ],
+    [
+      "^Clear (\\d+) gates without hull damage$",
+      "맞지 않고 관문 $1개 통과"
+    ],
+    [
+      "^Finish (\\d+) daily contracts$",
+      "오늘의 작전 $1회 완료"
+    ],
+    [
+      "^Collect ([\\d,]+) salvage$",
+      "자원 $1 모으기"
+    ],
+    [
+      "^Fly (\\d+) seconds without a hit$",
+      "맞지 않고 $1초 비행"
+    ],
+    [
+      "^Evolve (\\d+) weapons$",
+      "무기 $1개 진화"
+    ],
+    [
+      "^Raise a weapon to LV (\\d+)$",
+      "무기 하나를 LV $1까지"
+    ],
+    [
+      "^✓ (.+) ◆ \\+([\\d,]+)$",
+      "✓ §1 ◆ +$2"
+    ],
+    [
+      "^Rank (\\d+) reward$",
+      "계급 $1 보상"
+    ],
+    [
+      "^Rank (\\d+)$",
+      "계급 $1"
+    ],
+    [
+      "^Flight rank (\\d+)$",
+      "비행 계급 $1"
+    ],
+    [
+      "^Opens at flight rank (\\d+)$",
+      "비행 계급 $1에서 열립니다"
+    ],
+    [
+      "^Paint · (.+)$",
+      "도색 · §1"
+    ],
+    [
+      "^(Earn 12 medals on one difficulty|Reach flight rank 8) · (\\d+) / (\\d+)$",
+      "§1 · $2 / $3"
+    ],
+    [
+      "^Best ([\\d,]+)$",
+      "최고 기록 $1"
+    ],
+    [
+      "^Previous best ([\\d,]+)$",
+      "이전 최고 $1"
+    ],
+    [
+      "^(\\d+) waves? to (.+)$",
+      "§2까지 $1웨이브"
+    ],
+    [
+      "^(.+) · (\\d+)% hull left$",
+      "§1 내구도 $2% 남음"
+    ],
     [
       "^SECTOR CLEARED ✦ CLEAR BONUS ([+][0-9,]+)$",
       "섹터 클리어 ✦ 클리어 보너스 $1"
