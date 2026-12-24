@@ -36,9 +36,8 @@ test('포털: CrazyGames SDK 로드 · 영문 UI · 이음새 no-op · 플레이
   await page.evaluate(() => (window as any).__die())
   await expect(page.locator('#over h1')).toHaveText('GAME OVER')
   expect(sb.filter(x => x.startsWith('POST'))).toHaveLength(0) // DEV 검수는 운영 점수 제출 금지
-  await page.click('#lbBtn2')
-  await expect(page.locator('#lb')).not.toHaveClass(/off/) // 포털은 자체 리더보드 화면
-  await page.click('#lbBack')
+  await expect(page.locator('#lbBtn2')).toBeHidden() // 점수 저장소가 쉬는 동안 순위표를 숨긴다
+  expect(sb).toHaveLength(0)
   expect(errs).toEqual([])
 })
 
