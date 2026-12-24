@@ -338,6 +338,9 @@ test('캔버스 문구(배너·수치) 번역 — 게임이 만드는 문자열 
     for (const b of boss) s.push('⚠ ' + b, '⚠ ' + b + ' ++', b + ' DOWN')
     for (const z of zones) s.push('▸ ENTERING ' + z)
     s.push(...(window as any).__test.routeWords(), 'Gate 4 · RED GIANT', 'Fly gate 4', 'From gate 4', 'Clear gate 3 to open this route.', 'Breaches 2 · Hull 64%',
+      'Beyond gate 8', 'Still open', 'Shut', 'Fly to the door', 'From the door', 'Eight keepers, one after another', 'Watches held', 'Each new watch', 'Door',
+      'Take one burden for the rest of this flight', 'Salvage +25%', 'WATCH 3', 'WATCH 12', '▸ WATCH 1 OF 8', '▸ WATCH 9', 'Watch 2 held', 'Watch 2 · THE DOOR', 'Borrows from MONARCH', 'Borrows from HIVE MOTHER · AEGIS RING',
+      '8 WATCHES HELD · WAVE 80', 'THE DOOR IS SHUT', 'THANK YOU, KEEPER', 'YOU ARE ON THE FAR SIDE', '— fly as long as you like', 'THE GATE WILL NOT CLOSE', '— hold the door for eight watches',
       'Daily contract done ◆ +500', '✦ Halfway home ◆ +400', 'Fly contract', 'Back tomorrow', 'Done today', 'Unknown keeper', 'Locked', 'LANTERN', 'RED GIANT', 'LAST GATE')
     for (const w of W) s.push('▸ ' + w + ' · LV3')
     W.forEach((w, i) => s.push('✦ ' + w + ' EVOLVED — ' + evo[i * 2], '✦ ' + w + ' EVOLVED — ' + evo[i * 2 + 1]))
@@ -413,6 +416,8 @@ test('전체 한글 화면 가로 폭별 시각 검수 자료', async ({ page })
   await navZoneClear(page, '항로 화면')
   await page.click('#gTrack .gate:nth-child(8)')
   await capture('route-locked')
+  await page.click('#gTrack .door')
+  await capture('route-door')
   await page.click('[data-tab=feats]')
   await capture('honors')
   await page.click('[data-tab=daily]')
@@ -789,7 +794,7 @@ test('보급과 보너스 광고가 이어져도 서지 시간을 보존한다',
   expect(errs).toEqual([])
 })
 
-test('41웨이브부터 회차와 남은 시간, 진행 막대가 오른쪽 안전 영역 안에 함께 보인다', async ({page}) => {
+test('41웨이브부터 불침번과 남은 시간, 진행 막대가 오른쪽 안전 영역 안에 함께 보인다', async ({page}) => {
   const {errs} = await open(page)
   for (const wave of [41,121,45]) {
     if (wave!==41) await page.reload()
@@ -797,7 +802,7 @@ test('41웨이브부터 회차와 남은 시간, 진행 막대가 오른쪽 안�
     await page.waitForFunction(()=>(window as any).__slice.state.ST==='play')
     await page.evaluate(w => (window as any).__test.setT((w-1)*20+.1),wave)
     await expect(page.locator('#wtag')).toHaveText('웨이브 '+wave)
-    await expect(page.locator('#wlap')).toHaveText(Math.ceil(wave/40)+'회차')
+    await expect(page.locator('#wlap')).toHaveText('불침번 '+Math.ceil((wave-40)/5))
     for (const [width,height] of [[667,375],[880,411],[932,430]]) {
       await page.setViewportSize({width,height})
       const tag=await page.locator('#wtag').boundingBox()

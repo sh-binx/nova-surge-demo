@@ -1,4 +1,4 @@
-// 41웨이브부터 회차와 초·보스가 폭을 다투는 실제 포털 HUD를 잰다.
+// 41웨이브부터 근무 번호와 초·보스가 폭을 다투는 실제 포털 HUD를 잰다.
 import { webkit } from 'playwright'
 import { fileURLToPath } from 'node:url'
 import assert from 'node:assert/strict'
@@ -42,7 +42,7 @@ try{
       rows.slice(i+1).some(b=>Math.min(r.right,b.right)-Math.max(r.x,b.x)>1&&Math.min(r.bottom,b.bottom)-Math.max(r.y,b.y)>2))
     return {label:group.innerText,issue,bar:group.querySelector('.bar').clientWidth,right:Math.round(Math.max(...rows.map(r=>r.right))-box.right)}
    })
-   if(result.issue||result.bar<30||!result.label.includes('LOOP '+Math.ceil(wave/40)))failures.push({width,wave,...result})
+   if(result.issue||result.bar<30||!result.label.includes('WATCH '+Math.ceil((wave-40)/5)))failures.push({width,wave,...result})
    if(process.env.NOVA_SHOTS&&width===880)await page.screenshot({path:process.env.NOVA_SHOTS+'/wave-'+wave+'.png'})
   }
  }

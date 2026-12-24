@@ -74,7 +74,8 @@ try{
    await page.evaluate(()=>sectorTest.resume())
    const again=await page.evaluate(()=>sectorTest.clear(80))
    assert.equal(again.bonus,25000)
-   assert.equal(again.visible,false)
+   assert.equal(again.visible,true) // 80웨이브는 닫히지 않는 문이 닫히는 때다
+   assert.match(await page.locator('.clear-title').textContent(),ko?/문이 닫혔습니다/:/THE DOOR IS SHUT/)
   }
   const {old,earned,raw,late}=await page.evaluate(d=>sectorTest.end(d),drone)
   const over=await state()
@@ -99,9 +100,9 @@ try{
   assert.ok(Math.min(...bounds.flat())>=-.5,JSON.stringify(bounds))
   await page.tap('#retryBtn',{timeout:4000})
   const retry=await state()
+  // 마지막 관문을 깬 뒤에는 닫히지 않는 문에서 다시 출발하고, 그 비행에는 섹터 클리어 보너스가 다시 붙지 않는다.
   assert.deepEqual([retry.ST,retry.wave,retry.bonus,retry.cleared,retry.carried,retry.balance,retry.best],
-   ['play',1,0,false,0,over.balance,over.best])
-  if(drone)assert.match(retry.hint,/marked drones/)
+   ['levelup',41,0,true,0,over.balance,over.best])
   await page.reload()
   await page.waitForFunction(()=>window.sectorTest!==undefined)
   const restored=await state()

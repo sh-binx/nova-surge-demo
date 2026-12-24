@@ -102,6 +102,7 @@ button,input{font:inherit}
 .hst .bb i{background:#7eb7c6!important}
 #ui:has(.modal.on) #pauseBtn,#ui:has(.reward.on) #pauseBtn{display:none}
 /* 40웨이브 돌파 후에도 전투가 이어지므로 입력은 통과시키고 HUD 위에만 표시한다. */
+#ui:has(#victory:not(.off)) #toast{visibility:hidden}
 #victory{pointer-events:none;background:radial-gradient(ellipse at center,#251c39da,rgba(2,4,12,.62) 74%);word-break:keep-all;text-wrap:balance;line-height:1.3}
 .clear-wave{font-size:12px;letter-spacing:.14em;color:#ceacff}
 .clear-title{font-size:clamp(28px,9vw,52px);font-weight:800;letter-spacing:.055em;color:#ffcf4a;text-shadow:0 0 24px #ffbe3966;margin:9px 0 4px}
@@ -279,7 +280,9 @@ body:has(#over:not(.off),#modal.on,#reward.on,#pause:not(.off)) #fx{visibility:h
  #ui #sbtn #surgeCue{font-size:12px}
  #ui #sideL .prow{position:absolute;bottom:68px;left:14px}
  #ui #loLabel{display:none}
- #ui #loadout{position:absolute;top:56px;left:14px;display:flex;flex-direction:row;flex-wrap:nowrap;max-width:91vw;overflow:hidden}
+ /* 강화는 무기 칸 위에 둔다. 위쪽에 두면 연속 격추 숫자와 웨이브 막대를 덮는다. */
+ #ui #loadout{position:absolute;bottom:96px;left:14px;display:flex;flex-direction:row;flex-wrap:nowrap;max-width:calc(100vw - 112px);overflow:hidden}
+ #ui #loadout.cmp{gap:clamp(1px,.5vw,8px)}#ui #loadout.cmp .loi{gap:1px}#ui #loadout.cmp .loic{width:clamp(14px,4.4vw,20px)}
  #ui #loadout .lonm{display:none}
  #ui #ebar{left:12%;right:12%;top:86px}
  #ui #toast{top:17%;width:80vw}
@@ -493,6 +496,7 @@ body:has(#over:not(.off),#modal.on,#reward.on,#pause:not(.off)) #fx{visibility:h
 #sideR .wv{display:grid;grid-template-columns:1fr auto;column-gap:4px;row-gap:3px;align-items:center;font-variant-numeric:tabular-nums}
 #sideR .wv #wtag{grid-row:1;grid-column:2;font-size:13px;line-height:18px;letter-spacing:0}
 #sideR .wv #wlap{grid-row:1;grid-column:1;justify-self:start;font:800 11px/18px system-ui,sans-serif;white-space:nowrap;color:#f7c968}
+#sideR .wv:has(#wlap:not(:empty)){min-width:146px;align-self:flex-end}
 #sideR .wv .wave{grid-row:2;grid-column:1/3;margin:0 40px 0 2px;height:5px}
 #sideR .wv .wrem{grid-row:2;grid-column:2;justify-self:end;font:700 11px/14px system-ui,sans-serif}
 #ui.playing #wtag{color:#fff5d3;font-weight:900;font-style:italic}
@@ -641,6 +645,17 @@ body:has(#modal.on,#reward.on) #toast{visibility:hidden}
 #build span{position:relative;flex:none;width:36px;height:36px;padding:2px;background:#0f2035;box-shadow:inset 0 0 0 1px #3a587755}
 #build span.cur{box-shadow:inset 0 0 0 1.5px #6ff0ff}
 #build b{position:absolute;right:2px;bottom:1px;font:900 italic 12px/1 system-ui,sans-serif;color:#fff;text-shadow:0 0 3px #000,0 1px 0 #000,1px 0 0 #000}
+/* 문을 지키는 동안 떠안는 조건: 강화 카드와 같은 틀에 붉은 빛 */
+:is(#cards,#pickFx) .card.burden{--edge:#ff8d9c;--deep:#3c1220;--glow:#d63a56}
+:is(#cards,#pickFx) button.card.burden{min-height:0;padding-bottom:20px}
+:is(#cards,#pickFx) .card.burden .rr{color:#2a1a02;background:#ffcb57}
+#modal.burden .pickhead:before,#modal.burden .pickhead:after{--c:#ff6f84}
+#modal.burden .pickhead h2{color:#ffe1e5;text-shadow:0 0 18px #ff3f5f80}
+#modal.burden .sub{text-align:center;text-wrap:balance}#modal.burden #rerollBtn{display:none}
+.cut{position:relative}.cut:before{content:"";position:absolute;z-index:2;left:50%;top:50%;width:76px;max-width:96%;height:7px;transform:translate(-50%,-50%) rotate(-38deg);background:#ff4d66;box-shadow:0 0 0 2px #1a0710}
+#build .term{box-shadow:inset 0 0 0 1px #ff8d9c88}#build .cut:before{height:3px;width:34px}
+#holdTerms{display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:10px}#holdTerms[hidden]{display:none}
+#holdTerms span{padding:3px 9px;font:700 12px/1.3 system-ui,sans-serif;color:#ffd3d9;background:#ff6f8422;transform:skewX(-10deg)}
 #rerollBtn{flex:none;min-height:44px;margin:0;padding:0 24px;border:0;border-radius:0;font:800 italic 13px system-ui,sans-serif;color:#dffbff;background:linear-gradient(160deg,#2b5a74,#143247);clip-path:polygon(9px 0,100% 0,calc(100% - 9px) 100%,0 100%)}
 
 /* 보스 체력 */
@@ -731,6 +746,18 @@ body:has(#modal.on,#reward.on) #toast{visibility:hidden}
  #bossIn .ghost{top:0;bottom:auto}
  #bossIn.win{height:22%}#bossIn.win .tell{bottom:50%;transform:translateY(50%)}
 }
+@media(orientation:portrait){
+ :is(#cards,#pickFx) .card.burden .rr{position:static;grid-area:3/2;justify-self:start;margin-top:8px}
+ :is(#cards,#pickFx) .card.burden .ds{grid-area:2/2;margin-top:3px}
+ :is(#cards,#pickFx) .card.burden:has(.rr) .nm{padding-right:0}
+ :is(#cards,#pickFx) button.card.burden{padding-bottom:13px}
+}
+/* 짧은 세로 화면: 강화 줄이 기체와 스침 표시 사이로 들어가게 줄인다. */
+@media(orientation:portrait) and (max-height:620px){
+ #ui #loadout{bottom:89px;max-width:calc(100vw - 104px)}
+ #ui #loadout.cmp{gap:1px}#ui #loadout.cmp .loi{gap:0}#ui #loadout.cmp .loic{width:14px}
+ #radio{bottom:max(112px,calc(env(safe-area-inset-bottom) + 112px))}
+}
 /* 아주 좁은 세로 화면: 그림을 줄여 단계 눈금과 진화 조건이 카드 안에 들어오게 한다. */
 @media(orientation:portrait) and (max-width:350px){
  .pickhead{margin-bottom:6px}.cards{gap:6px}
@@ -768,6 +795,7 @@ body:has(#modal.on,#reward.on) #toast{visibility:hidden}
 
 #radio{position:absolute;left:50%;top:clamp(36px,8.6vh,66px);transform:translateX(-50%);z-index:4;display:flex;align-items:center;gap:9px;max-width:min(54vw,560px);padding:6px 14px 6px 10px;pointer-events:none;background:linear-gradient(90deg,#071326eb,#071326b8 80%,#07132600);border-left:3px solid #ffc14e;color:#eaf3ff;font:600 13px/1.3 system-ui,sans-serif;text-align:left;text-wrap:balance;transition:opacity .25s}
 #radio.off{opacity:0}
+@media(orientation:landscape){#ui:has(#radio:not(.off)) #toast{top:max(22%,calc(clamp(36px,8.6vh,66px) + 54px))}}
 #radio b{flex:none;font:900 italic 12px/1 system-ui,sans-serif;color:#ffc14e}
 #ui:not(.playing) #radio,#ui:has(#modal.on,#reward.on,#pause:not(.off),#over:not(.off),#start:not(.off)) #radio{visibility:hidden}
 
@@ -786,6 +814,12 @@ body:has(#modal.on,#reward.on) #toast{visibility:hidden}
 #rSum b{color:#ffcb6a;font-size:16px;font-variant-numeric:tabular-nums}
 #gateCard{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(200px,31%);gap:18px;min-height:0;overflow:hidden;align-items:center;padding:0 0 0 clamp(4px,1.6vw,30px)}
 #gArt{position:absolute;z-index:-1;left:52%;top:50%;height:112%;max-width:62%;object-fit:contain;transform:translate(-42%,-50%);filter:drop-shadow(0 0 34px color-mix(in srgb,var(--boss) 55%,transparent))}
+/* 닫히지 않는 문: 틈으로 집의 빛이 새고, 버틴 횟수만큼 조각이 덮는다 */
+#gDoor{position:absolute;z-index:-1;left:52%;top:50%;height:112%;aspect-ratio:1;max-width:62%;transform:translate(-42%,-50%);background:url(fleet/hero-door-shut.webp) center/contain no-repeat;-webkit-mask:conic-gradient(#000 calc(var(--held)*45deg),transparent 0);mask:conic-gradient(#000 calc(var(--held)*45deg),transparent 0)}
+#route:has(#gDoor:not([hidden])) #gArt{background:radial-gradient(circle closest-side,#fffaf0 0 3%,#ffe2b0 7%,#ffb35c9c 17%,#c8592e5c 33%,#3a1c2e8c 52%,transparent 62%) center/contain no-repeat,radial-gradient(circle closest-side,#0a1024 60%,transparent 61%) center/contain no-repeat}
+#route:has(#gDoor:not([hidden])) #gateCard.shut #gDoor{display:none}
+@media(orientation:landscape){#route:has(#gDoor:not([hidden])) .gtext{max-width:calc(47vw - 33vh)}}
+@media(orientation:landscape) and (max-height:350px){#route:has(#gDoor:not([hidden])) #gLog p:not(:last-child){display:none}}
 #gateCard.shut #gArt{filter:brightness(0) drop-shadow(0 0 3px var(--boss)) drop-shadow(0 0 18px color-mix(in srgb,var(--boss) 60%,transparent));opacity:.85}
 .gtext{min-width:0;text-shadow:0 1px 3px #02060f,0 0 14px #02060f}
 #gNo{display:block;font:900 italic clamp(14px,2.4vh,22px)/1 system-ui,sans-serif;color:var(--boss)}
@@ -803,13 +837,22 @@ body:has(#modal.on,#reward.on) #toast{visibility:hidden}
 #rGo{min-height:clamp(46px,8.4vh,72px);border:0;cursor:pointer;clip-path:var(--bevel);background:linear-gradient(105deg,#ffcf58,#ff873d);color:#291308;font:950 italic clamp(18px,3vh,28px)/1 system-ui,sans-serif;letter-spacing:-.03em}
 #rGo:is(:hover,:focus-visible){background:#ffdb76}
 #rGo:disabled{background:#1a2c47;color:#a9bfd8;cursor:default}
-#gTrack{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:clamp(4px,.7vw,12px)}
+#gTrack{display:grid;grid-template-columns:repeat(8,minmax(0,1fr)) minmax(0,1.25fr);gap:clamp(4px,.7vw,12px)}
 #gTrack .gate{position:relative;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;min-width:0;min-height:clamp(64px,13.5vh,124px);padding:7px 9px 9px;border:0;cursor:pointer;overflow:hidden;background:#0c1c33;clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px);color:#fff}
 #gTrack .gate:before{content:"";position:absolute;inset:0;background:linear-gradient(100deg,#0c1c33 14%,transparent 70%),var(--face) 84% 50%/auto 116% no-repeat;opacity:.9}
 #gTrack .gate:after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:transparent}
 #gTrack .gate b{position:relative;font:950 italic clamp(20px,4vh,38px)/.9 system-ui,sans-serif;letter-spacing:-.04em;text-shadow:0 1px 4px #000}
 #gTrack .gate .mdl{position:relative}
 #gTrack .won{background:#142c4d}
+#gTrack .door:before,#gTrack .door.cur:before{background:linear-gradient(100deg,#0c1c33 14%,transparent 62%),url(fleet/hero-door.webp) var(--at) no-repeat,radial-gradient(circle at calc(100% - 30px) 50%,#ffe2b0,#ff9a4866 22px,transparent 46px)}
+#gTrack .door{--at:calc(100% + 34px) 50%/128px}
+#gTrack .door.cur{background:#3b2a2c}#gTrack .door.cur:before{opacity:1}
+#gTrack .door b{font-size:clamp(16px,2.9vh,24px)}
+#gTrack .leaf{position:absolute;right:-34px;top:calc(50% - 64px);width:128px;height:128px;background:url(fleet/hero-door-shut.webp) center/contain no-repeat;-webkit-mask:conic-gradient(#000 calc(var(--held)*45deg),transparent 0);mask:conic-gradient(#000 calc(var(--held)*45deg),transparent 0)}
+#gTrack .no .leaf{display:none}
+.seal{gap:2px}.seal s{width:8px}
+#bossIn.win .seal s{width:17px}
+#bossIn.win .seal s.new{animation-delay:.75s!important}
 #gTrack .no:before{filter:brightness(0);opacity:.55}#gTrack .no b{color:#8ea4c0}
 #gTrack .cur{background:color-mix(in srgb,var(--boss) 34%,#0c1c33)}
 #gTrack .cur:before{background:linear-gradient(100deg,color-mix(in srgb,var(--boss) 40%,#0c1c33) 14%,transparent 74%),var(--face) 84% 50%/auto 116% no-repeat}
@@ -839,7 +882,7 @@ body:has(#modal.on,#reward.on) #toast{visibility:hidden}
  #ui #route .rhead{gap:8px}#route .rtabs{gap:2px}#route .rtabs button{min-width:74px;padding:0 9px;font-size:14px}
 }
 @media(orientation:landscape) and (max-width:680px){
- #gTrack .mdl s{width:9px;height:5px}
+ #gTrack .mdl s{width:9px;height:5px}#gTrack .seal{gap:1px}#gTrack .seal s{width:6px}
  #ui #start #deck{gap:4px}#ui #start #deck>.hbtn{padding:4px;gap:5px}
  #ui #start #lbBtn:before{margin-right:5px;width:15px;height:13px}
  #routeBtn svg{width:15px;height:14px}
@@ -855,12 +898,25 @@ body:has(#modal.on,#reward.on) #toast{visibility:hidden}
  #gateCard .gtext{grid-row:2}.gside{grid-row:3}
  #gName{font-size:clamp(34px,11.5vw,64px)}
  #gLog p{font-size:14px;max-width:none}
- #gTrack{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+ #gTrack{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
  #gTrack .gate{min-height:62px}
+ #gTrack .door{grid-column:span 2}
+ #gDoor{left:50%;top:0;height:auto;width:92%;max-width:none;max-height:46%;transform:translate(-50%,0)}
  #feats{grid-template-columns:1fr}
- #radio{top:auto;bottom:max(98px,calc(env(safe-area-inset-bottom) + 98px));left:12px;transform:none;max-width:calc(100vw - 128px)}
+ #radio{top:auto;bottom:max(124px,calc(env(safe-area-inset-bottom) + 124px));left:12px;transform:none;max-width:calc(100vw - 24px)}
  #playBtn small,#retryBtn small{font-size:12px}
 }
+/* 짧은 세로 화면: 출격 단추가 잘리지 않게 이야기는 최근 한 줄만 두고 줄 높이를 줄인다. */
+@media(orientation:portrait) and (max-height:740px){
+ #ui #route:not(.off){gap:7px;padding-bottom:10px}
+ #gateCard{grid-template-rows:minmax(0,1fr) auto auto;gap:7px}
+ #gName{font-size:clamp(28px,9vw,40px)}
+ #gLog{margin-top:5px}#gLog p{font-size:13px;margin:0}#gLog p:not(:last-child){display:none}
+ #gMedals{padding-block:4px}#gateCard #rGo{min-height:48px;margin-top:6px}
+ #gTrack .gate{min-height:52px}
+ #gArt,#gDoor{max-height:50%}
+}
+@media(orientation:portrait) and (max-width:350px){#gTrack .gate:not(.door) .mdl s{width:10px}}
 @media(prefers-reduced-motion:reduce){#bossIn.win .mdl s.new{animation:none!important}#radio{transition:none}}
 
 /* 게임 오버: 멈춘 전장 위로 다음 보스가 다가온다. 왼쪽은 기록, 가운데는 항로, 오른쪽은 선택 */

@@ -65,8 +65,6 @@
     "ALL 8 BOSSES DOWN · WAVE 40": "보스 8체 격파 · 웨이브 40",
     "SECTOR CLEARED": "섹터 클리어",
     "YOU BEAT THE GAUNTLET, PILOT": "모든 관문을 돌파했다, 파일럿",
-    "ENDLESS PROTOCOL ENGAGED": "무한 프로토콜 가동",
-    " — bosses return stronger": " — 보스가 더 강해져 돌아와요",
     "PAUSED": "일시정지",
     "▶ Resume": "▶ 계속하기",
     "← Quit to Menu": "← 메뉴로 나가기",
@@ -421,7 +419,57 @@
     "Bring home 100,000 salvage": "자원 100,000 모으기",
     "Finish a daily contract": "오늘의 작전 완료",
     "Skip": "건너뛰기",
-    "Skip it": "정말 넘기기"
+    "Skip it": "정말 넘기기",
+    "THE DOOR": "닫히지 않는 문",
+    "Door": "문",
+    "Still open": "아직 열림",
+    "Shut": "닫힘",
+    "Eight keepers, one after another": "문지기 여덟이 차례로 옵니다",
+    "Watches held": "지킨 횟수",
+    "Each new watch": "새로 지킬 때마다",
+    "Fly to the door": "문으로 출격",
+    "From the door": "문에서 출발",
+    "Take one burden for the rest of this flight": "이번 비행 끝까지 떠안을 짐을 하나 고르세요",
+    "Enemy shots 20% faster": "적탄 20% 빨라짐",
+    "25% more enemies": "적 25% 증가",
+    "Last word": "마지막 한 발",
+    "Most enemies fire one last shot when destroyed": "적 대부분이 격추될 때 한 발을 쏩니다",
+    "Mine tide": "밀려오는 기뢰",
+    "A mine drifts in every 6 seconds": "6초마다 기뢰가 하나씩 흘러옵니다",
+    "Old guard": "노련한 적",
+    "Three times as many veterans": "강화된 적이 세 배로 늘어납니다",
+    "Max hull 25% lower": "최대 선체 25% 감소",
+    "Cold engine": "식은 엔진",
+    "SURGE charges 35% slower": "서지 충전 35% 느려짐",
+    "Closed dock": "닫힌 정비창",
+    "No repairs between waves": "웨이브 사이에 수리하지 않습니다",
+    "Thick shells": "두꺼운 외피",
+    "Enemies 35% tougher": "적 내구도 35% 증가",
+    "Full arsenal": "무기 총동원",
+    "Gate bosses borrow two weapons": "관문 보스가 무기를 두 개 빌려 옵니다",
+    "Open flank": "열린 측면",
+    "Breaches hurt twice as much": "돌파 피해 두 배",
+    "Home is cutting a new door. Eight pieces, one for each watch you hold.": "집에서 새 문을 만들고 있습니다. 모두 여덟 조각, 한 번 지켜 주실 때마다 하나씩 내립니다.",
+    "First piece is down. Every hauler is burning fuel to power it.": "첫 조각이 내려왔습니다. 화물선이 모두 연료를 태워 힘을 보태고 있습니다.",
+    "The signal has stopped asking. Now it only counts.": "신호가 더는 부르지 않습니다. 이제 숫자만 셉니다.",
+    "We traced it. The last crew on your side left it running.": "신호를 찾았습니다. 그쪽에 남았던 마지막 승무원이 켜 두고 간 것입니다.",
+    "They built the keepers so nobody would have to stand there again.": "그들이 문지기를 만들었습니다. 다시는 아무도 거기 서 있지 않아도 되도록.",
+    "Five pieces down. We can still see your engines through the gap.": "다섯 조각째입니다. 틈 사이로 아직 그쪽 엔진 불빛이 보입니다.",
+    "The swarm knows. It is not waiting its turn anymore.": "저 떼도 눈치챘습니다. 이제 차례를 기다리지 않습니다.",
+    "Last piece is moving. When it drops, do not come through.": "마지막 조각이 움직입니다. 내려오면 이쪽으로 넘어오지 마세요.",
+    "The door is shut. Thank you, keeper.": "문이 닫혔습니다. 고맙습니다, 문지기.",
+    "8 WATCHES HELD · WAVE 80": "불침번 여덟 번 완수 · 웨이브 80",
+    "THE DOOR IS SHUT": "문이 닫혔습니다",
+    "THANK YOU, KEEPER": "고맙습니다, 문지기",
+    "YOU ARE ON THE FAR SIDE": "이제 문 바깥입니다",
+    "— fly as long as you like": "— 원하는 만큼 더 비행하세요",
+    "THE GATE WILL NOT CLOSE": "문이 닫히지 않습니다",
+    "— hold the door for eight watches": "— 여덟 번 지켜 주세요",
+    "Half shut": "반쯤 닫힌 문",
+    "Hold the door for four watches": "불침번 네 번 완수",
+    "The last keeper": "마지막 문지기",
+    "Hold the door until it shuts": "문이 닫힐 때까지 지키기",
+    "Beyond gate 8": "8관문 너머"
   },
   "patterns": [
     [
@@ -535,14 +583,6 @@
     [
       "^LEVEL UP$",
       "레벨 업"
-    ],
-    [
-      "^LOOP (\\d+)$",
-      "$1회차"
-    ],
-    [
-      "^WAVE (\\d+) · LOOP (\\d+)$",
-      "웨이브 $1 · $2회차"
     ],
     [
       "^WAVE (\\d+)$",
@@ -667,6 +707,34 @@
     [
       "^Evolves: (.+)$",
       "진화 재료 · §1"
+    ],
+    [
+      "^Salvage \\+(\\d+)%$",
+      "자원 +$1%"
+    ],
+    [
+      "^(▸ )?WATCH (\\d+)$",
+      "$1불침번 $2"
+    ],
+    [
+      "^▸ WATCH (\\d+) OF (\\d+)$",
+      "▸ 불침번 $1 / $2"
+    ],
+    [
+      "^Watch (\\d+) held$",
+      "불침번 $1 완수"
+    ],
+    [
+      "^Watch (\\d+) · (.+)$",
+      "불침번 $1 · §2"
+    ],
+    [
+      "^Borrows from (.+) · (.+)$",
+      "§1, §2의 무기를 빌림"
+    ],
+    [
+      "^Borrows from (.+)$",
+      "§1의 무기를 빌림"
     ]
   ]
 }
