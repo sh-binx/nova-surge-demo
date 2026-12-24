@@ -193,6 +193,10 @@
   .hact .sel.on{background:#35e6ff;color:#04212b}
   .hbal{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:#ffcf4a;margin-top:12px}
   .hback{pointer-events:auto;cursor:pointer;font-family:ui-monospace,Menlo,monospace;font-size:12.5px;color:#8b97b9;margin-top:8px;padding:15px 26px;display:inline-block} /* 모바일 터치 히트영역 ≥44 */
+#tally{margin:22px 16px 0;text-align:center;font:500 12.5px/1.6 system-ui,sans-serif;color:#a9b7cc;letter-spacing:0;pointer-events:auto}
+#tally :is(button,a){display:inline-block;min-height:44px;margin:0;padding:0 9px;background:none;border:0;color:#eaf3ff;font:inherit;line-height:44px;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+#tally :is(button,a):focus-visible{outline:2px solid #fff;outline-offset:-4px}
+#tally [hidden]{display:none}
 </style>
 <link rel="stylesheet" href="polish.css?v=ui-20261117-final">
 </head>
@@ -4514,12 +4518,14 @@ function updateStartBal(){const _b=document.getElementById('startBalV');if(_b)_b
 function pSet(k,v){try{localStorage.setItem(k,v)}catch(e){};try{if(CG_READY&&CG&&CG.data)CG.data.setItem(k,v)}catch(e){}} // 저장 이중화 — CG data 미러(iframe localStorage 유실 대비, v1 QA 전례)
 function saveMeta(){pSet('ns2_meta',JSON.stringify(META));updateStartBal()}
 // ── 리더보드 (Supabase, 공개 키 · RLS 보호) ──
+// 저장소가 쉬는 동안에는 열리지 않는 순위표를 보여 주지 않는다. 다시 켜려면 저장소를 깨운 뒤 true로 바꾼다.
+const LB_ON=false
 const SB_URL='https://znboesjyunfkfqepsumu.supabase.co',SB_KEY='sb_publishable_sTVWvwymVH3nR0NTvE6M0w_rSr_gHi4'
 let PNAME=(localStorage.getItem('ns2_name')||('PILOT-'+Math.floor(1000+Math.random()*9000))).slice(0,16)
 try{localStorage.setItem('ns2_name',PNAME)}catch(e){}
 let PBEST=+(localStorage.getItem('ns2_best')||0)
 const _sbH={'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY}
-function submitScore(score,wave,diff,dur){if(DEV||!(score>0))return // 서버(Edge Function) 타당성 검증 경유 — 직접삽입 차단됨
+function submitScore(score,wave,diff,dur){if(!LB_ON||DEV||!(score>0))return // 서버(Edge Function) 타당성 검증 경유 — 직접삽입 차단됨
  fetch(SB_URL+'/functions/v1/submit-run',{method:'POST',headers:{..._sbH,'Content-Type':'application/json'},body:JSON.stringify({name:PNAME,score,wave,diff,dur})}).catch(()=>{})}
 function fetchBoard(){return fetch(SB_URL+'/rest/v1/runs?select=name,score,wave,diff&order=score.desc&limit=100',{headers:_sbH}).then(r=>r.ok?r.json():null).catch(()=>null)}
 // ── CrazyGames SDK v3 (광고·게임플레이 이벤트 · 오프플랫폼은 목업 폴백) ──
@@ -5602,6 +5608,7 @@ function openLB(){AU.unlock();ST='lb';$('start').classList.add('off');$('over').
  fetchBoard().then(renderLB)}
 function closeLB(){$('lb').classList.add('off');$('over').classList.add('off');$('start').classList.remove('off');ST='start'}
 $('lbBtn').onclick=openLB;$('lbBtn2').onclick=openLB;$('lbBack').onclick=closeLB
+if(!LB_ON)$('lbBtn').style.display=$('lbBtn2').style.display='none'
 $('lbName').addEventListener('change',e=>{PNAME=(e.target.value.trim()||PNAME).slice(0,16);pSet('ns2_name',PNAME);e.target.value=PNAME})
 $('retryBtn').onclick=()=>cgMidgame(begin) // 재시작 시 미드게임 인터스티셜(있으면)
 // ── 일시정지 ──
@@ -5728,6 +5735,69 @@ if(DEV)window.__test={ // 하네스 전용 검증 레버 (DEV 게이트 — 공�
  killBoss:()=>{const f=foes.find(x=>x.boss);if(f)kill(f);return !!f}, // 보스→크레이트 경로 검증
  bgSRGB:()=>'#'+(scene.background?scene.background.clone().convertLinearToSRGB().getHexString():'000000') // 표시 sRGB 배경색
 }
+/* ===== 웹 공개판 이용 집계 =====
+ * 방문 수, 플레이 시간, 처음 온 날부터 지난 날수만 센다. 이름, 점수, 저장 기록은 보내지 않는다.
+ * 날수는 이 기기 안에서 계산하므로 서버는 같은 사람인지 알 수 없다. 우리 공개 주소가 아니면 아무것도 하지 않는다. */
+;(()=>{
+ if(location.hostname!=='sh-binx.github.io'||navigator.webdriver&&!window.__tallyTest)return
+ const read=k=>{try{return localStorage.getItem(k)}catch{return null}}
+ const write=(k,x)=>{try{localStorage.setItem(k,x);return localStorage.getItem(k)===x}catch{return false}}
+ const refused=navigator.globalPrivacyControl===true||navigator.doNotTrack==='1'
+ let off=read('ns2_tally')==='off'
+ const kstDay=()=>new Date(Date.now()+324e5).toISOString().slice(0,10)
+ const from=(()=>{
+  let host='';try{host=new URL(document.referrer).hostname}catch{}
+  return !host?'direct':host==='undefined-labs.dev'||host.endsWith('.undefined-labs.dev')?'home'
+   :/(^|\.)(google|bing|naver|daum|duckduckgo|yahoo)\./.test(host)?'search':'other'
+ })()
+ let v,last=performance.now(),runT=Infinity
+ function visit(load){
+  const day=kstDay(),[since,seenDay]=(read('ns2_since')||'').split('|')
+  // 집계를 넣기 전부터 하던 사람은 첫날을 알 수 없어 0으로 적어 둔다.
+  const start=/^\d{4}-\d\d-\d\d$/.test(since)?since:since==='0'||read('ns2_meta')||read('ns2_best')?'0':day
+  const kept=!off&&!refused&&write('ns2_since',start+'|'+day)
+  v={day,load,id:Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>(b%36).toString(36)).join(''),
+   nth:!kept||start==='0'?99:Math.min(30,Math.max(0,Math.round((Date.parse(day)-Date.parse(start))/864e5))),
+   first:kept&&seenDay!==day?1:0,seq:0,runs:0,play:0,seen:0,sent:''}
+ }
+ function count(){
+  const now=performance.now(),step=Math.min(1500,now-last);last=now
+  if(document.hidden)return
+  v.seen+=step
+  if(ST!=='play')return
+  v.play+=step
+  if(S.t<runT&&++v.runs===1)send()
+  runT=S.t
+ }
+ function send(){
+  if(off||refused||v.seq>=12)return
+  const seen=Math.min(86400,Math.round(v.seen/1e3)),data={n:Math.min(999,v.runs),p:Math.min(seen,Math.round(v.play/1e3)),a:seen}
+  const now=JSON.stringify(data)
+  if(now===v.sent)return
+  v.sent=now;v.seq++
+  fetch('https://undefined-labs.dev/api/play-stats',{method:'POST',mode:'no-cors',credentials:'omit',keepalive:true,body:JSON.stringify({
+   g:'nova-surge',ver:'2.0.0',day:v.day,s:v.id,seq:v.seq,d:v.nth,f:v.first,t:matchMedia('(pointer:coarse)').matches?1:0,
+   l:/^ko/i.test(navigator.language)?'ko':'en',r:from,ld:v.load,...data})}).catch(()=>{})
+ }
+ visit(document.hidden?0:Math.min(600000,Math.round(performance.now())));send()
+ setInterval(count,500)
+ document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){send();return}
+  last=performance.now()
+  // 창을 닫지 않고 다음 날 돌아온 것도 새 방문이다.
+  if(v.day!==kstDay()){visit(0);runT=Infinity;send()}
+ })
+ addEventListener('pagehide',send)
+ const note=document.createElement('p'),text=document.createElement('span'),flip=document.createElement('button'),more=document.createElement('a')
+ note.id='tally';flip.type='button';more.textContent='Details'
+ more.href='https://undefined-labs.dev/privacy';more.target='_blank';more.rel='noopener'
+ function label(){
+  text.textContent=refused?'Your browser asks not to be tracked, so play is not counted.':off?'Play counts are off.':'We count visits and play time, never names.'
+  flip.textContent=off?'Turn on':'Turn off';flip.hidden=refused
+ }
+ flip.onclick=()=>{off=!off;write('ns2_tally',off?'off':'on');if(off)try{localStorage.removeItem('ns2_since')}catch{};label()}
+ label();note.append(text,' ',flip,more);$('pause').append(note)
+})()
 })()
 </script>
 <script>
