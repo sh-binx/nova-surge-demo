@@ -5,7 +5,7 @@
 @font-face{font-family:NSKRB;src:url(./assets/nskr-900.woff2) format('woff2');font-weight:100 900;font-display:swap}
 
 /* ── Safe area: UI 레이어 전체를 인셋 안으로(캔버스는 풀스크린 유지) ── */
-#ui{top:var(--sa-t,0px);right:var(--sa-r,0px);bottom:var(--sa-b,0px);left:var(--sa-l,0px)}
+#ui{top:var(--sa-t,0px);right:calc(var(--sa-r,0px) + 100% - 100%/var(--k,1));bottom:calc(var(--sa-b,0px) + 100% - 100%/var(--k,1));left:var(--sa-l,0px)}
 /* 우상단 = 토스 게임 내비게이션 바(더보기·X) 자리 — 오른쪽 HUD 패널을 그 아래에서 시작 */
 .side.right{padding-top:calc(var(--nav,52px) + 6px)}
 html{font-variant-numeric:tabular-nums}

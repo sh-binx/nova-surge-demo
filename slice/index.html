@@ -60,7 +60,8 @@ THE SOFTWARE.
   #c,#fx{position:fixed;inset:0;width:100%;height:100%;display:block} /* 가로모드: 창 전체 채움 */
   #fx{pointer-events:none}
   .vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse 85% 75% at 50% 45%,transparent 55%,rgba(2,4,10,.5) 100%)}
-  #ui{position:fixed;inset:0;pointer-events:none;color:#eaf0ff} /* 가로모드: 창 전체 — 좌우 UI 패널 포함 */
+  :root{--k:1;--vw:1vw;--vh:1vh} /* 1920×1080 보다 큰 창에서 화면 글자와 단추를 키우는 배율. resize() 가 정한다 */
+  #ui{position:fixed;inset:0 calc(100% - 100%/var(--k)) calc(100% - 100%/var(--k)) 0;transform:scale(var(--k));transform-origin:0 0;pointer-events:none;color:#eaf0ff} /* 가로모드: 창 전체 — 좌우 UI 패널 포함 */
   /* 인게임 HUD(.side)는 아래 .side 규칙에서 playing일 때만 표시 */
   .startbal{margin-top:14px;font-family:ui-monospace,Menlo,monospace;font-weight:800;font-size:15px;color:#ffcf4a;letter-spacing:.5px}
   .startbal small{color:#8792b5;font-weight:600;font-size:11px;letter-spacing:1px;display:block;margin-bottom:2px}
@@ -69,7 +70,7 @@ THE SOFTWARE.
   .top{position:absolute;top:calc(env(safe-area-inset-top,0) + 10px);left:50%;transform:translateX(-50%);width:min(560px,calc(100% - 24px));display:flex;flex-direction:column;gap:6px} /* 폭 제한+중앙 — 와이드 화면에서 전체 폭 스프롤 방지 */
   .barwrap{display:flex;align-items:center;gap:8px;font-family:ui-monospace,Menlo,monospace;font-weight:800;font-size:13px;text-shadow:0 1px 3px #000}
   /* ===== 가로모드 좌우 UI 패널 ===== */
-  .side{position:absolute;top:0;bottom:0;width:clamp(148px,15vw,208px);display:flex;flex-direction:column;gap:11px;padding:calc(env(safe-area-inset-top,0) + 18px) 15px 16px;pointer-events:none}
+  .side{position:absolute;top:0;bottom:0;width:clamp(148px,15*var(--vw),208px);display:flex;flex-direction:column;gap:11px;padding:calc(env(safe-area-inset-top,0) + 18px) 15px 16px;pointer-events:none}
   .side.left{left:0;background:linear-gradient(90deg,rgba(6,10,22,.86),rgba(6,10,22,.5) 78%,transparent)}
   .side.right{right:0;background:linear-gradient(270deg,rgba(6,10,22,.86),rgba(6,10,22,.5) 78%,transparent);text-align:right}
   .side .barwrap{gap:7px}
@@ -165,7 +166,7 @@ THE SOFTWARE.
   .adplay .big{font-size:40px;margin-bottom:10px}
   .center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:auto;text-align:center;background:rgba(2,4,10,.35)}
   .center.off{display:none}
-  .center h1{font-family:'Arial Black',sans-serif;font-size:clamp(30px,9vw,52px);color:#35e6ff;letter-spacing:1px;text-shadow:0 0 24px rgba(53,230,255,.6);line-height:1}
+  .center h1{font-family:'Arial Black',sans-serif;font-size:clamp(30px,9*var(--vw),52px);color:#35e6ff;letter-spacing:1px;text-shadow:0 0 24px rgba(53,230,255,.6);line-height:1}
   .center .tag{font-family:ui-monospace,Menlo,monospace;font-size:13px;color:#a7b4d6;margin:10px 0 18px;letter-spacing:1px}
   .center .difflabel{font-family:ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:2px;color:#6b779c;margin-bottom:8px}
   .diffsel{display:flex;gap:8px;justify-content:center;margin-bottom:22px}
@@ -173,7 +174,7 @@ THE SOFTWARE.
   .dchip.on{color:#04210f;border-color:transparent}
   .dchip.e.on{background:#4ade80}.dchip.n.on{background:#35e6ff}.dchip.h.on{background:#ff5d6c;color:#fff}
   #lb .lbsub{font-family:ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:2px;color:#8792b5;margin:2px 0 16px}
-  .lblist{width:min(92vw,440px);display:flex;flex-direction:column;gap:3px;min-height:200px;max-height:min(56vh,440px);overflow-y:auto;padding-right:4px}
+  .lblist{width:min(92*var(--vw),440px);display:flex;flex-direction:column;gap:3px;min-height:200px;max-height:min(56*var(--vh),440px);overflow-y:auto;padding-right:4px}
   .lblist::-webkit-scrollbar{width:6px}.lblist::-webkit-scrollbar-thumb{background:rgba(120,150,220,.3);border-radius:3px}
   .lbrow{display:grid;grid-template-columns:28px 1fr 22px 42px 76px;gap:8px;align-items:center;padding:8px 11px;border-radius:8px;background:rgba(120,150,220,.05);font-family:ui-monospace,Menlo,monospace;font-size:13px}
   .lbrow .df{font-weight:800;text-align:center;font-size:11px}
@@ -203,7 +204,7 @@ THE SOFTWARE.
   .tagmini{position:absolute;left:12px;bottom:calc(env(safe-area-inset-bottom,0) + 10px);font-family:ui-monospace,Menlo,monospace;font-size:10px;color:rgba(255,255,255,.35)}
   .hbtn{font-family:'Arial Black',sans-serif;font-size:15px;color:#35e6ff;background:rgba(53,230,255,.1);border:1px solid rgba(53,230,255,.5);border-radius:12px;padding:12px 32px;cursor:pointer;margin-top:14px}
   #hangar{background:rgba(3,6,13,.92)}
-  #hangar .hwrap{width:min(94vw,430px);display:flex;flex-direction:column;align-items:center}
+  #hangar .hwrap{width:min(94*var(--vw),430px);display:flex;flex-direction:column;align-items:center}
   #hcv{width:100%;aspect-ratio:4/3;display:block;border-radius:16px;background:radial-gradient(80% 70% at 50% 45%,rgba(53,230,255,.07),transparent 70%)}
   .hnav{display:flex;align-items:center;justify-content:space-between;width:100%;margin-top:2px}
   .hnav button{pointer-events:auto;font-family:ui-monospace,Menlo,monospace;font-size:22px;background:rgba(53,230,255,.08);border:1px solid rgba(53,230,255,.25);border-radius:10px;color:#35e6ff;cursor:pointer;padding:11px 20px;min-width:52px;min-height:46px} /* 모바일 터치 히트영역 */
@@ -4591,7 +4592,7 @@ const cam=new THREE.PerspectiveCamera(48,1,.1,220)
 const CAMP={x:0,y:14,z:16}
 cam.position.set(CAMP.x,CAMP.y,CAMP.z);cam.lookAt(0,0,-6)
 const fx=document.getElementById('fx'),fctx=fx.getContext('2d')
-let VW=1,VH=1,OX=0,OY=0 // OX/OY=레터박스 프레임 오프셋(입력 좌표 보정용)
+let VW=1,VH=1,GROW=1 // VW/VH=배율을 뺀 화면 크기, GROW=큰 창에서 글자와 단추를 키우는 배율. 창 좌표는 GROW 로 나눠 쓴다
 let renderDpr=0
 // 작은 탄과 피격 경고를 그리는 2D 캔버스는 원래 배율을 보존한다.
 // 터치 화면에서 두 구간 연속 프레임을 놓칠 때만 3D 픽셀 수를 줄인다.
@@ -4624,24 +4625,29 @@ function updateFieldFov(){
 function resize(){
  // WKWebView 회전 알림이 누락/지연되어도 CSS가 채운 실제 크기를 기준으로 복구한다.
  // setSize의 인라인 px 스타일은 세로 크기를 고정하므로 생성하지 않는다.
- const w=cv.clientWidth,h=cv.clientHeight,d=Math.min(window.devicePixelRatio||1,2)
- if(w<=0||h<=0)return
+ const fw=cv.clientWidth,fh=cv.clientHeight,d=Math.min(window.devicePixelRatio||1,2)
+ if(fw<=0||fh<=0)return
+ const grow=Math.max(1,Math.min(fw/1920,fh/1080)),w=fw/grow,h=fh/grow
  const ratio=Math.min(d,flightScale.cap)
- if(VW===w&&VH===h&&renderDpr===d){
+ if(VW===w&&VH===h&&GROW===grow&&renderDpr===d){
   if(renderer.getPixelRatio()!==ratio)renderer.setPixelRatio(ratio)
   return
  }
- if(VW!==w||VH!==h){
+ if(VW!==w||VH!==h||GROW!==grow){
   flightLayout++
   // 화면이 바뀌어도 기존 이동 목표는 유지한다. 새 좌표계에서 첫 샘플은 기준점으로만 쓴다.
   if(VW!==w&&steeringPointer!==null)dragX=null
  }
- VW=w;VH=h;renderDpr=d
- renderer.setPixelRatio(ratio);renderer.setSize(VW,VH,false)
+ if(GROW!==grow){
+  const root=document.documentElement.style
+  root.setProperty('--k',grow);for(const u of ['vw','vh'])root.setProperty('--'+u,grow>1?`calc(1${u}/${grow})`:'1'+u)
+ }
+ VW=w;VH=h;GROW=grow;renderDpr=d
+ renderer.setPixelRatio(ratio);renderer.setSize(fw,fh,false)
  cam.aspect=VW/VH;cam.updateProjectionMatrix()
  updateFieldFov()
  if(ST==='play')renderLoadout()
- fx.width=Math.floor(VW*d);fx.height=Math.floor(VH*d);fctx.setTransform(d,0,0,d,0,0)
+ fx.width=Math.floor(fw*d);fx.height=Math.floor(fh*d);fctx.setTransform(d*grow,0,0,d*grow,0,0)
 }
 addEventListener('resize',resize)
 scene.add(new THREE.HemisphereLight(0x9fc0ff,0x0d1526,.4))
@@ -5749,6 +5755,8 @@ function hitSparks(f,now){
 }
 const NUM=[],SPARK=[];const FLASH={r:0,c:0,w:0};let BANNER=null
 const _v=new THREE.Vector3()
+// 요소의 자리를 배율을 뺀 화면 좌표로 준다(2D 그림과 겹쳐 그릴 때)
+function placed(el){const r=el.getBoundingClientRect();return {left:r.left/GROW,top:r.top/GROW,width:r.width/GROW,height:r.height/GROW}}
 function toScr(x,y,z){_v.set(x,y,z).project(cam);return{x:(_v.x+1)/2*VW,y:(-_v.y+1)/2*VH}}
 function num(wx,wz,txt,col,size,personal=false){
  if(NUM.length>36&&!personal)return
@@ -5988,7 +5996,7 @@ function gateWalls(){
 // 돌진·광선 경고를 좌우 조작 영역에서 떼되 실제 공격 좌표는 유지한다.
 function measureFlightInset(){
  const box=$('ui').getBoundingClientRect()
- const inset=Math.max(0,box.left,innerWidth-box.right)
+ const inset=Math.max(0,box.left,innerWidth-box.right)/GROW
  if(inset!==flightInset){flightInset=inset;updateFieldFov()}
 }
 if(window.ResizeObserver)new ResizeObserver(measureFlightInset).observe(document.getElementById('ui'))
@@ -6985,7 +6993,7 @@ function salvHUD(){
 }
 function purseFX(dt){
  if(!PURSE.fly.length)return
- const b=$('salvIc').getBoundingClientRect(),c=fctx
+ const b=placed($('salvIc')),c=fctx
  for(let i=PURSE.fly.length-1;i>=0;i--){const f=PURSE.fly[i];f.t+=dt/.62
   if(f.t>=1){PURSE.fly.splice(i,1);const el=$('salvIc');if(el.animate)el.animate([{transform:'scale(1.55)',filter:'brightness(1.8)'},{transform:'scale(1)',filter:'none'}],{duration:240,easing:'ease-out'});continue}
   const k=f.t*f.t*(3-2*f.t),u=1-k,mx=f.x+(b.left-f.x)*.25+f.w*60,my=f.y-VH*.34
@@ -7088,7 +7096,7 @@ function toast(txt,ms,type){clearTimeout(toastQ);if(INTRO.on||wrecks.length){toa
 
 /* ============ 입력 ============ */
 let tx=0
-function toField(cx){return ((cx/VW)*2-1)*FW*1.18} // 창 기준 → 필드 x(가로 드래그로 조종)
+function toField(cx){return ((cx/GROW/VW)*2-1)*FW*1.18} // 창 기준 → 필드 x(가로 드래그로 조종)
 let steeringPointer=null,dragX=0,controlTouch=null,sideTap=null,flightLayout=0
 cv.addEventListener('pointerdown',e=>{
  if(ST!=='play'||steeringPointer!==null)return
@@ -7106,7 +7114,7 @@ function steer(e){
   if(dragX===null){dragX=e.clientX;return}
   const dx=e.clientX-dragX
   dragX=e.clientX
-  tx=clamp(tx+dx*2*FW*1.18/Math.min(VW,560),-FW,FW)
+  tx=clamp(tx+dx/GROW*2*FW*1.18/Math.min(VW,560),-FW,FW)
  }else tx=toField(e.clientX)
 }
 cv.addEventListener('pointermove',steer)
@@ -7431,7 +7439,7 @@ function buildStrip(){
 // 고른 카드는 판 진행을 붙잡지 않고 겹쳐서 터지며 사라진다.
 function pickGhost(c){
  if(reduceFX.matches||!c.animate)return
- const b=c.getBoundingClientRect(),z=$('ui').getBoundingClientRect(),g=c.cloneNode(true)
+ const b=placed(c),z=placed($('ui')),g=c.cloneNode(true)
  g.className+=' ghost';g.removeAttribute('data-upgrade');g.tabIndex=-1;g.setAttribute('aria-hidden','true')
  g.style.cssText+=';left:'+(b.left-z.left)+'px;top:'+(b.top-z.top)+'px;width:'+b.width+'px;height:'+b.height+'px'
  const shell=document.createElement('div');shell.id='pickFx';shell.append(g);$('ui').append(shell)
@@ -9400,7 +9408,7 @@ $('hcv').addEventListener('pointerdown',e=>{
  HG.drag={x:e.clientX,yaw:HG.yaw,id:e.pointerId}
 })
 $('hcv').addEventListener('pointermove',e=>{
- if(HG.drag?.id===e.pointerId)HG.yaw=HG.drag.yaw+(e.clientX-HG.drag.x)*6/e.currentTarget.clientWidth
+ if(HG.drag?.id===e.pointerId)HG.yaw=HG.drag.yaw+(e.clientX-HG.drag.x)/GROW*6/e.currentTarget.clientWidth
 })
 // 터치 화면은 두 번째 손가락에도 암묵적으로 캡처를 준다. 회전을 시작한 손만 해제한다.
 function endHangarDrag(e){
@@ -9476,7 +9484,8 @@ window.__hangarRefresh=()=>{
 }
 window.__hangarClose=()=>{$('hangar').classList.add('off');if($('dock').parentNode===$('bay'))$('start').prepend($('dock'))}
 function hgFit(){const cv=$('hcv'),w=cv.clientWidth,h=cv.clientHeight // 창 크기·회전·배치가 바뀌면 미리보기 비율을 다시 맞춘다(안 맞추면 기체가 눌려 보임)
- if(w&&h&&(w!==HG.fw||h!==HG.fh)){HG.fw=w;HG.fh=h;HG.r.setSize(w,h,false);HG.cam.aspect=w/h;HG.cam.updateProjectionMatrix()}}
+ const d=Math.min(devicePixelRatio*GROW,Math.max(2,GROW))
+ if(w&&h&&(w!==HG.fw||h!==HG.fh||d!==HG.fd)){HG.fw=w;HG.fh=h;HG.fd=d;HG.r.setPixelRatio(d);HG.r.setSize(w,h,false);HG.cam.aspect=w/h;HG.cam.updateProjectionMatrix()}}
 function hgOpen(){syncFleet();AU.unlock();ST='hangar'
  $('start').classList.add('off');$('hangar').classList.remove('off') // 먼저 표시 → 실측 크기 확보
  if(hgInit()===false){$('hangar').classList.add('off');$('start').classList.remove('off');ST='start';toast('Hangar could not open. Try again.',2200);return}
