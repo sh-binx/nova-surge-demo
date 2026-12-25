@@ -1,21 +1,21 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Nova Surge 2.0</title>
+<title>NOVA ACE</title>
 <script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHJlY3Qgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiByeD0iNyIgZmlsbD0iIzBhMTUyNiIvPjxjaXJjbGUgY3g9IjE2IiBjeT0iMTYiIHI9IjEyLjUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzM1ZTZmZiIgc3Ryb2tlLW9wYWNpdHk9Ii4yMiIgc3Ryb2tlLXdpZHRoPSIxLjYiLz48cGF0aCBkPSJNMTYgNSBMMjQuNiAyNS41IEwxNiAyMC44IEw3LjQgMjUuNSBaIiBmaWxsPSIjMzVlNmZmIi8+PHBhdGggZD0iTTE2IDUgTDE2IDIwLjggTDcuNCAyNS41IFoiIGZpbGw9IiMxNDk3YzQiLz48Y2lyY2xlIGN4PSIxNiIgY3k9IjEzLjUiIHI9IjEuNSIgZmlsbD0iI2VhZjlmZiIvPjwvc3ZnPg==">
 <link rel="apple-touch-icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHJlY3Qgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiByeD0iNyIgZmlsbD0iIzBhMTUyNiIvPjxjaXJjbGUgY3g9IjE2IiBjeT0iMTYiIHI9IjEyLjUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzM1ZTZmZiIgc3Ryb2tlLW9wYWNpdHk9Ii4yMiIgc3Ryb2tlLXdpZHRoPSIxLjYiLz48cGF0aCBkPSJNMTYgNSBMMjQuNiAyNS41IEwxNiAyMC44IEw3LjQgMjUuNSBaIiBmaWxsPSIjMzVlNmZmIi8+PHBhdGggZD0iTTE2IDUgTDE2IDIwLjggTDcuNCAyNS41IFoiIGZpbGw9IiMxNDk3YzQiLz48Y2lyY2xlIGN4PSIxNiIgY3k9IjEzLjUiIHI9IjEuNSIgZmlsbD0iI2VhZjlmZiIvPjwvc3ZnPg==">
 <meta name="theme-color" content="#04060d">
-<meta name="description" content="Nova Surge 2.0 — auto-fire space survivor. Build up, evolve weapons, survive the swarm.">
-<meta property="og:title" content="Nova Surge 2.0"><meta property="og:description" content="Auto-fire space survivor — build up, evolve, survive.">
+<meta name="description" content="NOVA ACE — auto-fire space survivor. Build up, evolve weapons, survive the swarm.">
+<meta property="og:title" content="NOVA ACE"><meta property="og:description" content="Auto-fire space survivor — build up, evolve, survive.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="undefined studio">
 <meta property="og:url" content="https://sh-binx.github.io/nova-surge-demo/slice/">
 <meta property="og:image" content="https://sh-binx.github.io/nova-surge-demo/slice/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="The NOVA SURGE title screen — neon wordmark over a starfield with the player ship.">
+<meta property="og:image:alt" content="The NOVA ACE title screen — neon wordmark over a starfield with the player ship.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Nova Surge 2.0">
+<meta name="twitter:title" content="NOVA ACE">
 <meta name="twitter:description" content="Auto-fire space survivor — graze the swarm, become the storm.">
 <meta name="twitter:image" content="https://sh-binx.github.io/nova-surge-demo/slice/og.png">
 <style>
@@ -206,7 +206,7 @@
 <div class="vig"></div>
 <div id="ui">
   <div class="side left" id="sideL">
-    <div class="ptitle">NOVA SURGE</div>
+    <div class="ptitle">NOVA ACE</div>
     <div class="barwrap"><span class="ic24" id="icHp"></span><div class="bar hp"><i id="hpb" style="width:100%"></i></div></div>
     <div class="barwrap"><span class="lvl" id="lvl">LV 1</span><div class="bar xp"><i id="xpb" style="width:0%"></i></div></div>
     <div class="wselrow"><span class="plabel">WEAPON</span><span class="wmastery" id="wmastery">LV 1</span></div>
@@ -222,7 +222,7 @@
   </div>
   <div id="ebar"><i></i><span>ELITE — DREAD CROWN</span></div>
   <div id="toast"></div>
-  <div class="tagmini">NOVA SURGE 2.0</div>
+  <div class="tagmini">NOVA ACE</div>
   <div id="pauseBtn" title="Pause (Esc)"><i></i><i></i></div>
 
   <div class="modal" id="modal"><h2>LEVEL UP</h2><div class="sub">Choose one</div><div class="cards" id="cards"></div></div>
@@ -236,7 +236,7 @@
   <div class="adplay" id="adplay"><div class="big">▶</div><div id="adTxt">AD · 3</div></div>
 
   <div class="center" id="start">
-    <h1>NOVA SURGE</h1><div class="tag">graze the swarm. become the storm.</div>
+    <h1>NOVA ACE</h1><div class="tag">graze the swarm. become the storm.</div>
     <div class="difflabel">Choose your challenge</div>
     <div class="diffsel" id="diffSel"></div>
     <div class="play" id="playBtn">Begin flight</div>
