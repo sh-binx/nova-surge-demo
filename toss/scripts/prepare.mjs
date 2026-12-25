@@ -34,7 +34,7 @@ function rep(from, to, label, min = 1) {
   return n
 }
 rep('<html lang="en">', '<html lang="ko">', 'lang')
-rep('<title>Nova Surge 2.0</title>', '<title>노바 서지</title>', 'title')
+rep('<title>NOVA ACE</title>', '<title>노바 에이스</title>', 'title')
 // 한글 글리프: 각 스택에 NSKR(서브셋 Pretendard)을 끼운다. 워드마크(Arial Black)는 라틴 그대로, 한글만 NSKRB.
 // 모노 스택은 NSKR 을 맨 앞에 — 한글이 섞인 문장에서 모노 공백(0.6em)이 벌어지지 않게. 숫자 폭은 tabular-nums(toss.css)로 고정.
 const f1 = rep('ui-monospace,Menlo,monospace', 'NSKR,ui-monospace,Menlo,monospace', 'mono 스택')

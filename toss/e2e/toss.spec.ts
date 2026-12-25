@@ -29,7 +29,7 @@ const mock = <T>(page: Page, expr: string) => page.evaluate(expr) as Promise<T>
 /** 한국어 스캔: #ui 전체 텍스트 노드(숨김 포함) + 오버레이. 영문 단어 = 실패(브랜드·약어 허용 목록 제외). 보이는 요소 넘침도 검사. */
 async function koScan(page: Page, label: string) {
   const r = await page.evaluate(() => {
-    const ALLOW = /^(NOVA|SURGE|LV\d*|L\d+|W\d+|HP|XP|[EHN])$/
+    const ALLOW = /^(NOVA|ACE|LV\d*|L\d+|W\d+|HP|XP|[EHN])$/
     const bad: string[] = []
     const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
     for (let n = w.nextNode(); n; n = w.nextNode()) {
@@ -356,7 +356,7 @@ test('캔버스 문구(배너·수치) 번역 — 게임이 만드는 문자열 
       'Daily contract done ◆ +500', '✦ Halfway home ◆ +400', 'Fly contract', 'Back tomorrow', 'Done today', 'Unknown keeper', 'Locked', 'LANTERN', 'RED GIANT', 'LAST GATE')
     for (const w of W) s.push('▸ ' + w + ' · LV3')
     W.forEach((w, i) => s.push('✦ ' + w + ' EVOLVED — ' + evo[i * 2], '✦ ' + w + ' EVOLVED — ' + evo[i * 2 + 1]))
-    const ALLOW = /^(NOVA|SURGE|LV\d*|HP)$/
+    const ALLOW = /^(NOVA|ACE|LV\d*|HP)$/
     return s.map(x => [x, t(x)]).filter(([, y]) => (y!.match(/[A-Za-z]{2,}/g) || []).some(w => !ALLOW.test(w)))
   })
   expect(res).toEqual([])

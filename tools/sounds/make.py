@@ -2,7 +2,7 @@
 # requires-python = ">=3.11"
 # dependencies = ["numpy>=2", "scipy>=1.14", "soundfile>=0.13"]
 # ///
-"""NOVA SURGE 효과음 묶음을 만든다.
+"""NOVA ACE 효과음 묶음을 만든다.
 
   uv run tools/sounds/make.py            slice/sfx.mp3 와 index.html 의 소리 표를 새로 쓴다
   uv run tools/sounds/make.py --check    지금 파일이 이 제작법과 같은 소리인지 대조한다

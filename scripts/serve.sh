@@ -3,7 +3,7 @@
 cd "$(dirname "$0")/.." || exit 1
 for p in 3030 3031 3032 3033 3034; do
   if ! lsof -iTCP:"$p" -sTCP:LISTEN >/dev/null 2>&1; then
-    echo "NOVA SURGE → http://localhost:$p/slice/"
+    echo "NOVA ACE → http://localhost:$p/slice/"
     exec python3 -m http.server "$p" --bind 127.0.0.1
   fi
 done

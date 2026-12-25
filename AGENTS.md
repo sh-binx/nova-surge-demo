@@ -1,6 +1,6 @@
-# NOVA SURGE — 현행판 (3D · Three.js)
+# NOVA ACE(옛 이름 NOVA SURGE) — 현행판 (3D · Three.js)
 
-**이 레포가 NOVA SURGE 의 유일한 현행 소스다.** 가로 화면 3D 오토파이어 서바이버(graze → SURGE).
+**이 레포가 NOVA ACE 의 유일한 현행 소스다.** 2026-12-26 이름을 바꿨다. 보이는 이름만 바꾸고 저장 키(`ns2_*`), 이용 집계 키와 토스 appName(`nova-surge`), 산출물 이름, 저장소·공개 주소는 이용자 기록과 옛 링크가 이어지도록 그대로 둔다. 필살기 이름 SURGE도 그대로다. 가로 화면 3D 오토파이어 서바이버(graze → SURGE).
 
 > ⚠️ 2D Phaser 세로 슈팅판은 **폐기**됐다(2026-07 3D 재구축으로 대체). 그 코드는 `~/dev/_archive/nova-surge-2d`
 > (원격 sh-binx/nova-surge 의 `archive/*` 브랜치·태그)에 보관만 한다. **거기서 작업·자산·로고를 가져오지 말 것** —
