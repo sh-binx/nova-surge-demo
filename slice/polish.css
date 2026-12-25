@@ -815,8 +815,10 @@ body:has(#modal.on,#reward.on) #toast{visibility:hidden}
 #gateCard{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(200px,31%);gap:18px;min-height:0;overflow:hidden;align-items:center;padding:0 0 0 clamp(4px,1.6vw,30px)}
 #gArt{position:absolute;z-index:-1;left:52%;top:50%;height:112%;max-width:62%;object-fit:contain;transform:translate(-42%,-50%);filter:drop-shadow(0 0 34px color-mix(in srgb,var(--boss) 55%,transparent))}
 /* 닫히지 않는 문: 틈으로 집의 빛이 새고, 버틴 횟수만큼 조각이 덮는다 */
-#gDoor{position:absolute;z-index:-1;left:52%;top:50%;height:112%;aspect-ratio:1;max-width:62%;transform:translate(-42%,-50%);background:url(fleet/hero-door-shut.webp) center/contain no-repeat;-webkit-mask:conic-gradient(#000 calc(var(--held)*45deg),transparent 0);mask:conic-gradient(#000 calc(var(--held)*45deg),transparent 0)}
+#gDoor{position:absolute;z-index:-1;left:52%;top:50%;height:112%;aspect-ratio:1;max-width:62%;transform:translate(-42%,-50%);background:var(--doorShut) center/contain no-repeat;-webkit-mask:conic-gradient(#000 calc(var(--held)*45deg),transparent 0);mask:conic-gradient(#000 calc(var(--held)*45deg),transparent 0)}
 #route:has(#gDoor:not([hidden])) #gArt{background:radial-gradient(circle closest-side,#fffaf0 0 3%,#ffe2b0 7%,#ffb35c9c 17%,#c8592e5c 33%,#3a1c2e8c 52%,transparent 62%) center/contain no-repeat,radial-gradient(circle closest-side,#0a1024 60%,transparent 61%) center/contain no-repeat}
+/* 고리는 위아래 돌기까지 다 보여야 문으로 읽힌다 */
+#route:has(#gDoor:not([hidden])) :is(#gArt,#gDoor){height:98%}
 #route:has(#gDoor:not([hidden])) #gateCard.shut #gDoor{display:none}
 @media(orientation:landscape){#route:has(#gDoor:not([hidden])) .gtext{max-width:calc(47vw - 33vh)}}
 @media(orientation:landscape) and (max-height:350px){#route:has(#gDoor:not([hidden])) #gLog p:not(:last-child){display:none}}
@@ -828,7 +830,7 @@ body:has(#modal.on,#reward.on) #toast{visibility:hidden}
 #gLog{margin-top:clamp(7px,2.2vh,22px);max-width:36em;display:grid;gap:5px}
 #gLog p{margin:0;padding-left:11px;border-left:2px solid color-mix(in srgb,var(--boss) 70%,transparent);font:550 clamp(13px,2.05vh,18px)/1.38 system-ui,sans-serif;color:#dbe7f5;word-break:keep-all;max-width:27em}
 .gside{align-self:end;display:grid;gap:clamp(7px,1.6vh,14px)}
-#gMedals{display:grid;gap:4px;font:650 13px/1.25 system-ui,sans-serif;color:#b4c6dc;background:#061021c4;padding:9px 12px}
+#gMedals{display:grid;gap:4px;font:650 13px/1.25 system-ui,sans-serif;color:#b4c6dc;background:#071226f0;padding:9px 12px}
 #gMedals>div{display:grid;grid-template-columns:15px 1fr auto;gap:8px;align-items:center}
 #gMedals .mk{width:13px;height:8px;transform:skewX(-16deg);background:#3a4c6a}
 #gMedals .on{color:#fff}#gMedals .on .mk{background:#ffc14e}
@@ -844,11 +846,11 @@ body:has(#modal.on,#reward.on) #toast{visibility:hidden}
 #gTrack .gate b{position:relative;font:950 italic clamp(20px,4vh,38px)/.9 system-ui,sans-serif;letter-spacing:-.04em;text-shadow:0 1px 4px #000}
 #gTrack .gate .mdl{position:relative}
 #gTrack .won{background:#142c4d}
-#gTrack .door:before,#gTrack .door.cur:before{background:linear-gradient(100deg,#0c1c33 14%,transparent 62%),url(fleet/hero-door.webp) var(--at) no-repeat,radial-gradient(circle at calc(100% - 30px) 50%,#ffe2b0,#ff9a4866 22px,transparent 46px)}
+#gTrack .door:before,#gTrack .door.cur:before{background:linear-gradient(100deg,#0c1c33 14%,transparent 62%),var(--doorArt) var(--at) no-repeat,radial-gradient(circle at calc(100% - 30px) 50%,#ffe2b0,#ff9a4866 22px,transparent 46px)}
 #gTrack .door{--at:calc(100% + 34px) 50%/128px}
 #gTrack .door.cur{background:#3b2a2c}#gTrack .door.cur:before{opacity:1}
 #gTrack .door b{font-size:clamp(16px,2.9vh,24px)}
-#gTrack .leaf{position:absolute;right:-34px;top:calc(50% - 64px);width:128px;height:128px;background:url(fleet/hero-door-shut.webp) center/contain no-repeat;-webkit-mask:conic-gradient(#000 calc(var(--held)*45deg),transparent 0);mask:conic-gradient(#000 calc(var(--held)*45deg),transparent 0)}
+#gTrack .leaf{position:absolute;right:-34px;top:calc(50% - 64px);width:128px;height:128px;background:var(--doorShut) center/contain no-repeat;-webkit-mask:conic-gradient(#000 calc(var(--held)*45deg),transparent 0);mask:conic-gradient(#000 calc(var(--held)*45deg),transparent 0)}
 #gTrack .no .leaf{display:none}
 .seal{gap:2px}.seal s{width:8px}
 #bossIn.win .seal s{width:17px}

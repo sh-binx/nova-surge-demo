@@ -6966,7 +6966,9 @@ function defenseHUD(){
 // 숫자는 굴러 올라가고, 날아오는 동전의 몫은 도착한 뒤에 더한다.
 const PURSE={shown:0,last:0,add:0,until:0,text:'',fly:[]}
 const purseArt=new Image();purseArt.src='fleet/icons.webp'
-document.documentElement.style.setProperty('--art','url("'+new URL('fleet/icons.webp',document.baseURI).href+'")')
+// 스타일 파일은 묶이면서 다른 폴더로 옮겨진다. 그림 주소는 문서 기준으로 굳혀 넘긴다.
+const artUrl=n=>'url("'+new URL('fleet/'+n+'.webp',document.baseURI).href+'")'
+for(const [k,n] of [['--art','icons'],['--doorArt','hero-door'],['--doorShut','hero-door-shut']])document.documentElement.style.setProperty(k,artUrl(n))
 function coinFly(wx,wz,v){
  if(reduceFX.matches||PURSE.fly.length>9)return
  const p=toScr(wx,0,wz);PURSE.fly.push({x:p.x,y:p.y,v,t:0,w:rnd(-1,1)})
@@ -9079,7 +9081,7 @@ function routeDraw(){
  const go=$('rGo');go.disabled=isDay?day.done||!topGate():shut
  go.textContent=isDay?(day.done?'Back tomorrow':topGate()?'Fly contract':'Locked'):shut?'Locked':door?'Fly to the door':'Fly gate '+(g+1)
  if(!isDay)$('gTrack').innerHTML=GATES.map((x,i)=>{const b=r.medal[d][i],no=i>r.open[d]
-  return '<button type="button" data-g="'+i+'" class="gate'+(i===g?' cur':'')+(no?' no':'')+(b&1?' won':'')+'" aria-pressed="'+(i===g)+'" aria-label="Gate '+(i+1)+(no?' locked':'')+'" style="--boss:'+BOSS_FILE[BOSS_ORDER[i]][0]+';--face:url(fleet/hero-'+BOSS_ORDER[i]+'.webp)"><b>'+(i+1)+'</b>'+medalBars(b)+'</button>'}).join('')
+  return '<button type="button" data-g="'+i+'" class="gate'+(i===g?' cur':'')+(no?' no':'')+(b&1?' won':'')+'" aria-pressed="'+(i===g)+'" aria-label="Gate '+(i+1)+(no?' locked':'')+'" style="--boss:'+BOSS_FILE[BOSS_ORDER[i]][0]+';--face:'+artUrl('hero-'+BOSS_ORDER[i]).replace(/"/g,"'")+'"><b>'+(i+1)+'</b>'+medalBars(b)+'</button>'}).join('')
   +'<button type="button" data-g="8" class="gate door'+(door?' cur':'')+(r.open[d]<8?' no':'')+(held>=WATCHES?' won':'')+'" aria-pressed="'+door+'" aria-label="'+DOOR.nm+(r.open[d]<8?' locked':'')+'" style="--boss:#ffb467;--held:'+Math.min(WATCHES,held)+'"><i class="leaf"></i><b>Door</b>'+sealBars(held)+'</button>'
 }
 function honorDraw(){

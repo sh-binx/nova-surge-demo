@@ -112,7 +112,8 @@ async function eightWatches(){
    __test.killBoss();const s=__slice.state;__fast(1.2) // 잔해가 터진 뒤에 알림이 뜬다
    const win=document.getElementById('bossIn'),v=document.getElementById('victory')
    rows.push({n,wave,boss:boss?.type,held:__test.watch().held.join(),pay:s.honorPay,small:win.querySelector('.wr span').textContent,seals:win.querySelectorAll('.seal .on').length,victory:!v.classList.contains('off'),title:v.querySelector('.clear-title').textContent})
-   toWave(41+n*5);__fast(.1);settle();__fast(2);settle();rows.at(-1).terms=__test.watch().terms.length
+   toWave(41+n*5);__fast(.1);settle();for(let k=0;k<6&&__test.watch().terms.length<=n;k++){__fast(1);settle()} // 레벨업이 끼면 시간이 거기서 끊긴다
+   rows.at(-1).terms=__test.watch().terms.length
    tough()}
   return {rows,ST:__slice.state.ST,from:__slice.state.from}})
  for(const row of r.rows){
@@ -123,8 +124,8 @@ async function eightWatches(){
  }
  assert.equal(r.rows[7].title,'THE DOOR IS SHUT');assert.equal(new Set(r.rows.slice(0,8).map(k=>k.boss)).size,8)
  assert.equal(r.ST,'play','문이 닫힌 뒤에도 비행은 이어진다')
- // 저장, 다시 켜기, 다시 버텨도 상금은 한 번
- const again=await page.evaluate(()=>{const m=JSON.parse(localStorage.getItem('ns2_meta'));__die();const from=document.querySelector('#overStats .result-from')?.textContent
+ // 저장, 다시 켜기, 다시 버텨도 상금은 한 번. 무작위 카드로 되살아나는 강화를 얻었으면 한 번 더 격추한다.
+ const again=await page.evaluate(()=>{const m=JSON.parse(localStorage.getItem('ns2_meta'));__die();if(__slice.state.ST==='play')__die();const from=document.querySelector('#overStats .result-from')?.textContent
   __begin(8);__fast(.1);settle();const fresh=__test.watch();const p0=__slice.state.honorPay;tough();toWave(45);__fast(.1);settle();__test.killBoss();return {watch:m.route.watch,got:m.log.got,from,terms:fresh.terms.length,pay:__slice.state.honorPay-p0}})
  assert.deepEqual(again.watch,[9,9,0]);assert.ok(again.got.includes('watch4')&&again.got.includes('watch8'));assert.equal(again.from,'From the door')
  assert.equal(again.terms,1,'새 비행은 조건 하나로 다시 시작한다');assert.equal(again.pay,0,'이미 버틴 근무는 상금이 없다')

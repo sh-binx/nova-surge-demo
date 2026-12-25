@@ -258,6 +258,18 @@ test('항로·기체 화면의 뒤로가기는 종료 창 대신 앞 화면으�
   expect(errs).toEqual([])
 })
 
+test('항로 화면의 관문 그림이 묶음에서도 모두 뜬다', async ({ page }) => {
+  // 미리보기 서버는 없는 파일에도 200 으로 첫 화면을 돌려준다. 상태 코드가 아니라 받은 것의 종류로 가린다.
+  const got: string[] = [], lost: string[] = []
+  page.on('response', r => { if (/\/fleet\/.*\.webp/.test(r.url())) (/^image\//.test(r.headers()['content-type'] ?? '') ? got : lost).push(new URL(r.url()).pathname) })
+  await open(page)
+  await page.click('#routeBtn')
+  await expect(page.locator('#route')).toBeVisible()
+  for (const n of ['warden', 'elite', 'monarch', 'hive', 'minelayer', 'twin', 'aegis', 'gatekeeper', 'door'])
+    await expect.poll(() => [...got, ...lost].some(u => u.endsWith(`/hero-${n}.webp`)), { message: n }).toBe(true)
+  expect(lost).toEqual([])
+})
+
 test('백그라운드 → 오디오 즉시 정지 · 게임 일시정지 / 복귀 → 재생 · 사운드 토글 저장', async ({ page }) => {
   const { errs } = await open(page)
   await page.click('#playBtn'); await page.waitForTimeout(600)
