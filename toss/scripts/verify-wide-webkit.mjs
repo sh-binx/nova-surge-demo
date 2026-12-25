@@ -42,7 +42,10 @@ async function look([width, height]) {
   const art = await page.evaluate(() => { const f = document.querySelector('#fx'), c = document.querySelector('#c'), r = f.getBoundingClientRect(), p = __test.screenPos(), k = +getComputedStyle(document.documentElement).getPropertyValue('--k')
     const u = document.querySelector('#ui').getBoundingClientRect(); return { fx: [r.width, r.height], ui: [u.left, u.top, u.width, u.height], buffer: [f.width, f.height, c.width, c.height], ship: [p.x * k / r.width, p.y * k / r.height] } })
   // 토스판은 같은 화면 뒤에 toss.css 를 덧붙인다 — 그 규칙이 화면 틀을 창 밖으로 밀지 않는지
-  await page.addStyleTag({ content: (await readFile(path.join(root, 'toss/src/toss.css'), 'utf8')).replace(/@font-face\{[^}]*\}/g, '') })
+  //   비행 중에는 #ui.playing 규칙이 덮으므로 결과 화면에서 잰다
+  const css = (await readFile(process.env.TOSS_CSS || path.join(root, 'toss/src/toss.css'), 'utf8')).replace(/@font-face\{[^}]*\}/g, '')
+  await page.evaluate(css => { document.head.append(Object.assign(document.createElement('style'), { textContent: css })); __die() }, css)
+  await page.waitForFunction(() => !document.querySelector('#ui').classList.contains('playing'), null, { timeout: 8000 })
   const toss = await page.evaluate(() => { const r = document.querySelector('#ui').getBoundingClientRect(); return [r.left, r.top, r.width, r.height] })
   await page.context().close()
   return { toss, width, height, k: Math.max(1, Math.min(width / 1920, height / 1080)), seen, at, art }
