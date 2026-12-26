@@ -10,7 +10,7 @@ const report=process.argv.includes('--report')
 const read=ext=>readFileSync(new URL('../out/nova-surge.test.'+ext,import.meta.url))
 const ait=verifyAit(read('ait'),JSON.parse(read('json')),'test')
 const hook=`window.N={AU,die,st:()=>ST,flight:()=>[S.hp,S.t],lean:()=>[Math.abs(tx-player.position.x)<.01,steeringPointer,keyMove.l||keyMove.r]};`
-const portalSdk=`window.CrazyGames={SDK:{init:async()=>{},environment:'local',game:{addSettingsChangeListener(){}},
+const portalSdk=`try{localStorage.setItem('ns2_ads','1')}catch{};window.CrazyGames={SDK:{init:async()=>{},environment:'local',game:{addSettingsChangeListener(){}},
  data:{getItem:()=>null,setItem(){}},ad:{requestAd:(_,cb)=>{window.ad=cb;cb.adStarted()}}}}`
 const browser=await webkit.launch()
 

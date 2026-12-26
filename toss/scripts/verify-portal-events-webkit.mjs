@@ -23,6 +23,7 @@ try{
     for(const name of ['loadingStart','loadingStop','gameplayStart','gameplayStop'])
       game[name]=()=>events.push(name)
     const ad={requestAd:(kind,callback)=>{window.adCallback=callback;callback.adStarted()}}
+    try{localStorage.setItem('ns2_ads','1')}catch{} // 광고가 나오는 지면
     window.CrazyGames={SDK:{ad,init:()=>new Promise(done=>window.connect=done),environment:'local',game}}
    `})
    if(!u.href.startsWith(base))return r.abort()

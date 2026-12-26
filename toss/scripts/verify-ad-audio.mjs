@@ -13,6 +13,7 @@ try{
  await page.route('**/*',r=>{
   const url=new URL(r.request().url())
   if(url.hostname==='sdk.crazygames.com')return r.fulfill({contentType:'text/javascript',body:`
+   try{localStorage.setItem('ns2_ads','1')}catch{} // 광고가 나오는 지면
    window.CrazyGames={SDK:{init:async()=>{},environment:'local',
     game:{addSettingsChangeListener:fn=>window.settings=fn},
     ad:{requestAd:(_,cb)=>{window.ad=cb;cb.adStarted()}}}}`})

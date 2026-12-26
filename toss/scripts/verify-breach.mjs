@@ -58,6 +58,7 @@ async function breach(width,height,ram=false,side=0){
     })
     if(rewards)await page.addInitScript(()=>{
       window.ads=[]
+      try{localStorage.setItem('ns2_ads','1')}catch{} // 광고가 나오는 지면
       window.CrazyGames={SDK:{environment:'test',init:async()=>{},game:{},ad:{requestAd(kind,cb){
         if(kind==='midgame'){cb.adFinished();return}
         ads.push(cb);cb.adStarted()

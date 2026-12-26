@@ -194,6 +194,3 @@ body:has(#modal.on) #fx,body:has(#reward.on) #fx{visibility:hidden}
 #ui #route:not(.off) ~ .ait-snds{display:none}
 @media(orientation:landscape){#ui #route:not(.off) .rhead{padding-right:134px}}
 @media(orientation:portrait){#ui #route:not(.off){padding-top:var(--nav,52px)}}
-
-/* 광고가 제한된 지면에서는 누를 수 없는 광고 단추를 남기지 않는다. */
-.no-reward-ads #reviveAd,.no-reward-ads #salvAd,.no-reward-ads #rwAd{display:none!important}

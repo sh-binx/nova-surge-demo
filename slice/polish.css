@@ -1164,3 +1164,7 @@ body:has(#modal.on,#reward.on) #toast{visibility:hidden}
  #over:has(#salvAd:not([style*="none"])) #overOrders .order{display:none}
  #overOrders{margin-top:6px}
 }
+/* 두 줄이 되는 단추 문구는 끝 글자만 떨어지지 않게 고르게 나눈다 */
+.hact .b{text-wrap:balance}
+/* 광고가 막힌 지면에서는 보상 단추를 내지 않는다. */
+.no-reward-ads :is(#reviveAd,#salvAd,#rwAd){display:none!important}
