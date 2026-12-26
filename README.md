@@ -2,7 +2,7 @@
 
 A browser action game with automatic firing, upgrades, and a surge ability.
 
-[Play the public demo](https://sh-binx.github.io/nova-surge-demo/)
+[Play the public demo](https://nova-ace.undefined-labs.dev/)
 
 ## Controls
 
@@ -14,7 +14,5 @@ A browser action game with automatic firing, upgrades, and a surge ability.
 ## This repository
 
 GitHub Pages serves the static demo from this repository. `index.html` is the entry point; the `slice/` directory contains supporting files.
-
-This game was called Nova Surge until December 2026. The repository and page addresses keep the old name so existing links still work.
 
 For other work and development notes, see [undefined Labs](https://undefined-labs.dev/process).
