@@ -6,7 +6,7 @@ const { webkit } = createRequire(import.meta.url)('playwright')
 const [ROOT, OUT] = process.argv.slice(2), res=[], all=[], errors=[]
 const ok=(n,c,x='')=>{res.push(!!c);console.log(`${c?'✓':'✗'} ${n} ${x}`)}, sleep=ms=>new Promise(r=>setTimeout(r,ms))
 const b = await webkit.launch()
-const HOME='https://nova-ace.undefined-labs.dev/', PAGES='https://sh-binx.github.io/nova-surge-demo/slice/'
+const HOME='https://undefined-labs.dev/games/nova-ace/index.html', PAGES='https://sh-binx.github.io/nova-surge-demo/slice/'
 async function open(o={}) {
   const address=o.address||HOME
   const c = await b.newContext({ viewport:o.size||{width:1280,height:720}, hasTouch:!!o.touch, isMobile:!!o.touch, locale:o.locale||'ko-KR' }), sent=[], out=[]
@@ -14,8 +14,9 @@ async function open(o={}) {
   if (o.init) await c.addInitScript(o.init)
   await c.route(/^https?:/, r => { const u=new URL(r.request().url())
     if (u.pathname==='/api/play-stats'){ sent.push(JSON.parse(r.request().postData())); return r.fulfill({status:204}) }
-    if (!u.href.startsWith(address)){ out.push(u.host); return r.abort() }
-    const f=path.join(ROOT,'slice',u.pathname.slice(new URL(address).pathname.length)||'index.html'); return fs.existsSync(f)?r.fulfill({path:f}):r.fulfill({status:404}) })
+    const base=new URL('.',address).href
+    if (!u.href.startsWith(base)){ out.push(u.host); return r.abort() }
+    const f=path.join(ROOT,'slice',u.pathname.slice(new URL(base).pathname.length)||'index.html'); return fs.existsSync(f)?r.fulfill({path:f}):r.fulfill({status:404}) })
   const go = async () => { const p=await c.newPage(); p.on('pageerror',e=>errors.push(e.message)); await p.goto(address,{referer:o.referer}); await sleep(1500); return p }
   return { c, sent, out, go }
 }

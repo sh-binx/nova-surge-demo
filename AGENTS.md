@@ -12,7 +12,7 @@
   GLTFLoader 인라인 → 게임 코드(약 3926행부터). 빌드 단계 없음 — 이 파일을 직접 고친다.
 - `slice/ship*.glb` — 기체 3종 메시 · `slice/og.png` — 링크 미리보기
 - `index.html` — 루트 → `./slice/` 리다이렉트
-- 배포 = **`git push`** (GitHub Pages: https://nova-ace.undefined-labs.dev/)
+- 배포 = **`git push`** (GitHub Pages: https://undefined-labs.dev/play/nova-ace)
 
 ## 앱인토스(Apps in Toss) 빌드 — `toss/`
 

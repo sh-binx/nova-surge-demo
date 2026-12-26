@@ -2,7 +2,7 @@
 
 A browser action game with automatic firing, upgrades, and a surge ability.
 
-[Play the public demo](https://nova-ace.undefined-labs.dev/)
+[Play the public demo](https://undefined-labs.dev/play/nova-ace)
 
 ## Controls
 
