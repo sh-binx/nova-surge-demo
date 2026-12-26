@@ -3,6 +3,7 @@ import { webkit } from 'playwright'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import assert from 'node:assert/strict'
+import { watchErrors } from './page-errors.mjs'
 const base='http://127.0.0.1:3030/slice/'
 const root=new URL('../../slice/',import.meta.url)
 const html=readFileSync(new URL('index.html',root),'utf8').replace('if(PF&&PF.haptic)', 'if(window.taps){taps.push(ms);return}if(PF&&PF.haptic)')
@@ -80,7 +81,7 @@ try{
  for(const [width,height] of [[568,320],[844,390],[1280,720]]){
   const page=await browser.newPage({viewport:{width,height},reducedMotion:width===568?'reduce':'no-preference'})
   const errors=[]
-  page.on('pageerror',e=>errors.push(e.message))
+  watchErrors(page,errors)
   await page.route('**/*',r=>{
    const href=r.request().url()
    if(!href.startsWith(base))return r.abort()

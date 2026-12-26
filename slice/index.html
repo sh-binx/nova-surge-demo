@@ -4219,17 +4219,20 @@ const AU={ac:null,_adMute:false,_platformMute:false,_musOff:false,musicLevel:70,
  // 제작된 효과음 묶음(slice/sfx.mp3 · tools/sounds/make.py 가 굽고 이 표도 쓴다). 이름:[시작초, 길이초, 음량]
  // 끝의 숫자는 돌려 쓰는 변주, A 는 가단조 음악(격납고·보스)에서 쓰는 음정이다. 파일을 못 읽으면 각 함수의 합성음이 대신 난다.
  SMP:{shot0:[0.07,0.24931,0.03637],shot1:[0.34931,0.25009,0.03637],shot2:[0.62941,0.24659,0.03637],shot3:[0.906,0.24844,0.03637],rail:[1.18444,1.03934,0.1222],eshot0:[2.25378,0.28709,0.05024],eshot1:[2.57088,0.2865,0.05024],
-  hit0:[2.88738,0.15138,0.02997],hit1:[3.06875,0.14706,0.02997],hit2:[3.24581,0.15081,0.02997],crit:[3.42663,0.38947,0.06071],pop0:[3.84609,0.33769,0.0627],pop1:[4.21378,0.34194,0.0627],pop2:[4.58572,0.34141,0.0627],
-  kill0:[4.95713,0.78284,0.07905],kill1:[5.76997,0.78031,0.07905],kill2:[6.58028,0.76619,0.07905],blastS:[7.37647,0.70391,0.08237],boom0:[8.11037,1.19316,0.128],boom1:[9.33353,1.20253,0.128],bigKill:[10.5661,1.56653,0.1624],
-  bomb:[12.1626,2.27531,0.172],bossDown:[14.4679,3.138,0.1866],death:[17.6359,2.33562,0.1758],hurt0:[20.0015,0.60991,0.1503],hurt1:[20.6414,0.61172,0.1503],block:[21.2832,0.54816,0.2528],barUp:[21.8613,1.03122,0.1703],
-  barUpA:[22.9225,1.02188,0.1703],shieldDown:[23.9744,0.84762,0.1786],leak:[24.852,0.86825,0.1962],heart:[25.7503,0.47622,0.1889],graze0:[26.2565,0.31997,0.02372],graze1:[26.6065,0.31675,0.02372],graze2:[26.9532,0.31459,0.02372],
-  dash:[27.2978,0.64309,0.1009],blink:[27.9709,0.62366,0.1716],coin0:[28.6246,0.15209,0.1103],coin1:[28.8067,0.15022,0.1103],coin2:[28.9869,0.15175,0.1103],xp0:[29.1686,0.21791,0.02652],xp1:[29.4165,0.22269,0.02652],
-  xp2:[29.6692,0.21809,0.02652],pick:[29.9173,0.41716,0.05857],crate:[30.3645,0.84447,0.09769],heal:[31.2389,1.03525,0.1274],healA:[32.3042,1.01806,0.1274],magnet:[33.3522,0.65659,0.1292],ready:[34.0388,0.97484,0.1013],
-  readyA:[35.0437,0.96228,0.1013],surge:[36.036,1.86353,0.1426],lvl:[37.9295,1.77094,0.1876],lvlA:[39.7304,1.78503,0.1876],epic:[41.5455,2.00625,0.1708],epicA:[43.5817,1.98269,0.1708],evolve:[45.5944,2.19666,0.1605],
-  evolveA:[47.8211,2.23053,0.1605],revive:[50.0816,1.87584,0.1645],reviveA:[51.9874,1.872,0.1645],best:[53.8894,2.05409,0.144],bestA:[55.9735,2.06469,0.144],ui:[58.0682,0.13537,0.1046],buy:[58.2336,0.77072,0.1115],
-  reroll:[59.0343,0.38203,0.05528],warn:[59.4463,0.32809,0.1404],release:[59.8044,0.40009,0.1193],charge:[60.2345,0.34916,0.09164],mine:[60.6137,0.3425,0.07852],hatch:[60.9862,0.48356,0.06331],streak:[61.4997,0.97137,0.09468],
-  wave:[62.5011,1.53894,0.1207],waveA:[64.0701,1.52344,0.1207],boss:[65.6235,3.09959,0.1745],bossA:[68.7531,3.10775,0.1745],bossP2:[71.8908,1.94144,0.1396],bossP2A:[73.8623,1.99753,0.1396],lasLoop:[75.9398,2,0.1087],
-  beamLoop:[78.0698,2,0.1999]},
+  hit0:[2.88738,0.15138,0.02997],hit1:[3.06875,0.14706,0.02997],hit2:[3.24581,0.15081,0.02997],crit0:[3.42663,0.39344,0.05607],crit1:[3.85006,0.39637,0.05607],crit2:[4.27644,0.38788,0.05607],pop0:[4.69431,0.33769,0.0627],
+  pop1:[5.062,0.34194,0.0627],pop2:[5.43394,0.34141,0.0627],kill0:[5.80534,0.78281,0.08178],kill1:[6.61816,0.78194,0.08178],kill2:[7.43009,0.76616,0.08178],blastS:[8.22625,0.70081,0.08734],boom0:[8.95706,1.19331,0.1318],
+  boom1:[10.1804,1.20253,0.1318],bigKill:[11.4129,1.56791,0.1702],bomb:[13.0108,2.27516,0.1947],bossDown:[15.316,3.138,0.1963],death:[18.484,2.34009,0.183],hurt0:[20.8541,0.60991,0.1503],hurt1:[21.494,0.61172,0.1503],
+  block0:[22.1357,0.54847,0.2528],block1:[22.7142,0.53994,0.2528],block2:[23.2841,0.54628,0.2528],barUp:[23.8604,1.03116,0.1678],barUpA:[24.9215,1.02909,0.1678],shieldDown:[25.9806,0.84762,0.1809],leak:[26.8583,0.86825,0.2001],
+  heart:[27.7565,0.47622,0.1889],graze0:[28.2627,0.31997,0.02372],graze1:[28.6127,0.31675,0.02372],graze2:[28.9594,0.31459,0.02372],dash0:[29.304,0.65006,0.1069],dash1:[29.9841,0.64866,0.1069],blink0:[30.6627,0.61094,0.2065],
+  blink1:[31.3037,0.61378,0.2065],coin0:[31.9475,0.15209,0.1103],coin1:[32.1296,0.15022,0.1103],coin2:[32.3098,0.15175,0.1103],xp0:[32.4915,0.21791,0.02652],xp1:[32.7394,0.22269,0.02652],xp2:[32.9921,0.21809,0.02652],
+  pick:[33.2402,0.54406,0.08181],pickA:[33.8143,0.53125,0.08181],crate:[34.3755,0.85072,0.1142],heal:[35.2563,1.09703,0.1696],healA:[36.3833,1.11872,0.1696],magnet:[37.532,0.75594,0.2022],ready:[38.3179,0.97484,0.1013],
+  readyA:[39.3228,0.96228,0.1013],surge:[40.3151,1.86347,0.1505],lvl:[42.2085,1.77744,0.1836],lvlA:[44.016,1.79406,0.1836],epic:[45.84,2.00628,0.1748],epicA:[47.8763,1.98266,0.1748],evolve:[49.889,2.20934,0.1653],
+  evolveA:[52.1283,2.23072,0.1653],revive:[54.389,1.87581,0.1659],reviveA:[56.2948,1.87556,0.1659],best:[58.2004,2.05403,0.1515],bestA:[60.2844,2.06456,0.1515],ui0:[62.379,0.15247,0.1154],ui1:[62.5615,0.15272,0.1154],
+  ui2:[62.7442,0.14959,0.1154],buy:[62.9238,0.9335,0.1216],buyA:[63.8873,0.85375,0.1216],reroll:[64.771,0.43044,0.1293],warn:[65.2315,0.32809,0.1404],release:[65.5896,0.40009,0.1193],charge:[66.0197,0.34916,0.09164],
+  mine:[66.3988,0.33784,0.1197],hatch:[66.7667,0.47853,0.07966],streak:[67.2752,0.97134,0.09868],wave:[68.2765,1.53894,0.1192],waveA:[69.8455,1.52537,0.1192],boss:[71.4008,3.09969,0.1772],bossA:[74.5305,3.10772,0.1772],
+  bossP2:[77.6683,1.94538,0.1468],bossP2A:[79.6436,1.9975,0.1468],seek0:[81.6711,0.08256,0.03263],seek1:[81.7837,0.07778,0.03263],seek2:[81.8915,0.08503,0.03263],lockon0:[82.0065,0.2845,0.2063],lockon1:[82.321,0.28687,0.2063],
+  lockon2:[82.6379,0.28463,0.2063],lockon3:[82.9525,0.28656,0.2063],locked:[83.2691,0.48691,0.1226],salvo0:[83.786,0.69863,0.08634],salvo1:[84.5146,0.70566,0.08634],salvo2:[85.2502,0.69294,0.08634],salvo3:[85.9732,0.69375,0.08634],
+  seekOn:[86.6969,0.75306,0.1741],honor:[87.48,1.2805,0.1454],honorA:[88.7905,1.25397,0.1454],lost:[90.0745,0.794,0.1234],lasLoop:[90.9485,2,0.1087],beamLoop:[93.0785,2,0.1999]},
  // 한 파일의 응답이 멎어도 다른 곡을 막지 않는다. 새 데이터가 12초간 없을 때만 중단한다.
  async _audioFile(url){
   for(let attempt=0;attempt<2;attempt++){
@@ -4264,7 +4267,7 @@ const AU={ac:null,_adMute:false,_platformMute:false,_musOff:false,musicLevel:70,
    })
   }
  },
- _ls(){if(this._sp)return this._sp;return this._sp=this._audioFile('sfx.mp3?v=20261222b').then(a=>new Promise((ok,no)=>{let dc=this.ac
+ _ls(){if(this._sp)return this._sp;return this._sp=this._audioFile('sfx.mp3?v=20261226').then(a=>new Promise((ok,no)=>{let dc=this.ac
    try{dc=new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,1,32000)}catch(e){}
    const pr=dc.decodeAudioData(a,ok,no);pr&&pr.then&&pr.then(ok,no)})).then(b=>{
    // 디코더마다 앞에 붙는 빈 구간이 다르다. 맨 앞의 표식 충격음을 찾아 표의 시각을 맞춘다.
@@ -4476,11 +4479,11 @@ const AU={ac:null,_adMute:false,_platformMute:false,_musOff:false,musicLevel:70,
  },
  drop(k){k==='heal'?this.heal():k==='magnet'?this.magnet():k==='bomb'?this.bomb():k==='seeker'?this.seeker():this.barUp()},
  // 탐색기 — 겨누는 동안 박자가 빨라지고 음이 오르다가, 다 겨누면 길게 한 번 울린다. 총성 위로 들리되 경고음보다 작다.
- seeker(){if(!this._on())return;this._latch(.8);this.tone(620,.2,'sine',.05,1240,.05);this.tone(1240,.16,'triangle',.03,0,.2)},
- seekTick(k=0){if(!this._on()||!this._g('seekTick',.045))return;this.tone(1040+k*420,.03,'sine',.055)},
- seekMark(n=0){if(!this._on())return;const f=[1047,1245,1480,1760][Math.min(3,n)];this.tone(f,.085,'triangle',.075);this.tone(f*2,.05,'sine',.018);this._latch(.3)},
- seekLock(full=true){if(!this._on())return;this.duck(.6,.2);const d=full?.3:.17;this.tone(1976,d,'sine',.085);this.tone(1318,d,'triangle',.04);if(full)this.tone(3952,d*.7,'sine',.012)},
- salvo(i=0,x=0){if(!this._on())return;const p=this._px(x),k=1+i*.09;this.noise(.34,.2,0,620*k,'bandpass',.8,2900*k,p);this.tone(168*k,.2,'sine',.07,58,0,p)},
+ seeker(){if(!this._on()||this._s('seekOn'))return;this._latch(.8);this.tone(620,.2,'sine',.05,1240,.05);this.tone(1240,.16,'triangle',.03,0,.2)},
+ seekTick(k=0){if(!this._on()||!this._g('seekTick',.045)||this._s('seek',1,(.92+k*.3)*this._r(.03)))return;this.tone(1040+k*420,.03,'sine',.055)},
+ seekMark(n=0){if(!this._on()||this._s('lockon'+Math.min(3,n)))return;const f=[1047,1245,1480,1760][Math.min(3,n)];this.tone(f,.085,'triangle',.075);this.tone(f*2,.05,'sine',.018);this._latch(.3)},
+ seekLock(full=true){if(!this._on())return;this.duck(.6,.2);if(this._s('locked',full?1:.8,full?1:.9))return;const d=full?.3:.17;this.tone(1976,d,'sine',.085);this.tone(1318,d,'triangle',.04);if(full)this.tone(3952,d*.7,'sine',.012)},
+ salvo(i=0,x=0){if(!this._on())return;const p=this._px(x),k=1+i*.09;if(this._s('salvo',1,this._r(.04),p))return;this.noise(.34,.2,0,620*k,'bandpass',.8,2900*k,p);this.tone(168*k,.2,'sine',.07,58,0,p)},
  pick(){if(!this._on()||this._s('pick'))return;this._latch(.85)},
  coin(){if(!this._on()||!this._g('coin',.045)||this._s('coin',1,this._r(.04)))return;this._latch(.53)},
  crate(){if(!this._on()||this._s('crate'))return;this._latch();this._drive(.68,.088)},
@@ -4507,13 +4510,14 @@ const AU={ac:null,_adMute:false,_platformMute:false,_musOff:false,musicLevel:70,
   if(!this._s('bossDown'))for(let i=0;i<5;i++){
    this.noise(.32,.12,i*.11,1700-i*220,'lowpass',.6,160)
    this.tone(120-i*12,.3,'sine',.13,36,i*.11)
+   if(i>2)this.noise(.6,.11,.2+i*.14,970,'bandpass',.72,250) // 잔해가 가라앉는다
   }
-  // 폭발의 끝에 잔해가 가라앉는다. 처치 직후 보상음과 겹치는 음계는 넣지 않는다.
-  this.noise(.77,.14,.56,970,'bandpass',.72,250)
-  this.noise(.52,.087,.84,1360,'bandpass',.82,465)
  },
  revive(){if(!this._on()||this._s('revive'))return;this._drive(.65);this._drive(1,.18)},
  death(){if(!this._on())return;if(this._s('death'))return;this.tone(220,1.1,'sawtooth',.11,32,0,0,1300);this.noise(.9,.17,0,3000,'lowpass',.6,90);this.tone(55,.8,'sine',.19,26,.05);this.tone(392,.35,'sine',.045,null,.8);this.tone(294,.6,'sine',.045,null,1.1)},
+ // 훈장·계약은 여럿이 한꺼번에 채워져도 한 번만 울린다.
+ honor(){if(!this._on()||!this._g('honor',.6)||this._s('honor'))return;this._drive(.7)},
+ lost(){if(!this._on()||!this._g('lost',.4)||this._s('lost'))return;this._drive(.6)},
  best(){if(!this._s('best',1,1,0,1.9))this._drive(.9,1.9)},
  // 타이틀·일반전·보스전의 제작 음악만 재생한다. 로딩 중에도 경고와 타격음은 유지한다.
  BGM:{menu:['bgm-title.mp3',2488321,.55],play:['bgm-combat.mp3',2126848,.285],boss:['bgm-boss.mp3',1798144,.235]},
@@ -7871,7 +7875,7 @@ function hurt(dmg,iframes,side=0,cause='shot',enemy){const now=performance.now()
   ring(player.position.x,player.position.z,0xb9a8ff,3,.35);pop(player.position.x,player.position.z,0xb9a8ff,5,.3)
   num(player.position.x,PZ,'BLOCK','#cdbfff',14,true);AU.block();buzz(25,true);return}
  S.invUntil=now+(iframes||950);S.blinkUntil=S.invUntil // 깜박임은 피격 무적 표시 전용
- if(S.bounty){S.bounty=null;banner('Cargo lost','#ff725f','',true)}
+ if(S.bounty){S.bounty=null;AU.lost();banner('Cargo lost','#ff725f','',true)}
  S.holdMax=Math.max(S.holdMax,S.t-S.safeAt);S.safeAt=S.t;S.gateHurt++;S.tail=S.tail>>1
  S.hp-=dmg;S.combo=0;S.chainLeft=0;S.chainUntil=0;S.impactUntil=S.t+.34;S.impactAngle=Math.asin(clamp(side/.6,-1,1));if(DEV)MET.hurts.push({t:S.t,d:dmg,w:S.wave,cause,enemy});hpPulse();S.lastDmg=cause
  FLASH.r=1;S.shake=Math.min(S.shake+9,12);freezeThrough(now+75)
@@ -8647,7 +8651,7 @@ function frame(now){if(!DEV||!window.__manual)requestAnimationFrame(frame)
    c.m.position.z+=2.4*wdt;c.m.rotation.y+=rdt*1.6;c.m.rotation.x+=rdt*.6
    const d=Math.hypot(player.position.x-c.m.position.x,player.position.z-c.m.position.z)
    if(d<1.35){cratePool.put(c.m);crates.splice(i,1);ring(c.m.position.x,c.m.position.z,0xffd06a,3.2,.45);burst(c.m.position.x,c.m.position.z,0xffe0a0,10);grabCrate();continue}
-   if(c.m.position.z>PZ+3){cratePool.put(c.m);crates.splice(i,1);toast('SUPPLY CRATE MISSED',1100,'bad')}}
+   if(c.m.position.z>PZ+3){cratePool.put(c.m);crates.splice(i,1);AU.lost();toast('SUPPLY CRATE MISSED',1100,'bad')}}
   if(S.t>=S.nextReward){S.nextReward+=40;spawnCrate()}
   if(closestGraze<Infinity&&!impactPulse&&ST==='play'){
    const x=player.position.x,z=player.position.z
@@ -8873,7 +8877,7 @@ function gateCleared(){
   if(g!==S.mission.gate||routeOf().day===S.mission.key)return null
   syncFleet();const r=META.route=readRoute(META.route);r.day=S.mission.key;r.days++;S.dayRun++;mission=null
   S.salvRun+=DAILY_PAY;S.honorPay+=DAILY_PAY;saveMeta()
-  toast('Daily contract done ◆ +'+DAILY_PAY,3200,'good');checkHonors()
+  AU.honor();toast('Daily contract done ◆ +'+DAILY_PAY,3200,'good');checkHonors()
   return null
  }
  syncFleet()
@@ -8950,7 +8954,7 @@ function checkHonors(){
  if(!fresh.length)return
  for(const h of fresh){l.got.push(h.id);S.honors.push(h.nm);S.salvRun+=h.pay;S.honorPay+=h.pay}
  META.log=l
- if(ST==='play')toast('✦ '+T(fresh[0].nm)+' ◆ +'+fmt(fresh.reduce((n,h)=>n+h.pay,0)),3000,'good')
+ if(ST==='play')AU.honor(),toast('✦ '+T(fresh[0].nm)+' ◆ +'+fmt(fresh.reduce((n,h)=>n+h.pay,0)),3000,'good')
 }
 // 부활한 비행은 다시 끝난다. 이미 적은 몫을 빼고 늘어난 만큼만 더한다.
 function logFlight(){

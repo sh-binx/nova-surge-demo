@@ -3,6 +3,7 @@ import {webkit} from 'playwright'
 import {readFileSync} from 'node:fs'
 import {fileURLToPath} from 'node:url'
 import assert from 'node:assert/strict'
+import { watchErrors } from './page-errors.mjs'
 const base='http://127.0.0.1:3030/slice/'
 const root=new URL('../../slice/',import.meta.url)
 // 시험 문서에서만 표적과 충돌 순서를 관찰한다. 접촉 판정과 적의 이동은 게임 루프가 담당한다.
@@ -37,7 +38,7 @@ try{
  for(const [width,height] of [[568,320],[844,390],[390,844]]){
   const page=await browser.newPage({viewport:{width,height},isMobile:true,hasTouch:true})
   const errors=[]
-  page.on('pageerror',e=>errors.push(e.message))
+  watchErrors(page,errors)
   await page.route('**/*',r=>{
    const url=new URL(r.request().url())
    if(!url.href.startsWith(base))return r.abort()

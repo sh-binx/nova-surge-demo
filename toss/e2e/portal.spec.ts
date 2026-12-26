@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
+import { watchErrors } from '../scripts/page-errors.mjs'
 
 // 포털(CrazyGames/GitHub Pages)판 회귀 — slice/index.html 을 그대로 서빙. 앱인토스 이음새가 no-op 인지 확인한다.
 // ⚠️ Supabase(라이브 리더보드)는 전부 스텁 — 테스트가 운영 점수판에 쓰지 않게.
@@ -6,7 +7,7 @@ const URL_ = () => process.env.PORTAL_URL! + '?dev'
 
 async function open(page: Page, { blockCG = false } = {}) {
   const errs: string[] = [], sb: string[] = []
-  page.on('pageerror', e => errs.push('pageerror: ' + e.message))
+  watchErrors(page, { push: (m: string) => errs.push('pageerror: ' + m) })
   page.on('console', m => { if (m.type() === 'error') errs.push('console.error: ' + m.text()) })
   await page.route(/supabase\.co/, r => { sb.push(r.request().method() + ' ' + new URL(r.request().url()).pathname); return r.fulfill({ status: 200, contentType: 'application/json', body: '[]' }) })
   if (blockCG) await page.route(/crazygames\.com/, r => r.abort())

@@ -3,6 +3,7 @@ import {webkit} from 'playwright'
 import {readFileSync} from 'node:fs'
 import {fileURLToPath} from 'node:url'
 import assert from 'node:assert/strict'
+import { watchErrors } from './page-errors.mjs'
 const base='http://127.0.0.1:3030/slice/'
 const root=new URL('../../slice/',import.meta.url)
 const read=f=>readFileSync(new URL(f,root),'utf8')
@@ -38,7 +39,7 @@ try{
  const failures=[]
  for(const [width,height,left,right] of [[568,320,0,0],[844,390,44,0],[844,390,0,44]]){
   const page=await browser.newPage({viewport:{width,height},isMobile:true,hasTouch:true})
-  page.on('pageerror',e=>failures.push(e.message))
+  watchErrors(page,failures)
   await page.route('**/*',route=>{
    const href=route.request().url()
    if(!href.startsWith(base))return route.abort()

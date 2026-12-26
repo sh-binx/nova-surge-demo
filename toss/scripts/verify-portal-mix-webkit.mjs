@@ -3,6 +3,7 @@ import { webkit } from 'playwright'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import assert from 'node:assert/strict'
+import { watchErrors } from './page-errors.mjs'
 
 const root=new URL('../../slice/',import.meta.url)
 const base='http://127.0.0.1:3030/slice/'
@@ -11,7 +12,7 @@ try{
  for(const [width,height] of [[568,320],[320,568],[844,390],[1440,900]]){
   const page=await browser.newPage({viewport:{width,height},hasTouch:true})
   const errors=[]
-  page.on('pageerror',e=>errors.push(e.message))
+  watchErrors(page,errors)
   await page.route('**/*',r=>{
    const url=new URL(r.request().url())
    if(url.hostname==='sdk.crazygames.com')return r.fulfill({contentType:'text/javascript',body:

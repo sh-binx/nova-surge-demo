@@ -179,7 +179,37 @@ def small(x):
     a = 1.2589 * 12194 ** 2 * f ** 4 / ((f * f + 20.6 ** 2) * np.sqrt((f * f + 107.7 ** 2) * (f * f + 737.9 ** 2)) * (f * f + 12194 ** 2)); return loud(m) - loud(np.fft.irfft(F * a, len(m)))
 
 
-def glue(x, k=1.3, lo=None, hi=None, loss=4.5):
+def plasma(sec, lo, hi, rate=420, depth=.8):
+    """타오르는 가스. 세기가 빠르게 뒤집히며 불꽃의 결이 생긴다."""
+    return bp(np.stack([noise(sec, .5) * wander(sec, rate, depth) for _ in (0, 1)], 1), lo, hi)
+
+
+def rubble(sec, count, peak, spread, rate=(1, 2.3), hi=11000):
+    """돌가루와 파편. 한 덩이가 아니라 수십 조각이 peak 둘레에 몰려 부서진다."""
+    out = np.zeros((n(sec), 2)); names = ('breakup', 'strike', 'frame', 'stamp', 'relay', 'buckling')
+    for _ in range(count):
+        at = abs(R.normal(peak, spread))
+        if at > sec - .02: continue
+        g = rec(names[R.integers(len(names))], R.uniform(*rate), R.uniform(0, .06), R.uniform(.01, .06)); g = hp(lp(g, R.uniform(.4, 1) * hi), 260)
+        i = n(at); g = unit(g)[:len(out) - i] * R.lognormal(-.9, .6) * np.exp(-np.arange(min(len(g), len(out) - i)) / SR / .016); p = R.uniform(.08, .92)
+        out[i:i + len(g)] += g[:, None] * np.array([np.sqrt(1 - p), np.sqrt(p)])
+    return out
+
+
+def fracture(sec, base, count=5, decay=.014):
+    """단단한 것이 갈라지는 순간. 아주 짧은 파열과 서로 맞지 않는 울림 몇 개."""
+    m = [(base * R.uniform(1, 7.5), R.uniform(.35, 1), decay * R.uniform(.5, 1.6)) for _ in range(count)]
+    snap = hp(noise(.02), 1800) * np.exp(-T(.02) / .0016)
+    return mix(sec, (0, .8, unit(modal(sec, m, .004))), (0, .75, unit(snap)))
+
+
+def airy(x, amount, lo=2400, hi=10500):
+    """소리의 크기를 따라가는 고운 입자. 먹먹한 저음 덩어리에 불꽃과 먼지의 결을 입힌다."""
+    k = len(x); w = np.hanning(n(.008)); e = np.sqrt(np.convolve((x ** 2).mean(1), w / w.sum(), 'same')); g = plasma(k / SR + .01, lo, hi, 520, .7)[:k]
+    return x + .65 * amount * np.tanh(g / g.std() / 2.5)[:, :] * 2.5 * e[:, None]
+
+
+def glue(x, k=1.3, lo=None, hi=None, loss=4.5, air=0., tail=.22):
     """마무리. 층을 한 덩어리로 묶고 앞뒤를 깨끗이 닫는다. 저음이 휴대폰에서 다 사라지지 않도록 배음을 채운다."""
     x = unit(x)
     if lo: x = hp(x, lo)
@@ -188,7 +218,8 @@ def glue(x, k=1.3, lo=None, hi=None, loss=4.5):
     for _ in range(12):
         if small(x) <= loss: break
         x = unit(shelf(x, 330, -1.1) + .035 * extra)
-    f = n(.0008); x[:f] *= np.linspace(0, 1, f)[:, None]; x *= fall(len(x), .22)[:, None]; return unit(x)
+    if air: x = unit(airy(x, air))
+    f = n(.0008); x[:f] *= np.linspace(0, 1, f)[:, None]; x *= fall(len(x), tail)[:, None]; return unit(x)
 
 
 def boom(sec, size, bright=1.0, debris=10, vast='space', wet=.3):
