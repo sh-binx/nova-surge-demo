@@ -6,19 +6,22 @@ const { webkit } = createRequire(import.meta.url)('playwright')
 const [ROOT, OUT] = process.argv.slice(2), res=[], all=[], errors=[]
 const ok=(n,c,x='')=>{res.push(!!c);console.log(`${c?'✓':'✗'} ${n} ${x}`)}, sleep=ms=>new Promise(r=>setTimeout(r,ms))
 const b = await webkit.launch()
+const HOME='https://nova-ace.undefined-labs.dev/', PAGES='https://sh-binx.github.io/nova-surge-demo/slice/'
 async function open(o={}) {
+  const address=o.address||HOME
   const c = await b.newContext({ viewport:o.size||{width:1280,height:720}, hasTouch:!!o.touch, isMobile:!!o.touch, locale:o.locale||'ko-KR' }), sent=[], out=[]
   await c.addInitScript(seed => { window.__tallyTest=true; if(!sessionStorage.s){sessionStorage.s=1;for(const k in seed)localStorage.setItem(k,seed[k])} }, o.seed||{})
   if (o.init) await c.addInitScript(o.init)
   await c.route(/^https?:/, r => { const u=new URL(r.request().url())
     if (u.pathname==='/api/play-stats'){ sent.push(JSON.parse(r.request().postData())); return r.fulfill({status:204}) }
-    if (u.hostname!=='sh-binx.github.io'){ out.push(u.host); return r.abort() }
-    const f=path.join(ROOT,u.pathname.replace('/nova-surge-demo/','')); return fs.existsSync(f)?r.fulfill({path:f}):r.fulfill({status:404}) })
-  const go = async () => { const p=await c.newPage(); p.on('pageerror',e=>errors.push(e.message)); await p.goto('https://sh-binx.github.io/nova-surge-demo/slice/index.html',{referer:o.referer}); await sleep(1500); return p }
+    if (!u.href.startsWith(address)){ out.push(u.host); return r.abort() }
+    const f=path.join(ROOT,'slice',u.pathname.slice(new URL(address).pathname.length)||'index.html'); return fs.existsSync(f)?r.fulfill({path:f}):r.fulfill({status:404}) })
+  const go = async () => { const p=await c.newPage(); p.on('pageerror',e=>errors.push(e.message)); await p.goto(address,{referer:o.referer}); await sleep(1500); return p }
   return { c, sent, out, go }
 }
 const hide=(p,on)=>p.evaluate(on=>{Object.defineProperty(document,'hidden',{configurable:true,get:()=>on});document.dispatchEvent(new Event('visibilitychange'))},on)
 try { await Promise.all([
+ (async()=>{ const s=await open({address:PAGES}); await s.go(); ok('예전 주소에서도 열리고 한 번 보낸다', s.sent.length===1&&s.sent[0].n===0); await s.c.close() })(),
  (async()=>{ const s=await open(), p=await s.go(), a=s.sent[0]
   ok('첫 화면에서 한 번 보낸다', s.sent.length===1&&a.d===0&&a.f===1&&a.n===0&&a.ld>0, JSON.stringify(a))
   ok('순위표 단추가 보이지 않는다', await p.evaluate(()=>['lbBtn','lbBtn2'].every(i=>getComputedStyle(document.getElementById(i)).display==='none')))
@@ -35,7 +38,7 @@ try { await Promise.all([
   ok('나갔다가 다시 시작하면 두 번째 판이다', s.sent.at(-1).n===2, String(s.sent.at(-1).n))
   ok('점수 저장소로 요청하지 않는다', !s.out.some(h=>h.includes('supabase')), [...new Set(s.out)].join()); all.push(...s.sent)
   const m=s.sent.length; await s.go(); ok('같은 날 다시 열면 새 사람이 아니다', s.sent[m].f===0&&s.sent[m].d===0); await s.c.close() })(),
- (async()=>{ const s=await open({seed:{ns2_meta:'{"salv":120,"diff":1}'},referer:'https://undefined-labs.dev/play/nova-surge',size:{width:667,height:375},touch:true,locale:'en-US'}), p=await s.go()
+ (async()=>{ const s=await open({seed:{ns2_meta:'{"salv":120,"diff":1}'},referer:'https://undefined-labs.dev/play/nova-ace',size:{width:667,height:375},touch:true,locale:'en-US'}), p=await s.go()
   ok('하던 사람은 새 방문자가 아니고 들어온 곳을 적는다', s.sent[0].d===99&&s.sent[0].r==='home'&&s.sent[0].t===1&&s.sent[0].l==='en', JSON.stringify(s.sent[0]))
   await p.tap('#playBtn'); await sleep(1800); await p.evaluate(()=>document.getElementById('pauseBtn').click()); await sleep(300)
   await p.locator('#tally button').scrollIntoViewIfNeeded()

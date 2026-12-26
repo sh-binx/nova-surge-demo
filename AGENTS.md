@@ -1,4 +1,4 @@
-# NOVA ACE(옛 이름 NOVA SURGE) — 현행판 (3D · Three.js)
+# NOVA ACE — 현행판 (3D · Three.js)
 
 **이 레포가 NOVA ACE 의 유일한 현행 소스다.** 2026-12-26 이름을 바꿨다. 보이는 이름만 바꾸고 저장 키(`ns2_*`), 이용 집계 키와 토스 appName(`nova-surge`), 산출물 이름, 저장소·공개 주소는 이용자 기록과 옛 링크가 이어지도록 그대로 둔다. 필살기 이름 SURGE도 그대로다. 가로 화면 3D 오토파이어 서바이버(graze → SURGE).
 
@@ -12,7 +12,7 @@
   GLTFLoader 인라인 → 게임 코드(약 3926행부터). 빌드 단계 없음 — 이 파일을 직접 고친다.
 - `slice/ship*.glb` — 기체 3종 메시 · `slice/og.png` — 링크 미리보기
 - `index.html` — 루트 → `./slice/` 리다이렉트
-- 배포 = **`git push`** (GitHub Pages: https://sh-binx.github.io/nova-surge-demo/slice/)
+- 배포 = **`git push`** (GitHub Pages: https://nova-ace.undefined-labs.dev/)
 
 ## 앱인토스(Apps in Toss) 빌드 — `toss/`
 
