@@ -2,7 +2,7 @@
 
 A browser action game with automatic firing, upgrades, and a surge ability.
 
-[Play the public demo](https://undefined-labs.dev/play/nova-ace)
+The web demo is closed. The game is available in the Toss app in Korea under its earlier name, 노바 서지 (Nova Surge). See [screenshots and an overview](https://undefined-labs.dev/projects?work=nova-ace).
 
 ## Controls
 
@@ -13,6 +13,6 @@ A browser action game with automatic firing, upgrades, and a surge ability.
 
 ## This repository
 
-GitHub Pages serves the static demo from this repository. `index.html` is the entry point; the `slice/` directory contains supporting files.
+This repository holds the source of the static demo. `index.html` is the entry point; the `slice/` directory contains supporting files. GitHub Pages currently serves a notice from the `notice/web-closed` branch, so changes on `main` are not published.
 
-For other work and development notes, see [undefined Labs](https://undefined-labs.dev/process).
+For other work, see [undefined Labs](https://undefined-labs.dev/projects).
