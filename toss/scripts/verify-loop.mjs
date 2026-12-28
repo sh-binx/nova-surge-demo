@@ -26,7 +26,7 @@ try{
   console.log('웨이브',wave)
   await page.evaluate(w=>window.__test.setT((w-1)*20+.1),wave)
   await page.waitForFunction(w=>__slice.state.wave===w,wave,{timeout:4000})
-  for(const [width,height] of [[880,411],[667,375],[1280,720],[390,844],[320,568]]){
+  for(const [width,height] of [[880,411],[667,375],[1280,720]]){
    await page.setViewportSize({width,height})
    await page.waitForTimeout(100)
    const result=await page.evaluate(()=>{

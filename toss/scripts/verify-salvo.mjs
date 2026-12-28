@@ -75,5 +75,5 @@ async function check(width,height,ms,seed){
   }finally{await page.close()}
 }
 try{
- for(const args of [[568,320,50],[844,390,25],[390,844,17]])for(const seed of [2172,2044])await check(...args,seed)
+ for(const args of [[568,320,50],[844,390,25]])for(const seed of [2172,2044])await check(...args,seed)
 }finally{await browser.close()}

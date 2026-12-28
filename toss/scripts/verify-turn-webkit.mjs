@@ -55,7 +55,7 @@ try{
    await page.evaluate(()=>tick(window.clock+=20))
    await page.waitForFunction(w=>probe().w===w,width)
   }
-  const turn=async()=>{await size(390,844);await size(844,390)}
+  const turn=async()=>{await size(678,466);await size(844,390)}   // 폴더블을 접었다 펴는 크기. 세로는 게임이 멈춘다(verify-fold-webkit)
   const check=(ok,name)=>{if(!ok)failures.push(channel+' '+name)}
   for(const selector of ['#sbtn','.wchip:not(.cur)']){
    const before=await begin(selector)

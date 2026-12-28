@@ -36,7 +36,7 @@ const translator=ts.transpile(i18n('translate.ts').replace("import ko from './ko
  .replaceAll('export ',''),{target:ts.ScriptTarget.ES2022})
 const browser=await webkit.launch()
 try{
- for(const ko of [false,true])for(const [difficulty,width,height,repeated,drone] of [[0,320,568,false,true],[1,390,844,true,false],[2,568,320,false,false]]){
+ for(const ko of [false,true])for(const [difficulty,width,height,repeated,drone] of [[0,568,320,false,true],[1,844,390,true,false],[2,678,466,false,false]]){
   const page=await browser.newPage({viewport:{width,height},isMobile:true,hasTouch:true})
   const errors=[]
   page.on('pageerror',e=>errors.push(e.message))

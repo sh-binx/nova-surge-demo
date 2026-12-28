@@ -62,7 +62,7 @@ try{
  console.log('주 포인터 회전 및 해제',delta.toFixed(2))
  for(const key of ['A','B','D','C','E','F']){
   await page.waitForFunction(k=>window.probe?.HG.ready&&probe.HG.cur===k,key)
-  for(const [width,height] of [[844,390],[1000,450],[1280,720],[667,375],[568,320],[390,844]]){
+  for(const [width,height] of [[844,390],[1000,450],[1280,720],[667,375],[568,320]]){
    await page.setViewportSize({width,height})
    await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))
    const box=await page.evaluate(()=>{

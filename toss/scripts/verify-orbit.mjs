@@ -70,7 +70,7 @@ async function check(width,height,ms,aligned,kind){
   }finally{await page.close()}
 }
 try{
-  for(const layout of [[568,320,50],[844,390,25],[390,844,17]])
+  for(const layout of [[568,320,50],[844,390,25]])
     for(const [aligned,kind] of [[true,null],[false,null],...previous?[]:[[true,'wall'],[true,'curve'],[true,'slow'],[true,'cap']]])
       await check(...layout,aligned,kind)
 }finally{await browser.close()}

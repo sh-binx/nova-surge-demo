@@ -179,9 +179,9 @@ test('키보드로 난이도를 고르고 바로 출격할 수 있다',async({pa
   await expect.poll(async()=>(await st(page)).ST).toBe('play')
 })
 
-test('세로 포털은 좌우 끝의 기체와 성장 카드 진화 조건을 가리지 않는다',async({page})=>{
+test('폴더블에서 좌우 끝의 기체와 성장 카드 진화 조건을 가리지 않는다',async({page})=>{
   await open(page,{blockCG:true})
-  for(const [width,height] of [[320,568],[390,844]]){
+  for(const [width,height] of [[749,832],[832,749]]){
     await page.setViewportSize({width,height})
     await page.evaluate(()=> (window as any).__begin())
     for(const key of ['ArrowRight','ArrowLeft']){
@@ -189,7 +189,8 @@ test('세로 포털은 좌우 끝의 기체와 성장 카드 진화 조건을 �
       await expect.poll(()=>page.evaluate(key=>{
         const {x,y}=(window as any).__test.screenPos()
         const dock=document.querySelector('#sbtn')!.getBoundingClientRect()
-        return (key==='ArrowLeft'?x<innerWidth*.25:x>innerWidth*.75)&&
+        // 전장의 좌우 끝은 832×749에서 25%와 75%, 749×832에서 31%와 69%에 놓인다
+        return (key==='ArrowLeft'?x<innerWidth*.35:x>innerWidth*.65)&&
           x>15&&x<innerWidth-15&&y+25<dock.top
       },key)).toBe(true)
       await page.keyboard.up(key)
@@ -848,7 +849,7 @@ test('망가진 항로 저장은 정상 범위로 고치고 게임을 연다', a
 test('항로 화면은 포털과 휴대폰 크기에서 넘치지 않고 글자는 12px 이상이다', async ({ page }) => {
   await seed(page, SAVED_ROUTE)
   await open(page, { blockCG: true })
-  for (const [width, height] of [[1280, 720], [907, 510], [821, 462], [800, 450], [844, 390], [568, 320], [390, 844], [320, 568]]) {
+  for (const [width, height] of [[1280, 720], [907, 510], [821, 462], [800, 450], [844, 390], [568, 320]]) {
     await page.setViewportSize({ width, height })
     await page.click('#routeBtn')
     for (const tab of ['gates', 'daily', 'feats']) {

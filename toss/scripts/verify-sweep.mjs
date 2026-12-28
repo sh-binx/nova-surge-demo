@@ -179,7 +179,7 @@ async function check(width,height,seed,overload,move,contact){
 }
 try{
  const samples=[]
- for(const dims of [[568,320],[844,390],[390,844]]){
+ for(const dims of [[568,320],[844,390]]){
   if(surge){
    for(const seed of [2044,2045])samples.push(await check(...dims,seed,seed===2045,false))
    continue

@@ -5,7 +5,7 @@ import {createRequire} from 'node:module'
 const {webkit}=createRequire(import.meta.url)('playwright')
 const browser=await webkit.launch(),errors=[]
 try{
- for(const reducedMotion of ['reduce','no-preference'])for(const [width,height] of [[844,390],[1280,720],[390,844]]){
+ for(const reducedMotion of ['reduce','no-preference'])for(const [width,height] of [[844,390],[1280,720]]){
   const page=await browser.newPage({viewport:{width,height},reducedMotion})
   page.on('pageerror',e=>errors.push(e.message))
   await page.goto((process.env.NOVA_BASE||'http://127.0.0.1:3031/')+'?dev')

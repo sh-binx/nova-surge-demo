@@ -11,7 +11,7 @@ assert.equal(source.split(hook).length, 2)
 const html = source.replace(hook, 'if(DEV)window.ev=s=>eval(s);' + hook)
 const browser = await webkit.launch()
 try {
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 } })
+  const page = await browser.newPage({ viewport: { width: 844, height: 390 } })
   const errors = []
   page.on('pageerror', e => errors.push(e.message))
   await page.route('**/*', r => {

@@ -109,5 +109,4 @@ async function gate(width,height,hp){
 try{
   await gate(844,390,.95)
   await gate(568,320,.25)
-  await gate(390,844,.5)
 }finally{await browser.close()}

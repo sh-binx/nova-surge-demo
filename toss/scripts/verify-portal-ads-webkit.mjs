@@ -54,7 +54,7 @@ try{
   await page.close()
  }
  // 단추가 빠진 결과 화면도 온전하다.
- for(const size of [[800,450],[907,510],[1280,720],[390,844],[844,390]]){
+ for(const size of [[800,450],[907,510],[1280,720],[844,390]]){
   const page=await open({saved:'0',size});await crash(page);await page.waitForTimeout(700)
   const box=await page.locator('#retryBtn').boundingBox()
   assert(box&&box.x>=0&&box.y>=0&&box.x+box.width<=size[0]&&box.y+box.height<=size[1]&&box.height>=40,'다시 출격 자리 '+size)

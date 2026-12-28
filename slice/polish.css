@@ -421,7 +421,7 @@ body:has(#over:not(.off),#modal.on,#reward.on,#pause:not(.off)) #fx{visibility:h
  #bay .hnav button{width:44px;height:44px;min-width:44px}
  #ui #hangar #hBack{left:calc(2*var(--vw));top:8px}
 }
-@media(orientation:landscape) and (max-width:800px){
+@media(orientation:landscape) and (max-width:900px){
  #ui #hangar .systems .hups{gap:4px}
  #ui #hangar .systems .hup .lbl>span{white-space:normal;text-wrap:balance}
  #ui #hangar .systems .hup .lbl{min-width:0}
@@ -991,7 +991,7 @@ body:has(#modal.on,#reward.on) #toast{visibility:hidden}
  #ui #over:not(.off){grid-template-columns:minmax(0,1fr) minmax(218px,calc(38*var(--vw)));gap:8px 36px}
  #ui #over{--gap:5px}
  .overGate{grid-area:2/1;align-self:start;position:static}
- .overGate img{left:45%;bottom:auto;top:26px;width:200px;opacity:.85}
+ .overGate img{left:48%;bottom:auto;top:26px;width:182px;opacity:.85}
  .gatePlace,.gateNext{display:inline;text-align:left}
  .gatePlace:after{content:" "}
  .gateNext{font-size:14px;margin:0}
@@ -1123,6 +1123,8 @@ body:has(#modal.on,#reward.on) #toast{visibility:hidden}
 @media(max-width:700px){#ui #start #startOrders{width:min(100%,240px)}}
 @media(orientation:landscape) and (max-width:739px){
  #overOrders{display:none}
+ /* 기록 아래에 다음 관문을 둔다. 위의 두 줄 걸침을 그대로 받으면 제목과 겹친다. */
+ #ui #over:not(.off) .overScore{grid-row:1}#ui #over:not(.off) .overGate{grid-row:2}
  .orderBonus{padding-inline:12px}
 }
 @media(orientation:landscape) and (max-height:372px){#overOrders{display:none}}
@@ -1136,6 +1138,15 @@ body:has(#modal.on,#reward.on) #toast{visibility:hidden}
  #hPaint{top:42%}
 }
 @media(orientation:portrait) and (max-height:700px){#overOrders{display:none}}
+/* 폴더블 안쪽 화면을 세워 들면 폭이 넉넉해 글이 커지고 높이가 모자란다 */
+@media(orientation:portrait) and (min-aspect-ratio:17/20){
+ #ui #over:not(.off){gap:10px;padding-block:14px}
+ .overGate{padding-top:clamp(60px,13*var(--vh),150px)}
+ .overGate img{width:calc(26*var(--vh));bottom:62px}
+ .result-score{font-size:clamp(38px,8*var(--vh),72px)}
+ #over h1{font-size:clamp(25px,5.4*var(--vh),48px)}
+ #overOrders{display:none}
+}
 /* 좁은 화면: 몫을 진행 수치 옆으로 내리고, 도색대는 세로 화면에서 위쪽 한 줄로 눕힌다 */
 @media(max-width:700px){
  .orderList .order:not(.on){grid-template-columns:auto minmax(0,1fr) auto}

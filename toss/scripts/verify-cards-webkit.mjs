@@ -5,18 +5,17 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { webkit } from 'playwright'
 import { origin } from './flight-page.mjs'
-const sizes = [[320, 568], [360, 640], [390, 844], [568, 320], [667, 375], [844, 390], [821, 462], [1280, 720]]
+const sizes = [[568, 320], [667, 375], [844, 390], [821, 462], [1280, 720]]
 const mock = readFileSync(new URL('../e2e/mock-sdk.js', import.meta.url), 'utf8')
 const browser = await webkit.launch()
 let failed = 0
 try {
   // 노치 여백은 가로로 눕혔을 때만 양옆에 생긴다.
   const insets = side => `window.__MOCK_CFG__={insets:{top:0,left:${side},right:${side},bottom:21}};` + mock
-  const upright = ([w, h]) => w < h
   for (const [name, dir, sdk, shapes] of [['포털 영어', '../../slice/', '', sizes],
-    ['토스 한국어 세로', '../dist/', insets(0), sizes.filter(upright)], ['토스 한국어 가로', '../dist/', insets(47), sizes.filter(s => !upright(s))]]) {
+    ['토스 한국어', '../dist/', insets(47), sizes]]) {
     const root = new URL(dir, import.meta.url), errors = [], bad = new Map(), seen = new Set()
-    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+    const page = await browser.newPage({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true })
     page.on('pageerror', e => errors.push(e.message))
     await page.route('**/*', r => {
       const u = new URL(r.request().url()), file = u.pathname.slice(1) || 'index.html'

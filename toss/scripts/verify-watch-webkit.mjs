@@ -159,7 +159,7 @@ async function saves(){
 }
 
 async function layout(){
- for(const [width,height] of [[1280,720],[844,390],[667,375],[568,320],[390,844],[375,667],[320,568]]){
+ for(const [width,height] of [[1280,720],[844,390],[667,375],[568,320]]){
   const x=await open(saved({watch:[3,3,0]}),{width,height}),{page}=x
   await page.click('#routeBtn');await page.click('#gTrack .door')
   const route=await page.evaluate(()=>{const box=q=>{const r=document.querySelector(q).getBoundingClientRect();return [r.left,r.top,r.right,r.bottom]},hit=(a,b)=>Math.min(a[2],b[2])-Math.max(a[0],b[0])>1&&Math.min(a[3],b[3])-Math.max(a[1],b[1])>1

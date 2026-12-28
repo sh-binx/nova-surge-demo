@@ -95,7 +95,7 @@ try{
  const box=await page.locator('#reviveAd').boundingBox()
  await page.mouse.move(box.x+box.width/2,box.y+box.height/2)
  await page.mouse.down()
- for(const [width,height] of [[390,844],[844,390]]){
+ for(const [width,height] of [[667,375],[844,390]]){
   await page.setViewportSize({width,height})
   await page.evaluate(()=>new Promise(requestAnimationFrame))
  }
@@ -171,7 +171,7 @@ async function verifyLimits(){
   assert.deepEqual([n.all,n.slots.rewarded,n.slots.interstitial],[2,'blocked','blocked'],'제한된 지면에 다시 요청함')
   await wreck(page)
   assert.deepEqual(await adButtons(page),[],'제한된 지면에 광고 단추가 남음')
-  for(const [width,height] of [[844,390],[390,844],[667,375]]){
+  for(const [width,height] of [[844,390],[667,375]]){
    await page.setViewportSize({width,height})
    await page.evaluate(()=>new Promise(requestAnimationFrame))
    const box=await page.locator('#retryBtn').boundingBox()

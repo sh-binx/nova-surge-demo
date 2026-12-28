@@ -79,8 +79,8 @@ if(DEV)window.__test={`)
 const browser=await webkit.launch()
 try{
  const results=[],errors=[],steering=[]
- for(const order of ['cards','cards-portrait','level','pause','supply','evo','surge','queue-block','queue-surge']){
-  const page=await browser.newPage({viewport:order==='cards-portrait'?{width:390,height:844}:{width:844,height:390},isMobile:true,hasTouch:true})
+ for(const order of ['cards','level','pause','supply','evo','surge','queue-block','queue-surge']){
+  const page=await browser.newPage({viewport:{width:844,height:390},isMobile:true,hasTouch:true})
   page.on('pageerror',e=>errors.push(e.message))
   await page.route('**/*',r=>{
    const u=new URL(r.request().url()),name=u.pathname.slice('/slice/'.length)

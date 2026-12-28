@@ -35,7 +35,7 @@ const browser=await webkit.launch()
 try{
  const results=[],pulse=[]
  const mixed=process.argv.includes('--mixed')
- for(const [width,height] of [[568,320],[844,390],[390,844]]){
+ for(const [width,height] of [[568,320],[844,390]]){
   const page=await browser.newPage({viewport:{width,height},isMobile:true,hasTouch:true})
   const errors=[]
   watchErrors(page,errors)

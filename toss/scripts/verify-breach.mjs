@@ -465,7 +465,7 @@ async function breach(width,height,ram=false,side=0){
   }finally{await page.close()}
 }
 try{
-  for(const [w,h] of [[568,320],[844,390],[390,844]])await breach(w,h)
+  for(const [w,h] of [[568,320],[844,390],[678,466]])await breach(w,h)
   if(!rewards)await breach(568,320,true)
   if(!rewards)for(const side of [-1,1])await breach(844,390,false,side)
 }finally{await browser.close()}

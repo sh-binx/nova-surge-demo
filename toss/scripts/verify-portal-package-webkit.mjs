@@ -49,7 +49,7 @@ const run=async([w,h,touch])=>{
  return {size:`${w}×${h}`,ships,events,first,errors,tiny:Object.fromEntries(Object.entries(tiny).filter(([,v])=>Object.keys(v).length))}
 }
 try{
- const all=await Promise.all([[800,450,false],[907,510,false],[390,844,true]].map(run))
+ const all=await Promise.all([[800,450,false],[907,510,false],[844,390,true]].map(run))
  for(const r of all)console.log(r.size,'기체',r.ships,'첫 화면까지',(r.first/1048576).toFixed(1)+'MB','신호',r.events.join(','),'작은 글자',JSON.stringify(r.tiny),r.errors)
  for(const r of all){assert.deepEqual(r.errors,[]);assert.equal(r.ships,'ABCDEF');assert.deepEqual(r.events.slice(0,3),['loadingStart','loadingStop','gameplayStart']);assert(r.first<20*1048576);assert.deepEqual(r.tiny,{})}
  console.log('포털 묶음 통과')

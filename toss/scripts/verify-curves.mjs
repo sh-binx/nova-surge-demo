@@ -106,5 +106,4 @@ async function testBoss(width,height,hp,type){
 try{
   await testBoss(844,390,.4,'hive')
   await testBoss(568,320,.25,'gatekeeper')
-  await testBoss(390,844,.27,'hive')
 }finally{await browser.close()}

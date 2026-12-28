@@ -157,5 +157,5 @@ async function check(width,height,seed){
   }finally{await page.close()}
 }
 try{
- for(const dims of [[568,320],[640,480],[720,480],[1024,768],[844,390],[390,844]])for(const seed of [2044,2045,2055])await check(...dims,seed)
+ for(const dims of [[568,320],[640,480],[720,480],[1024,768],[844,390]])for(const seed of [2044,2045,2055])await check(...dims,seed)
 }finally{await browser.close()}

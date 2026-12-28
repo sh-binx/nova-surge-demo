@@ -27,6 +27,11 @@ THE SOFTWARE.
 <title>NOVA ACE</title>
 <!--@portal{--><script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>
 <style>
+ /* 휴대폰은 가로로만 플레이한다. 거의 정사각형인 폴더블 안쪽 화면은 어느 쪽으로 들어도 막지 않는다. */
+ #turnPhone{position:fixed;inset:0;z-index:60;display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:24px;background:#030917;color:#eaf6ff;text-align:center;font:900 italic 23px/1.25 system-ui}
+ #turnPhone:before{content:"";width:92px;height:50px;margin-bottom:20px;border:3px solid #60f4ff;clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px)}
+ #turnPhone small{font:600 14px/1.4 system-ui;color:#a9c0d8}
+ @media(pointer:coarse) and (max-aspect-ratio:17/20){#turnPhone{display:flex}}
  #adRecovery{z-index:50;background:rgba(3,8,20,.94);color:#e6f4ff;text-align:center;gap:16px;padding:16px;font:600 16px/1.4 system-ui}
  #adRecoveryTitle{display:flex;align-items:center;gap:12px}
  #adRecoveryTitle:before{content:"";width:16px;height:16px;transform:skew(-22deg);background:repeating-linear-gradient(90deg,#ffcf4a 0 3px,transparent 3px 6px)}
@@ -6582,6 +6587,9 @@ window.addEventListener('pagehide',finishVolumeEdit)
 //@portal{
 // 토스판의 소리 제어는 플랫폼이 맡는다. 포털의 전체 음소거와 광고 상태는 바꾸지 않는다.
 // SDK가 뒤늦게 연결되면 지나간 판을 재생하지 않고 현재 조종 가능 여부만 보낸다.
+const tallPhone=matchMedia('(pointer:coarse) and (max-aspect-ratio:17/20)'),turnPhone=document.createElement('div')
+turnPhone.id='turnPhone';turnPhone.setAttribute('role','status');turnPhone.innerHTML='Turn your phone sideways<small>NOVA ACE plays in landscape.</small>'
+document.body.append(turnPhone);tallPhone.addEventListener('change',()=>syncPortalGame())
 let menuReady=false,loadingSent=false,playingSent=false
 // CrazyGames SDK는 시작과 정지를 각각 1초에 한 번만 전하고 그 사이 호출은 버린다.
 // 곧바로 이어진 전환은 남은 시간만큼 미뤘다가 그때의 상태 하나만 보낸다.
@@ -6593,7 +6601,7 @@ const syncMute=()=>{AU.sysMuted=pageAway||siteMuted}
 addEventListener('pagehide',()=>{pageAway=true;syncMute();suspendPlay()})
 addEventListener('pageshow',()=>{pageAway=false;syncMute()})
 syncPortalGame=()=>{
- if(ST==='play'&&(pageAway||AU._unfocused||document.hidden||GLG.lost)){pauseGame();return}
+ if(ST==='play'&&(tallPhone.matches||pageAway||AU._unfocused||document.hidden||GLG.lost)){pauseGame();return}
  if(!CG_READY||(!menuReady&&ST==='start'))return
  if(!loadingSent){loadingSent=true;cgEvt('loadingStop')}
  const playing=ST==='play',signal=playing?'gameplayStart':'gameplayStop'

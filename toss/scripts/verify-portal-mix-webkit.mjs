@@ -9,7 +9,7 @@ const root=new URL('../../slice/',import.meta.url)
 const base='http://127.0.0.1:3030/slice/'
 const browser=await webkit.launch()
 try{
- for(const [width,height] of [[568,320],[320,568],[844,390],[1440,900]]){
+ for(const [width,height] of [[568,320],[844,390],[1440,900]]){
   const page=await browser.newPage({viewport:{width,height},hasTouch:true})
   const errors=[]
   watchErrors(page,errors)
