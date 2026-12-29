@@ -37,6 +37,7 @@
 - 올리는 곳의 보안 정책 `script-src`에 `'wasm-unsafe-eval'`과 `https://h5sdk.onestore.net`이 있어야 한다. 앞의 것은 기체 모형의 압축을 푸는 데 쓴다.
 - 상점 그림은 `press/onestore/`. 대표 그림은 `node tools/covers/feature.mjs press/onestore/feature-1024x578.jpg`, 스크린샷 여섯 장은 `node tools/covers/store.mjs press/onestore/ko`, 영상 재료는 `node tools/covers/film.mjs <장면> land <폴더> --ko`로 찍는다.
 - 카메라를 따로 움직인 장면은 `node tools/covers/shoot.mjs <장면 파일.mjs> <장면> <폴더>`로 한 장씩 찍는다. 그 시각에 난 효과음도 함께 나온다.
+- 홍보 영상의 실사 장면은 블렌더로 만든다. `tools/film/real.py`가 게임과 같은 모양에 실제 재질을 입히고 `tools/film/film.py`가 장면을 찍는다. 하나가 15GB쯤 쓰니 두 개까지만 함께 돌린다. 실제 플레이 장면·자막·소리·이어 붙이기는 `tools/film/edit/`에 있다.
 - 게임 화면이나 문구를 고치면 토스판과 함께 이 판도 다시 만들고 시험한다.
 
 ## 로컬 실행
