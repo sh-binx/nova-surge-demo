@@ -54,7 +54,7 @@ for name,at,n in(('fill',4,1),('pick',5,.5),('play1',5.5,.5),('play2',6,.5),('fu
     put(x,at*B,1.0)
 # 7 거대한 함
 rum=flt(dec(US+'GOLD_TAPE_43_Seismic_Effects__G43-09-Low Muffled Rumble.wav')[2*R:],220,'lowpass');put(env(unit(rate(rum[:int(3.2*R)],.8))[:int(2.6*R)],[(0,0),(.35,.8),(1.5,1),(2.1,.7),(2.6,0)]),7*B,1.0)
-put(unit(flt(rate(F('Buckling'),.5),1400,'lowpass')),7*B+.18,.5,-.4,.3);put(unit(flt(rate(F('Frame'),.42),1500,'lowpass')),7*B+1.1,.4,.4,.1)by(7*B+1.35,.4,.5,-.3,.9)
+put(unit(flt(rate(F('Buckling'),.5),1400,'lowpass')),7*B+.18,.5,-.4,.3);put(unit(flt(rate(F('Frame'),.42),1500,'lowpass')),7*B+1.1,.4,.4,.1);passby(7*B+1.35,.4,.5,-.3,.9)
 # 8 정적, 모으기
 put(env(unit(flt(rate(F('Slipstream')[::-1],.7)[:int(B*R)],900,'lowpass')),[(0,.1),(B*.6,.25),(B-.09,1),(B-.05,0)]),8*B,.42)
 c=unit(rate(S('charge'),.24));put(env(c[:int((B-.05)*R)],[(0,0),(.3,.4),(min(len(c)/R,B-.1),1)]),8*B+max(0,B-.06-len(c)/R),.5)
@@ -70,7 +70,7 @@ for i in range(22):
     if i%4==0:put(unit(rate(S('breakup'),1.1)),9*B+f(fr)+.03,.22,a*.7)
 # 10 무너짐
 for i in range(9):boom(10*B+f(1+i*5),1.0 if i in(0,3,6) else .55,.6 if i in(3,6) else .8,None,r.uniform(-.6,.6),i)
-put(unit(rate(F('Breakup'),.7)),10*B+.1,.6,-.4);put(unit(rate(F('Breach'),.7)),10*B+.55,.6,.4);gi=dec(US+'SSE_Library_METAL__METLMvmt-GIRDERS_Steel girders wrench and tear; creaking metal_CS_USC.wav');put(env(unit(gi[R:R+int(2.2*R)]),[(0,0),(.2,1),(1.7,1),(2.2,0)]),10*B+.2,.45)by(10*B+1.75,.8,-.5,.5)
+put(unit(rate(F('Breakup'),.7)),10*B+.1,.6,-.4);put(unit(rate(F('Breach'),.7)),10*B+.55,.6,.4);gi=dec(US+'SSE_Library_METAL__METLMvmt-GIRDERS_Steel girders wrench and tear; creaking metal_CS_USC.wav');put(env(unit(gi[R:R+int(2.2*R)]),[(0,0),(.2,1),(1.7,1),(2.2,0)]),10*B+.2,.45);passby(10*B+1.75,.8,-.5,.5)
 # 11~12 보스 넷
 for i in range(4):t=(11+i*.5)*B;boom(t,.8,.55+.05*i,900,0,i);put(unit(flt(rate(F('Buckling'),.55+.08*i),1800,'lowpass')),t+.05,.42,(-.4,.4)[i%2],0)
 # 13~14 끝
