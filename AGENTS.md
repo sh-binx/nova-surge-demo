@@ -29,6 +29,15 @@
 - 검증: `npm run e2e`(toss: 폰 가로 844×390 + this-엄격 SDK mock / portal: 포털판 회귀, Supabase 스텁)
 - 콘솔·심의 제출 자료는 `store/`(gitignore — 사업자 정보 포함, 커밋 금지).
 
+## 원스토어 빌드 — `toss/`
+
+토스판과 같은 화면에 연결부(`toss/src/onestore.ts`)만 바꿔 물린다. 한국어판이고 광고와 순위표가 없으며, 원스토어 앱이 확인된 뒤에만 게임을 켠다.
+- `cd toss && npm run build:onestore` → `dist/onestore/`(저장소에는 넣지 않는다). 검증은 `node scripts/verify-onestore-webkit.mjs`.
+- 휴대폰에서 해 보기: `node scripts/play-onestore-on-phone.mjs <폴더> --serial <기기>`. 앱은 흉내 낸다.
+- 올리는 곳의 보안 정책 `script-src`에 `'wasm-unsafe-eval'`과 `https://h5sdk.onestore.net`이 있어야 한다. 앞의 것은 기체 모형의 압축을 푸는 데 쓴다.
+- 상점 그림은 `press/onestore/`. 플레이 컷은 `node tools/covers/film.mjs <장면> land <폴더> --ko`로 찍는다.
+- 게임 화면이나 문구를 고치면 토스판과 함께 이 판도 다시 만들고 시험한다.
+
 ## 로컬 실행
 
 포트 대역 **3030–3034** (`PORTS.md`). `sh scripts/serve.sh` — 대역에서 빈 첫 포트로 정적 서버.

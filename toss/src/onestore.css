@@ -1,0 +1,16 @@
+/* 원스토어판 전용. 토스판 스타일(toss.css) 뒤에 붙는다. 여기 글은 한글 서브셋에 없는 글자가 있어 기기 글꼴을 쓴다. */
+
+/* 앱이 오른쪽 위에 띄우는 손잡이(휴대폰에서 잰 값: 폭 38, 위에서 17~57)를 비운다. */
+:root{--nav:56px!important}
+
+/* 순위표가 없다. */
+#lbBtn,#lbBtn2{display:none!important}
+
+#appOnly,#turnPhone{position:fixed;inset:0;z-index:10001;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;background:#030917;color:#eaf6ff;text-align:center;font-family:sans-serif;word-break:keep-all}
+#appOnly{display:flex}
+#appOnly b,#turnPhone{font-size:23px;font-weight:800;line-height:1.35}
+#appOnly p,#turnPhone small{margin:0;font-size:15px;font-weight:500;line-height:1.6;color:#a9c0d8}
+#appOnly button{margin-top:12px;min-height:48px;padding:0 28px;border:1px solid #60f4ff;border-radius:0;background:none;color:#eaf6ff;font:700 16px sans-serif}
+#turnPhone{display:none}
+#turnPhone:before{content:"";width:92px;height:50px;margin-bottom:12px;border:3px solid #60f4ff}
+@media(pointer:coarse) and (max-aspect-ratio:17/20){#turnPhone{display:flex}}

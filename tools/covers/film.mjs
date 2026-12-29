@@ -1,5 +1,6 @@
 // 미리보기 영상과 플레이 컷의 재료: 게임 시계를 한 장씩 넘기며 찍어 컴퓨터가 바빠도 움직임이 고르다.
 // 사용: node tools/covers/film.mjs <장면> <land|port> <출력 폴더> [찍을 장 번호를 쉼표로]
+//       --ko 를 붙이면 한국어 화면(dist/onestore, 먼저 toss 에서 npm run build:onestore)으로 찍는다.
 // 장면마다 무기와 시각을 정해 두고 자동 조종으로 날리므로, 한 판을 이어 찍은 기록이나 사람의 플레이로 소개하지 않는다.
 import {createRequire} from 'node:module'
 import {mkdirSync} from 'node:fs'
@@ -7,7 +8,7 @@ import {fileURLToPath} from 'node:url'
 import {join} from 'node:path'
 
 const root=fileURLToPath(new URL('../..',import.meta.url)),{webkit}=createRequire(join(root,'toss/x.js'))('playwright')
-const [name,shape,out,pick]=process.argv.slice(2),land=shape==='land',FPS=30
+const korean=process.argv.includes('--ko'),[name,shape,out,pick]=process.argv.slice(2).filter(v=>v!=='--ko'),land=shape==='land',FPS=30
 const scenes={
  // 스치며 모으는 초반
  graze:{frames:84,warm:150,from:0,setup:()=>{__test.setT(38);__test.setWeapon('spread',3);__test.setPrimary('spread')}},
@@ -25,7 +26,9 @@ const scene=scenes[name],shots=pick&&new Set(pick.split(',').map(Number));mkdirS
 const browser=await webkit.launch()
 const page=await browser.newPage(land?{viewport:{width:1280,height:720},deviceScaleFactor:1.5,locale:'en-US'}:{viewport:{width:480,height:720},deviceScaleFactor:2.25,hasTouch:true,locale:'en-US'})
 page.setDefaultTimeout(60000);page.on('pageerror',e=>console.log(name,'오류',e.message))
-await page.route(/^https?:/,r=>{const u=new URL(r.request().url());return u.origin==='http://127.0.0.1:3031'?r.fulfill({path:join(root,'slice',decodeURIComponent(u.pathname).replace(/^\/$/,'/index.html'))}):r.abort()})
+const app=`export const createSDK=()=>({on(){},onBackPressed(){},initializeAsync:async()=>({}),setLoadingProgress(){},startGameAsync:async()=>{}})`
+await page.route(/^https?:/,r=>{const u=new URL(r.request().url());if(korean&&u.hostname==='h5sdk.onestore.net')return r.fulfill({contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:app})
+ return u.origin==='http://127.0.0.1:3031'?r.fulfill({path:join(root,korean?'dist/onestore':'slice',decodeURIComponent(u.pathname).replace(/^\/$/,'/index.html'))}):r.abort()})
 await page.addInitScript(save=>{
  localStorage.setItem('ns2_meta',save);localStorage.setItem('ns2_mus','0');localStorage.setItem('ns2_snd','0')
  const V=window.__v={on:false,t:0,q:new Map(),id:1e6,timers:new Map()},{performance:P}=window

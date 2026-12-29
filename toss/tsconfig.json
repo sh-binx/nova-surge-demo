@@ -12,5 +12,5 @@
     "allowImportingTsExtensions": true,
     "types": []
   },
-  "include": ["src", "apps-in-toss.config.ts", "vite.config.ts"]
+  "include": ["src", "apps-in-toss.config.ts", "vite.config.ts", "vite.onestore.config.ts"]
 }
