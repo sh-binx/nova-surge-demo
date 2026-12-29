@@ -35,7 +35,7 @@
 - `cd toss && npm run build:onestore` → `dist/onestore/`(저장소에는 넣지 않는다). 검증은 `node scripts/verify-onestore-webkit.mjs`.
 - 휴대폰에서 해 보기: `node scripts/play-onestore-on-phone.mjs <폴더> --serial <기기>`. 앱은 흉내 낸다.
 - 올리는 곳의 보안 정책 `script-src`에 `'wasm-unsafe-eval'`과 `https://h5sdk.onestore.net`이 있어야 한다. 앞의 것은 기체 모형의 압축을 푸는 데 쓴다.
-- 상점 그림은 `press/onestore/`. 플레이 컷은 `node tools/covers/film.mjs <장면> land <폴더> --ko`로 찍는다.
+- 상점 그림은 `press/onestore/`. 스크린샷 여섯 장은 `node tools/covers/store.mjs press/onestore/ko`, 영상 재료는 `node tools/covers/film.mjs <장면> land <폴더> --ko`로 찍는다.
 - 게임 화면이나 문구를 고치면 토스판과 함께 이 판도 다시 만들고 시험한다.
 
 ## 로컬 실행
