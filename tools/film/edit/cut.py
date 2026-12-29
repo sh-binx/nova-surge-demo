@@ -17,6 +17,6 @@ for name,at,n in plan:
         os.symlink(os.path.abspath(src[min((k-a)*(2 if play else 1),len(src)-1)]),d)
 print('없는 장면',miss)
 # 고운 필름 입자를 전체에 얹어 실사와 플레이 화면의 결을 맞춘다. 플레이 구간은 넓게 자르지 않는다.
-vf="[0:v]scale=1920:1080:flags=lanczos,setsar=1,noise=alls=3:allf=t[v];[v][1:v]overlay=format=auto,format=yuv420p[o]"
-sp.run(['ffmpeg','-v','error','-y','-framerate','30','-i','seq2/%05d.jpg','-framerate','30','-i',f'{C}/%05d.png','-i',A,'-filter_complex',vf,'-map','[o]','-map','2:a','-c:v','libx264','-preset','slow','-crf','19','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-c:a','aac','-b:a','256k','-movflags','+faststart','-t',f'{N/30:.4f}',OUT],check=True)
+vf="[0:v]scale=1920:1080:flags=lanczos,setsar=1,noise=alls=3:allf=t[v];[v][1:v]overlay=format=auto,scale=in_range=full:out_range=tv,format=yuv420p[o]"
+sp.run(['ffmpeg','-v','error','-y','-framerate','30','-i','seq2/%05d.jpg','-framerate','30','-i',f'{C}/%05d.png','-i',A,'-filter_complex',vf,'-map','[o]','-map','2:a','-c:v','libx264','-preset','slow','-crf','19','-color_range','tv','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-c:a','aac','-b:a','256k','-movflags','+faststart','-t',f'{N/30:.4f}',OUT],check=True)
 k=int(sp.run(['ffprobe','-v','error','-count_frames','-select_streams','v','-show_entries','stream=nb_read_frames','-of','csv=p=0',OUT],capture_output=True,text=True,check=True).stdout.strip(' ,\n'));print('장수',k,'정상' if k==N else f'오류: {N}장이어야 한다')
