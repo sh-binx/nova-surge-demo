@@ -37,7 +37,10 @@
 - 올리는 곳의 보안 정책 `script-src`에 `'wasm-unsafe-eval'`과 `https://h5sdk.onestore.net`이 있어야 한다. 앞의 것은 기체 모형의 압축을 푸는 데 쓴다.
 - 상점 그림은 `press/onestore/`. 대표 그림은 `node tools/covers/feature.mjs press/onestore/feature-1024x578.jpg`, 스크린샷 여섯 장은 `node tools/covers/store.mjs press/onestore/ko`, 영상 재료는 `node tools/covers/film.mjs <장면> land <폴더> --ko`로 찍는다.
 - 카메라를 따로 움직인 장면은 `node tools/covers/shoot.mjs <장면 파일.mjs> <장면> <폴더>`로 한 장씩 찍는다. 그 시각에 난 효과음도 함께 나온다.
-- 홍보 영상의 실사 장면은 블렌더로 만든다. `tools/film/real.py`가 게임과 같은 모양에 실제 재질을 입히고 `tools/film/film.py`가 장면을 찍는다. 하나가 15GB쯤 쓰니 두 개까지만 함께 돌린다. 실제 플레이 장면·자막·소리·이어 붙이기는 `tools/film/edit/`에 있다.
+- 홍보 영상의 실사 장면은 블렌더로 만든다. `tools/film/real.py`가 게임과 같은 모양에 실제 재질을 입히고(예고편에만 나오는 화물선과 관문은 `convoy.py`), `tools/film/film.py`가 장면을 찍는다. 하나가 15GB쯤 쓰니 메모리 여유를 보고 많아도 네 개까지만 함께 돌린다.
+  - 이야기: 선단과 첫 관문(opening) → 호위(escort) → 습격(ambush) → 돌진(dive) → 스침(graze) → 실제 플레이 → 보스 넷(b1~b4) → 모으기(face, stand) → 서지(burst) → 무너짐(breakup) → 관문 통과(through) → 귀환(home). 진짜 지구는 마지막 둘에만 나오고, 그 앞은 관문마다 다른 별(`WORLD`)이다. stand와 burst는 같은 적과 탄(`swarm`)을 써서 이어진다.
+  - 모델 폴더에 `earth.jpg`가 있어야 한다: 나사 Worldview 스냅샷의 `VIIRS_NOAA20_CorrectedReflectance_TrueColor`를 90도 조각 여덟 장으로 받아 16384×8192로 잇는다. 태평양 날짜 경계에 이음선이 있으니 화면에 걸리지 않게 `turn`으로 돌린다.
+  - 플레이 장면·자막·소리·이어 붙이기는 `tools/film/edit/`: `node tools/covers/shoot.mjs tools/film/edit/play.mjs <장면> <폴더> --size 2560x1440`, `titles.mjs`(글꼴 Archivo·Pretendard, 둘 다 OFL), `sound.py`(film.py가 장면마다 남기는 폭발 기록 json으로 시각을 맞춘다), `cut.py`.
 - 게임 화면이나 문구를 고치면 토스판과 함께 이 판도 다시 만들고 시험한다.
 
 ## 로컬 실행

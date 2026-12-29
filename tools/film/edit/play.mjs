@@ -19,7 +19,7 @@ X.graze={pure:1,ai:0,from:2,ship:'A',warm:80,frames:F(1),seed:8,setup:()=>{__tes
 X.fill={hud:1,ai:3,from:3,ship:'A',warm:260,frames:F(1),seed:4,setup:()=>{__test.setT(205);__test.setWeapon('wlv',5);__test.setPrimary('spread');__test.fly({lvl:12});__test.bossCue('monarch')},
  each:(t,i)=>{if(i>=0)__test.fly({surge:Math.min(99,38+t/2.01*61)})}}
 // 6~7. 고르고, 무기가 자란다
-X.pick={hud:1,ai:3,from:1,ship:'C',warm:170,frames:F(.5),seed:6,setup:()=>{__test.setT(75);__test.setWeapon('spread',3);__test.setPrimary('spread');__test.fly({lvl:7})},each:(t,i)=>{if(i===-26)__test.offerNow();if(i===34)document.querySelector('#cards>*').click()}}
+X.pick={hud:1,ai:3,from:1,ship:'C',warm:170,frames:F(.5),seed:6,setup:()=>{__test.setT(75);__test.setWeapon('spread',3);__test.setPrimary('spread');__test.fly({lvl:7})},each:(t,i)=>{if(i===-26)__test.offerNow();if(i===50)document.querySelector('#cards>*').click()}}
 const gun=(wp,ship,from,cam,o={})=>({pure:1,ai:3,from,ship,warm:220,frames:F(.5),seed:o.seed||9,setup:`()=>{__test.setT(${60+from*55});__test.setWeapon('wlv',10);${o.max?'__test.maxAllWeapons();':''}__test.setPrimary('${wp}');${o.more||''}}`,each:each({'-150':mob(0,['drone','chaff']),'-70':mob(0,['drone','chaff']),'-10':mob(0,['drone'])}),cam})
 X.rail=gun('rail','D',3,(t,c,{p})=>{c.fov=60;c.position.set(p.x*.9+3.1-t*.5,1.5,p.z+4.5);c.lookAt(p.x*.9-1,.4,p.z-9)})
 X.laser=gun('laser','B',4,(t,c,{p})=>{c.fov=60;c.position.set(p.x*.9-3.1+t*.5,1.35,p.z+4.2);c.lookAt(p.x*.9+1,.4,p.z-9)})
@@ -44,7 +44,8 @@ X.strike={hud:1,ai:3,from:7,ship:'C',warm:300,frames:F(.5),seed:13,setup:()=>{__
 const boss=(k,z,ship,wp,s,sx)=>({pure:1,ai:3,from:z,ship,warm:330,frames:F(.25)+2,seed:s,setup:`()=>{__test.setT(${60+z*55});__test.setWeapon('wlv',6);__test.setPrimary('${wp}');__test.bossCue('${k}')}`,
  cam:`(t,c,{foes})=>{const b=foes.find(f=>f.boss)?.m.position||{x:0,z:-16};c.fov=46;c.position.set(b.x+${sx}*(4.4-t*2.2),1.5+t*.7,b.z+8.6-t*2.6);c.lookAt(b.x-(${sx})*.3,.95,b.z)}`})
 Object.assign(X,{b1:boss('warden',0,'A','spread',3,1),b2:boss('elite',1,'F','pulse',4,-1),b3:boss('hive',2,'B','spread',5,1),b4:boss('monarch',3,'C','spread',6,-1),b5:boss('twin',4,'D','rail',7,1),b6:boss('minelayer',5,'E','pulse',8,-1),b7:boss('aegis',6,'A','rail',9,1),b8:boss('gatekeeper',7,'C','laser',10,-1)})
-X.full={hud:1,ai:3,from:6,ship:'E',warm:330,frames:F(.5),seed:23,setup:()=>{__test.setT(360);__test.maxAllWeapons();__test.setPrimary('spread');__test.fly({lvl:26,surge:20});__test.bossCue('hive')}}
+X.full={hud:1,ai:3,from:6,ship:'E',warm:330,frames:F(.5),seed:23,setup:()=>{__test.setT(360);__test.maxAllWeapons();__test.setPrimary('spread');__test.fly({lvl:26,surge:92});__test.bossCue('hive')},
+ each:(t,i)=>{if(i===16){__test.fly({surge:100});__surge()}}}
 X.play1={hud:1,ai:3,from:4,ship:'C',warm:300,frames:F(.5),seed:31,setup:()=>{__test.setT(250);__test.setWeapon('wlv',9);__test.setPrimary('laser');__test.fly({lvl:17,surge:44});__test.bossCue('twin')}}
 X.play2={hud:1,ai:3,from:5,ship:'D',warm:300,frames:F(.5),seed:37,setup:()=>{__test.setT(300);__test.setWeapon('wlv',10);__test.setPrimary('rail');__test.fly({lvl:21,surge:62});__test.bossCue('aegis')}}
 // 15~16. 끝 화면

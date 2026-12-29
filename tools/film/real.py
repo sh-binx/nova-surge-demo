@@ -1,14 +1,14 @@
 # 예고편용 모델: 게임과 같은 모양에 실제 금속 재질(판 이음새, 긁힘, 그을음, 닳은 모서리)을 입혀 .blend 로 저장한다.
 # 사용: blender -b -P tools/film/real.py -- <저장 폴더> <보스 이름|A~F|drone|chaff…|dock>
 import sys, os, math, colorsys
-HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '../..'); sys.path.insert(0, os.path.join(HERE, '../models'))
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '../..'); sys.path[:0] = [os.path.join(HERE, '../models'), HERE]
 import bpy, kit
 from mathutils import Vector
 
 GLOW = {}
 
 
-def metal(name, rgb, glow=0, tex=None, fine=1.0, metallic=.82, rough=.42, windows=0):
+def metal(name, rgb, glow=0, tex=None, fine=1.0, metallic=.82, rough=.42, windows=0, plain=False):
     m = bpy.data.materials.new(name); m.use_nodes = True; n, l = m.node_tree.nodes, m.node_tree.links; n.clear()
     def N(t, i=None, **k):
         x = n.new(t)
@@ -31,14 +31,15 @@ def metal(name, rgb, glow=0, tex=None, fine=1.0, metallic=.82, rough=.42, window
     def panels(sc, w, h, mo, off):
         b = N('ShaderNodeTexBrick', {'Vector': uv, 'Scale': sc * fine, 'Brick Width': w, 'Row Height': h, 'Mortar Size': mo, 'Mortar Smooth': .3, 'Bias': 0, 'Color1': (0, 0, 0, 1), 'Color2': (1, 1, 1, 1), 'Mortar': (.5, .5, .5, 1)}, offset=off, squash=1.4, squash_frequency=3)
         return b.outputs['Color'], b.outputs['Fac']
-    c1, f1 = panels(.62, 1.5, .4, .0035, .28); c2, f2 = panels(2.3, 1.9, .3, .006, .13); c3, f3 = panels(8.3, 2.3, .34, .018, .19)
+    c1, f1 = panels(.62, *((.8, .62) if PLATE else (1.5, .4)), .0035, .28); c2, f2 = panels(2.3, *((1.1, .8) if PLATE else (1.9, .3)), .006, .13); c3, f3 = panels(8.3, 2.3, .34, .018, .19)
     noise = lambda sc, de, v=P: N('ShaderNodeTexNoise', {'Vector': v, 'Scale': sc * fine, 'Detail': de, 'Roughness': .62}).outputs[0]
     big, mid, tiny = noise(.8, 4), noise(4.5, 7), noise(38, 4)
     streak = noise(6, 5, N('ShaderNodeVectorMath', {0: P, 1: (4.5, .35, 4.5)}, operation='MULTIPLY').outputs[0])
     zone = R(noise(1.1, 1), .52, .56, 0, 1)          # 잔 판이 모인 구역
     line = M('MAXIMUM', f1, M('MULTIPLY', M('MULTIPLY', f2, R(noise(.9, 1), .46, .5, 0, 1)), .7)); line = M('MAXIMUM', line, M('MULTIPLY', M('MULTIPLY', f3, zone), .55))
-    val = M('MULTIPLY', R(c1, 0, 1, .82, 1.14), R(c2, 0, 1, .9, 1.08)); val = M('MULTIPLY', val, R(big, .3, .7, .86, 1.1)); val = M('MULTIPLY', val, R(streak, .34, .66, .84, 1.06))
+    val = M('MULTIPLY', R(c1, 0, 1, *((.93, 1.05) if PLATE else (.82, 1.14))), R(c2, 0, 1, *((.95, 1.04) if PLATE else (.9, 1.08)))); val = M('MULTIPLY', val, R(big, .3, .7, .86, 1.1)); val = M('MULTIPLY', val, R(streak, .34, .66, 1.0 if PLATE else .84, 1.0 if PLATE else 1.06))
     val = M('MULTIPLY', val, R(line, 0, 1, 1, .34))
+    if plain: val = M('MULTIPLY', R(big, .3, .7, .8, 1.12), R(noise(9, 6, N('ShaderNodeVectorMath', {0: P, 1: (2.5, 2.5, .3)}, operation='MULTIPLY').outputs[0]), .35, .68, .72, 1.08)); line = 0.0   # 칠한 화물칸: 판 이음새 대신 아래로 흐른 때
     if tex:
         im = N('ShaderNodeTexImage'); im.image = tex; h = N('ShaderNodeHueSaturation', {'Saturation': .3, 'Value': 1.15, 'Color': im.outputs[0]}); base = h.outputs[0]
     else: base = (*rgb, 1)
@@ -54,7 +55,7 @@ def metal(name, rgb, glow=0, tex=None, fine=1.0, metallic=.82, rough=.42, window
     ro = M('ADD', R(mid, .3, .7, rough - .13, rough + .2), R(c2, 0, 1, -.07, .07)); ro = M('ADD', ro, M('MULTIPLY', wear, -.12)); ro = M('ADD', ro, R(tiny, .3, .7, -.05, .05))
     hgt = M('ADD', M('MULTIPLY', line, -1.0), M('ADD', R(c1, 0, 1, 0, .35), M('ADD', R(c2, 0, 1, 0, .2), M('MULTIPLY', mid, .16))))
     bump = N('ShaderNodeBump', {'Strength': .5, 'Distance': .012 / fine, 'Height': hgt, 'Normal': bev.outputs[0]})
-    b = N('ShaderNodeBsdfPrincipled', {'Base Color': col, 'Metallic': M('MAXIMUM', M('MULTIPLY', wear, .9), metallic * .22), 'Roughness': ro, 'Normal': bump.outputs[0], 'Coat Weight': .12, 'Coat Roughness': .28})
+    b = N('ShaderNodeBsdfPrincipled', {'Base Color': col, 'Metallic': M('MAXIMUM', M('MULTIPLY', wear, .9), metallic * (.5 if PLATE else .22)), 'Roughness': ro, 'Normal': bump.outputs[0], 'Coat Weight': .12, 'Coat Roughness': .28})
     if windows:
         c4, f4 = panels(19, .5, .5, .3, .5); lit = M('MULTIPLY', M('GREATER_THAN', c4, .955), M('LESS_THAN', f4, .5)); lit = M('MULTIPLY', lit, M('MULTIPLY', R(noise(1.7, 2), .5, .56, 0, 1), M('LESS_THAN', ab[2], .5)))
         b.inputs['Emission Color'].default_value = (1, .72, .42, 1); l.new(M('MULTIPLY', lit, windows), b.inputs['Emission Strength'])
@@ -66,14 +67,16 @@ def tame(rgb, sat=.09, val=.17):
     return colorsys.hsv_to_rgb(h, min(s * sat, .5), min(v, .34))
 
 
-FINE = 1.0; WIN = 0
+FINE = 1.0; WIN = 0; PLATE = False   # PLATE: 길쭉한 판 대신 네모난 큰 판
 def mat(name):
     if name in kit._mats: return kit._mats[name]
+    if name.startswith('box'): kit._mats[name] = m = metal(name, tame(kit.srgb(kit.PAL[name][0]), .62, .5), 0, None, FINE, .5, .5, plain=True); return m
     c, g = kit.PAL[name][:2]; rgb = kit.srgb(c)
     if g:
         # 장식용으로 빛나던 넓은 면은 어두운 장갑으로 바꾸고, 분사구와 핵만 빛나게 남긴다
         h, s, v = colorsys.rgb_to_hsv(*rgb)
         if name in ('glass', 'pane'): m = glass(name)
+        elif name.startswith('lamp'): m = metal(name, rgb, 14)
         elif name == 'jet': m = metal(name, colorsys.hsv_to_rgb(h, min(1, s * 1.1), 1), 30)
         else: m = ember(name, colorsys.hsv_to_rgb(h, min(1, s * .8), 1))
     elif name == 'pane': m = glass(name)
@@ -106,7 +109,7 @@ def detail(count, seed=3):
     for o in [o for o in bpy.data.objects if o.type == 'MESH' and not o.name.startswith('core')]:
         me = o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); W = o.matrix_world
         for p in me.polygons:
-            if p.area > .05 and not me.materials[p.material_index].name.startswith(('glow', 'jet', 'hot', 'white', 'glass')): F.append((p.area, W @ p.center, (W.to_3x3() @ p.normal).normalized(), [W @ me.vertices[v].co for v in p.vertices]))
+            if p.area > .05 and not me.materials[p.material_index].name.startswith(('lamp', 'pane', 'glow', 'jet', 'hot', 'white', 'glass')): F.append((p.area, W @ p.center, (W.to_3x3() @ p.normal).normalized(), [W @ me.vertices[v].co for v in p.vertices]))
     w = [f[0] for f in F]
     for a, c, nn, vs in q.choices(F, w, k=count):
         i = q.randrange(len(vs)); u, v = sorted((q.random(), q.random())); A, B, Cc = c, vs[i], vs[(i + 1) % len(vs)]; pt = A * u + B * (v - u) + Cc * (1 - v); pt = pt.lerp(c, .12)
@@ -128,8 +131,8 @@ kit.mat = mat
 
 
 def build(name):
-    global FINE, WIN
-    import bosses, foes, ships, dock, view
+    global FINE, WIN, PLATE
+    import bosses, foes, ships, dock, view, convoy
     if name in 'ABC' and len(name) == 1:
         bpy.ops.wm.read_factory_settings(use_empty=True)
         bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, 'slice', {'A': 'ship.glb', 'B': 'ship-B.glb', 'C': 'ship-C.glb'}[name]))
@@ -147,8 +150,13 @@ def build(name):
         FINE = 2.6; WIN = 14; p, i = bosses.BOSSES[name](); view.assemble(p, i); bpy.context.view_layer.update(); L = lens((1, .3, .09))
         for o in bpy.data.objects:
             if o.name.startswith('core'): o.data.materials.clear(); o.data.materials.append(L); [setattr(q, 'use_smooth', True) for q in o.data.polygons]
+        if name == 'monarch':   # 왕관 돌기의 밑동이 몸체에 닿도록 받침을 잇는다
+            kit._parts.clear()
+            for x, y in ((.42, 1.3), (.8, 1.15)): kit.mirror(kit.blade([(x * .3, y - .1, .3), (x * .75, y - .02, .48), (x * 1.06, y + .05, .62)], lambda t: .2 - .04 * t, lambda t: .15, 'gold'))
+            kit.finish('stem')
         detail(9000); return
     if name == 'dock': FINE = 1.2; WIN = 10; kit.reset(dock.P); dock.dock(); return
+    if name in convoy.SETS: PLATE = True; FINE = 1.9 if name == 'hauler' else 1.5; WIN = 0; kit.reset(convoy.P); convoy.SETS[name](); bpy.context.view_layer.update(); detail(18000); return
     if name in foes.FOES: FINE = 1.6; p, i = foes.FOES[name](); (view.assemble(p, i) if 'core' in i else None); return
     raise SystemExit('모르는 이름 ' + name)
 
