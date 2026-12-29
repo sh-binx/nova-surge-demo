@@ -77,6 +77,20 @@ const covered = s => s.frame.evaluate(() => {
   }
   return [...new Set(bad)]
 })
+// 띄어쓰기 없는 한 낱말이나 숫자가 두 줄로 꺾인 곳
+const broken = s => s.frame.evaluate(() => {
+  const bad = [], walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+  while (walk.nextNode()) {
+    const t = walk.currentNode, e = t.parentElement
+    if (!e || /^(SCRIPT|STYLE)$/.test(e.tagName) || !e.checkVisibility({ visibilityProperty: true })) continue
+    for (const m of t.data.matchAll(/\S+/g)) {
+      const r = document.createRange(); r.setStart(t, m.index); r.setEnd(t, m.index + m[0].length)
+      const tops = [...r.getClientRects()].filter(x => x.width > 0).map(x => x.top)
+      if (tops.length && Math.max(...tops) - Math.min(...tops) > 4) bad.push(m[0])
+    }
+  }
+  return bad
+})
 const english = s => s.frame.evaluate(() => {
   const out = [], walk = document.createTreeWalker(document.getElementById('ui'), NodeFilter.SHOW_TEXT)
   while (walk.nextNode()) { const n = walk.currentNode; if (/[A-Za-z]{4,}/.test(n.data) && n.parentElement.checkVisibility({ opacityProperty: true, visibilityProperty: true })) out.push(n.data.trim()) }
@@ -130,20 +144,22 @@ try {
     },
     ...[[844, 390], [914, 412], [780, 360], [951, 669], [832, 749]].map(size => async () => {
       // 화면마다 손잡이 자리가 비고 영어가 남지 않는다
-      const s = await session({ size, config: { safeArea: { top: 0, right: 0, bottom: 0, left: 0 } } }), bad = [], left = []
+      const s = await session({ size, config: { safeArea: { top: 0, right: 0, bottom: 0, left: 0 } } }), bad = [], left = [], split = []
       ok(`화면 크기가 휴대폰과 같다 ${size.join('×')}`, await s.frame.evaluate(() => innerWidth + 'x' + innerHeight) === size.join('x'))
-      const look = async name => { await sleep(700); await s.shot(`${size.join('x')}-${name}`); bad.push(...(await covered(s)).map(x => name + ': ' + x)); left.push(...(await english(s)).map(x => name + ': ' + x)) }
+      const look = async name => { await sleep(700); await s.shot(`${size.join('x')}-${name}`); bad.push(...(await covered(s)).map(x => name + ': ' + x)); left.push(...(await english(s)).map(x => name + ': ' + x)); split.push(...(await broken(s)).map(x => name + ': ' + x)) }
       await look('첫 화면')
       await s.frame.tap('#hangarBtn'); await sleep(900); await look('격납고'); await s.frame.tap('#hBack')
       await s.frame.tap('#routeBtn'); await look('항로'); ok(`항로에서 뒤로 가기는 첫 화면으로 간다 ${size.join('×')}`, await s.back() === true && (await s.state()).st === 'start')
       await s.frame.tap('#playBtn'); await look('출격')
-      await s.fly(); await look('비행')
+      await s.fly(); await s.frame.evaluate(() => __test.fly({ salvRun: 1284040 })); await look('비행')
+      const held = await s.frame.evaluate(() => document.getElementById('salv').textContent)
       await s.back(); await look('일시정지'); await s.frame.evaluate(() => document.getElementById('resumeBtn').click()); await sleep(900)
       await s.frame.evaluate(() => __test.offerNow()); await look('강화 선택')
       await s.frame.tap('#cards .card'); await sleep(900); await s.frame.evaluate(() => __die()); await s.frame.waitForFunction(() => document.getElementById('retryBtn').checkVisibility(), null, { timeout: 12000 }); await sleep(900); await look('결과')
       const ads = await s.frame.evaluate(() => ['reviveAd', 'salvAd', 'rwAd', 'lbBtn2'].filter(id => document.getElementById(id)?.checkVisibility()))
       await s.frame.evaluate(() => document.getElementById('retryBtn').click()); await sleep(900); const again = (await s.state()).st
       ok(`손잡이가 글과 단추를 가리지 않는다 ${size.join('×')}`, !bad.length, [...new Set(bad)].join(' | '))
+      ok(`낱말과 큰 숫자가 두 줄로 꺾이지 않는다 ${size.join('×')}`, !split.length && held.length >= 9, held + ' ' + [...new Set(split)].join(' | '))
       ok(`모든 화면이 한국어다 ${size.join('×')}`, !left.length, [...new Set(left)].join(' | '))
       ok(`결과 화면에 광고와 순위 단추가 없고 바로 다시 시작한다 ${size.join('×')}`, !ads.length && again !== 'over', ads.join(' ') + ' ' + again)
       await s.ctx.close()

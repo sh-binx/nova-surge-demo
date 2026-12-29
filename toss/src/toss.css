@@ -10,6 +10,7 @@
 .side.right{padding-top:calc(var(--nav,52px) + 6px)}
 html{font-variant-numeric:tabular-nums}
 #ui,.ait-card,.ait-toast{word-break:keep-all;overflow-wrap:anywhere} /* 한글 단어 중간 줄바꿈 방지(‘관/통’) */
+#ui .pcard .gold>span,#salvAdd,.result-score{white-space:nowrap} /* 자원이 1만, 점수가 100만을 넘어도 숫자가 두 줄로 꺾이지 않게 */
 /* 한글은 자간을 좁게(영문 모노 자간 그대로면 벌어져 보인다) */
 .ptitle,.plabel,.center .difflabel,.dchip,.center .tag,.hrole{letter-spacing:.5px}
 
