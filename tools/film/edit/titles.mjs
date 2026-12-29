@@ -4,6 +4,8 @@ import {mkdirSync,readFileSync} from 'node:fs'
 import {join} from 'node:path'
 const {webkit}=createRequire(new URL('../../../toss/x.js',import.meta.url))('playwright')
 const [out,ttf,kr,only]=process.argv.slice(2);mkdirSync(out,{recursive:true})
+// 영어판: END='Free on ONE store|No install, play right away'
+const END=(process.env.END||'원스토어에서 무료|설치 없이 바로 시작').split('|')
 const B=240/119.39,font='data:font/ttf;base64,'+readFileSync(ttf).toString('base64')
 const hangul='data:font/otf;base64,'+readFileSync(kr).toString('base64')
 const slice=readFileSync(new URL('../../../slice/index.html',import.meta.url),'utf8'),a=slice.indexOf('<svg class="flightMark"'),logo=slice.slice(a,slice.indexOf('</svg>',a)+6)
@@ -20,7 +22,7 @@ const html=`<style>@font-face{font-family:K;src:url(${font});font-weight:100 900
 #e svg{position:absolute;left:104px;top:104px;width:640px;height:auto;--wake:#7fd8f2;filter:drop-shadow(0 4px 26px #000a)}
 #e p{bottom:auto;left:110px;top:396px;font-family:H;font-size:50px;letter-spacing:-.01em}#e p+p{top:468px;font-size:36px;color:#d3dee8}
 </style>${LINES.map((l,i)=>`<div class="c ${l[3]}" id=l${i}><p>${l[2]}</p></div>`).join('')}
-<div class=c id=e>${logo}<p>원스토어에서 무료</p><p>설치 없이 바로 시작</p></div><div id=p>GAMEPLAY</div>
+<div class=c id=e>${logo}${END.map(x=>`<p>${x}</p>`).join('')}</div><div id=p>GAMEPLAY</div>
 <script>
 const $=q=>document.querySelector(q),B=${B},L=${JSON.stringify(LINES)},cl=x=>Math.max(0,Math.min(1,x)),out=x=>1-Math.pow(1-cl(x),3)
 // 자간이 천천히 벌어지며 떠오른다. 튀거나 흔들리지 않는다.

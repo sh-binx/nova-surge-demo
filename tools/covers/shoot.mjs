@@ -1,5 +1,5 @@
 // 홍보 영상 재료: 게임 시계를 한 장씩 넘기고, 장면마다 카메라를 따로 움직여 찍는다. 소리는 화면 시각에 맞춰 게임의 효과음으로 뽑는다.
-// 사용: node tools/covers/shoot.mjs <장면 파일.mjs> <장면> <출력 폴더> [--pick 0,30] [--fps 60] [--size 1920x1080]
+// 사용: node tools/covers/shoot.mjs <장면 파일.mjs> <장면> <출력 폴더> [--pick 0,30] [--fps 60] [--size 1920x1080] [--lang en]  (en 은 영어 원본 slice/, 기본은 한국어 원스토어 판)
 // 장면 파일은 {장면: {from, ship, warm, frames, setup, each(i,t), cam(t,cam,g), hud}} 를 내보낸다. each·cam 은 화면 안에서 돈다.
 import {createRequire} from 'node:module'
 import {mkdirSync,readFileSync,writeFileSync,existsSync} from 'node:fs'
@@ -15,7 +15,7 @@ page.setDefaultTimeout(90000);page.on('pageerror',e=>console.log(name,'오류',e
 const app=`export const createSDK=()=>({on(){},onBackPressed(){},initializeAsync:async()=>({}),setLoadingProgress(){},startGameAsync:async()=>{}})`
 await page.route(/^https?:/,r=>{const u=new URL(r.request().url());if(u.hostname==='h5sdk.onestore.net')return r.fulfill({contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:app})
  if(u.origin!=='http://127.0.0.1:3031')return r.abort()
- const f=join(root,'dist/onestore',decodeURIComponent(u.pathname).replace(/^\/$/,'/index.html'));if(!existsSync(f))return r.abort()
+ const f=join(root,opt('lang','ko')==='en'?'slice':'dist/onestore',decodeURIComponent(u.pathname).replace(/^\/$/,'/index.html'));if(!existsSync(f))return r.abort()
  if(/ship.*glb$/.test(f))return r.fulfill({path:f.replace('dist/onestore','slice')})
  if(!f.endsWith('index.html'))return r.fulfill({path:f})
  const html=readFileSync(f,'utf8');if(!HOOK.test(html))throw new Error('카메라를 끼울 자리를 못 찾음')
