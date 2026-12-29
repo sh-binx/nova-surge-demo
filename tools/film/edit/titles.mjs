@@ -8,13 +8,13 @@ const B=240/119.39,font='data:font/ttf;base64,'+readFileSync(ttf).toString('base
 const hangul='data:font/otf;base64,'+readFileSync(kr).toString('base64')
 const slice=readFileSync(new URL('../../../slice/index.html',import.meta.url),'utf8'),a=slice.indexOf('<svg class="flightMark"'),logo=slice.slice(a,slice.indexOf('</svg>',a)+6)
 // [시작 마디, 끝 마디, 문구, 자리, 크기]. 한 번에 한 문장. 앞 문장이 다음 장면의 이유가 된다.
-const LINES=[[.25,1.0,'EIGHT GATES FROM HOME','r'],[1.1,2,'PROTECT THE CONVOY',''],[4.12,5,'THE CLOSER THE BULLETS',''],[5.1,6,'THE STRONGER<br>YOU GET','g'],[6.08,7.5,'CHOOSE<br>YOUR WEAPONS','g'],[8.1,10,'EIGHT BOSSES IN THE WAY',''],[11.5,12.4,'UNLEASH IT ALL','big r'],[13.05,13.75,'BRING<br>THEM HOME','t']]
+const LINES=[[.25,1.0,'HOME IS EIGHT GATES AWAY','r'],[1.1,2,'PROTECT THE CONVOY',''],[4.12,5,'THE CLOSER THE BULLETS',''],[5.1,6,'THE CLOSER<br>THE BULLETS,<br>THE STRONGER<br>YOU GET','g'],[6.08,7.5,'CHOOSE<br>YOUR WEAPONS','g'],[8.1,10,'EIGHT BOSSES IN THE WAY',''],[11.5,12.4,'UNLEASH<br>IT ALL','big r'],[13.05,13.75,'BRING<br>THEM HOME','t']]
 const html=`<style>@font-face{font-family:K;src:url(${font});font-weight:100 900;font-stretch:62% 125%}
 @font-face{font-family:H;src:url(${hangul})}
 *{margin:0;box-sizing:border-box}html,body{width:1920px;height:1080px;overflow:hidden;background:transparent;font-family:K;font-stretch:125%;color:#fff}
 .c{position:absolute;inset:0;opacity:0}.c:before{content:'';position:absolute;inset:0;background:linear-gradient(0deg,#01030ad0 0,#01030a80 13%,#01030a00 30%)}
 .c p{position:absolute;left:110px;bottom:88px;font-weight:600;font-size:56px;line-height:1.1;white-space:nowrap;text-shadow:0 1px 22px #000b,0 0 3px #0008}
-.r p{left:auto;right:110px}.big p{font-size:78px;bottom:84px;font-weight:700}.g p{font-size:44px;line-height:1.28;bottom:76px}.g:before{background:radial-gradient(900px 380px at 6% 100%,#01030acc 0,#01030a00 100%)}
+.r p{left:auto;right:110px}.big p{right:64px;font-size:78px;bottom:84px;font-weight:700;line-height:1.16}.g p{font-size:44px;line-height:1.28;bottom:76px}.g:before{background:radial-gradient(900px 380px at 6% 100%,#01030acc 0,#01030a00 100%)}
 .t:before,#e:before{background:linear-gradient(180deg,#01030a90 0,#01030a00 45%)}.t p{bottom:auto;top:130px;font-size:62px;line-height:1.2}
 #p{position:absolute;right:300px;bottom:62px;font-weight:600;font-size:22px;letter-spacing:.14em;text-shadow:0 1px 8px #000d;opacity:0}
 #e svg{position:absolute;left:104px;top:104px;width:640px;height:auto;--wake:#7fd8f2;filter:drop-shadow(0 4px 26px #000a)}

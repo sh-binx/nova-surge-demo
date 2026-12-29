@@ -102,7 +102,7 @@ def sky(sun=(-1, .3, .6), planet=(700, -2600, -300, 1500), tint=(.30, .42, .55),
             if earth[1] < 1:   # 낯선 별: 실제 구름만 가져오고 땅과 바다는 새로 칠한다
                 c3 = N('ShaderNodeSeparateColor', {0: im.outputs[0]}); cl = M('MULTIPLY', R(M('MINIMUM', c3.outputs[0], c3.outputs[2]), .16, .62, 0, 1), 1); cl = N('ShaderNodeMix', {0: south, 2: cl, 3: R(nz(3.4, 14, 1.2, .66), .46, .7, 0, .9)}).outputs[0]; g = N('ShaderNodeMix', {0: land, 6: (*lo, 1), 7: (*mi, 1)}, data_type='RGBA').outputs[2]; g = N('ShaderNodeMix', {0: M('MULTIPLY', land, R(hi, .38, .66, 0, .85)), 6: g, 7: (*up, 1)}, data_type='RGBA').outputs[2]
                 g = N('ShaderNodeMix', {0: M('MULTIPLY', cl, R(fine, .3, .7, .42, .62)), 6: g, 7: (*cw, 1)}, data_type='RGBA').outputs[2]
-            bm = N('ShaderNodeBump', {'Strength': .3 if far else .14, 'Distance': r * .0025, 'Height': N('ShaderNodeMix', {0: south, 2: lum, 3: .3}).outputs[0]}); b = N('ShaderNodeBsdfPrincipled', {'Base Color': g, 'Roughness': R(lum, .08, .3, .38, .9), 'Normal': bm.outputs[0], 'Specular IOR Level': .3 if far else .1})
+            bm = N('ShaderNodeBump', {'Strength': .3 if far else .14, 'Distance': r * .0025, 'Height': N('ShaderNodeMix', {0: south, 2: lum, 3: .3}).outputs[0]}); b = N('ShaderNodeBsdfPrincipled', {'Base Color': g, 'Roughness': R(lum, .08, .3, .38, .9) if far else 1.0, 'Normal': bm.outputs[0], 'Specular IOR Level': .3 if far else 0.0})
         lw = N('ShaderNodeLayerWeight', {0: .16}).outputs['Fresnel']; at = N('ShaderNodeBsdfDiffuse', {0: (*[.75 * c for c in aw], 1) if far else (.32, .56, 1, 1)}); mx = N('ShaderNodeMixShader', {0: R(lw, .02, .55, .06, .92), 1: b.outputs[0], 2: at.outputs[0]}); N('ShaderNodeOutputMaterial', {0: mx.outputs[0]}); p.data.materials.append(m)
         # 대기: 가장자리 바깥으로 얇게 번지는 푸른 층
         bpy.ops.mesh.primitive_uv_sphere_add(segments=256, ring_count=128, radius=r * 1.022, location=(x, y, z)); h = bpy.context.object; bpy.ops.object.shade_smooth(); m, n, l, N, M, R = material('air')
@@ -156,7 +156,7 @@ def blast(at, size, f0, dur=34, seed=0, steps=1.0, light=900):
     o.rotation_euler = [rnd.uniform(0, 6) for _ in range(3)]
     T.outputs[0].default_value = 0; T.outputs[0].keyframe_insert('default_value', frame=f0); T.outputs[0].default_value = 1; T.outputs[0].keyframe_insert('default_value', frame=f0 + dur); linear(m.node_tree)
     for f, s in ((f0 - 1, .02), (f0, .25), (f0 + 3, .62), (f0 + 9, .88), (f0 + dur, 1.12)): key(o, f, sc=s * size)
-    for f, h in ((0, True), (f0, False), (f0 + dur, True)): o.hide_render = h; o.keyframe_insert('hide_render', frame=f)
+    for f, h in ((min(0, f0 - 1), True), (f0, False), (f0 + dur, True)): o.hide_render = h; o.keyframe_insert('hide_render', frame=f)
     L = bpy.data.lights.new('f', 'POINT'); L.color = (1, .5, .2); L.shadow_soft_size = size * .3; q = obj('f', L); q.location = at
     for f, e in ((f0 - 1, 0), (f0, light * 3), (f0 + 5, light), (f0 + dur, 0)): L.energy = e; L.keyframe_insert('energy', frame=f)
     return o
@@ -308,7 +308,7 @@ def ringgate(at, k, col=RED, col2=None, when=0, glow=9):
 # 0. 화물선단이 붉게 닫힌 관문으로 향한다. 전투기가 앞질러 나간다.
 def opening():
     n = F1; sky((-.72, .55, .5), (900, -4200, -250, 1500), power=5, fill=.6, earth=(.5, .55, .8), turn=(.35, .5, 2.2)); s = fighter()
-    ringgate((95, -1050, 60), 21); convoy([(24, -78, -9), (-34, -190, -4), (60, -300, 4), (4, -420, 10), (88, -540, 22), (52, -690, 32), (100, -800, 42)], n, 16, 3)
+    ringgate((95, -1050, 60), 21); convoy([(24, -78, -9), (-52, -196, -8), (60, -300, 4), (4, -420, 10), (88, -540, 22), (52, -690, 32), (100, -800, 42)], n, 16, 3)
     fly(s, lambda t: ((-5.4 + 6.0 * ease(t / 2), 11.5 - 6 * t - 6.5 * t * t, 4.3 - .5 * t), (-.04, .5 - .95 * ease(t / 1.8), -.1)), n)
     camera(lambda t: ((-9 + 1.6 * t, 17 - 5 * t, 6.5 - .5 * t), (13, -80, -.5 + 1.2 * t)), n, .35, 27); return n
 
@@ -330,6 +330,15 @@ def ambush():
             t = f / FPS; v = pt(t + .05) - pt(t - .02); v = v if v.length > .01 else e - b; d.location = pt(t); d.rotation_quaternion = v.to_track_quat('-Y', 'Z') @ Euler((0, .5 * math.sin(t * 2.4 + i), 0)).to_quaternion(); d.scale = (3.2,) * 3; d.keyframe_insert('location', frame=f); d.keyframe_insert('rotation_quaternion', frame=f)
         for j in range(5): f = 5 + i * 3 + j * 7; p = pt(f / FPS); shot('red', p, (rnd.uniform(-1, 12), -66 + rnd.uniform(-26, 34), rnd.uniform(-13, 0)), f, f + 8, 260)
     for i in range(10): p = V((rnd.uniform(-4, 6), -64 + rnd.uniform(-22, 30), rnd.uniform(-8, 1))); f = 12 + i * 4; z = rnd.uniform(5, 9) * (1.6 if i in (4, 8) else 1); blast(p, z, f, 38, i, light=3e4); debris(p, 7, f, 14, 16)
+    # 호위기가 선단 곁을 떠나 적 앞으로 치고 올라온다
+    f0 = (V((4, -66, -6.5)) - eye).normalized(); l0 = V((-f0.y, f0.x, 0)).normalized(); at = lambda f, l, u: eye + f0 * f + l0 * l + V((0, 0, u))   # 카메라에서 본 앞, 왼쪽, 위
+    s = fighter(); A, B, C = at(46, 21, -1), at(21, -5, -3.5), at(3, 13, 8); q = lambda u: A * (1 - u) ** 2 + B * 2 * u * (1 - u) + C * u * u; go = lambda t: q(max(0, t / 1.75) ** 1.15)
+    def pose(t):
+        v = (go(t + .04) - go(max(0, t - .01))).normalized(); return go(t), (-math.asin(v.z), -.95 * ease((t - .55) / .7), math.atan2(v.x, -v.y))
+    fly(s, pose, n); keylight(s, (-3, -3.6, 1.6, 420, (.85, .92, 1)))
+    for i in range(9):
+        f = 8 + i * 3.4; p, r = pose(f / FPS)
+        for sd in (-1.15, 1.15): shot('blue', p + V((sd, -1, 0)), at(-24, -15 + sd, 17), f, f + 9)
     camera(lambda t: (eye + V((3 * t, 3 * t, -.6 * t)), (4, -66, -6.5)), n, 1.7, 27); return n
 
 
@@ -428,6 +437,7 @@ def breakup():
     fly(s, lambda t: ((-4.6 + 3.9 * t, 25 - 22.5 * t, 1.9 - .95 * t), (-.02, -.6 + .62 * t, .02 + .08 * t)), n)
     keylight(s, (-2.5, -4, 3, 700, (.8, .9, 1)), (2.5, 3, 2, 260, (1, .5, .2)))
     for i in range(12): p = V((rnd.uniform(-24, 28), 72 + rnd.uniform(-20, 2), 11 + rnd.uniform(-7, 10))); f = 1 + int(i * 4); blast(p, rnd.uniform(8, 17) * (1.6 if i in (3, 7) else 1), f, 40, i, light=1.4e5); debris(p, 14, f, 9, 24)
+    for i, (x, z, r, f) in enumerate(((-10, 7, 13, -13), (6, 9, 17, -9), (20, 13, 12, -11), (13, 5, 10, -5))): blast((x, 66, z), r, f, 38, i + 70, light=1.4e5); debris((x, 66, z), 14, f, 8, 24)   # 앞 장면의 불길이 이어진다
     camera(lambda t: ((3.2, -15.5 - .8 * t, 1.1), (-1.2, 40, 4.6 - 1.8 * t)), n, 1.6, 33); return n
 
 

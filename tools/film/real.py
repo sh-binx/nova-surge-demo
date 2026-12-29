@@ -147,7 +147,9 @@ def build(name):
         return obs
     if name in ships.SHIPS: FINE = 1.6; ships.SHIPS[name](); return
     if name in bosses.BOSSES:
-        FINE = 2.6; WIN = 14; p, i = bosses.BOSSES[name](); view.assemble(p, i); bpy.context.view_layer.update(); L = lens((1, .3, .09))
+        FINE = 2.6; WIN = 14; g0 = bosses.greeble
+        if name == 'twin': bosses.greeble = lambda a, b, c, d, z, *r, **k: g0(a, b, c, d, .26, *r, **k)   # 등의 설비가 떠 보이지 않게 몸체에 붙인다
+        p, i = bosses.BOSSES[name](); bosses.greeble = g0; view.assemble(p, i); bpy.context.view_layer.update(); L = lens((1, .3, .09))
         for o in bpy.data.objects:
             if o.name.startswith('core'): o.data.materials.clear(); o.data.materials.append(L); [setattr(q, 'use_smooth', True) for q in o.data.polygons]
         if name == 'monarch':   # 왕관 돌기의 밑동이 몸체에 닿도록 받침을 잇는다

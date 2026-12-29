@@ -16,8 +16,13 @@ X.rise={hud:1,ai:3,from:0,ship:'A',warm:200,frames:F(2),seed:11,setup:()=>{__tes
 X.graze={pure:1,ai:0,from:2,ship:'A',warm:80,frames:F(1),seed:8,setup:()=>{__test.setT(150);__test.setWeapon('pulse',4)},speed:t=>.42,
  each:(t,i)=>{if(i===-10)for(let k=0;k<16;k++){const s=k%2?1:-1;__x.ebShot(__x.p.x+s*(1.15+((k*7)%5)*.62),__x.p.z-5-k*1.15,0,12)}if(i===26)__x.steer(.9);if(i===60)__x.steer(-.8);if(i===92)__x.steer(.6)},
  cam:(t,c,{p})=>{const k=t/2.01;c.fov=48;c.position.set(p.x*.4+4.6-1.6*k,1.5+.5*k,p.z-4.4+1.4*k);c.lookAt(p.x*.6,.1,p.z-.6)}}
-X.fill={hud:1,ai:3,from:3,ship:'A',warm:260,frames:F(1),seed:4,setup:()=>{__test.setT(205);__test.setWeapon('wlv',5);__test.setPrimary('spread');__test.fly({lvl:12});__test.bossCue('monarch')},
- each:(t,i)=>{if(i>=0)__test.fly({surge:Math.min(99,38+t/2.01*61)})}}
+// 보스가 쏜 탄 사이를 빠져나간다. 서지는 게임의 스침 판정이 채운다.
+X.fill={hud:1,ai:0,from:3,ship:'A',warm:260,frames:F(1),seed:4,setup:()=>{__test.setT(205);__test.setWeapon('wlv',5);__test.setPrimary('spread');__test.fly({lvl:12});__test.bossCue('monarch')},
+ each:(t,i)=>{const x=window.__x;if(!x)return;if(i===-120){x.steer(-1.4);__test.fly({surge:30})}if(i<0&&i>-120&&x.S.surge>30)x.S.surge=30;if(i===48)x.steer(1.5)
+  const b=x.foes.find(f=>f.boss)?.m.position;if(!b)return;const T=66
+  // 옆으로 옮기는 동안(46~70)에는 비워 둔다
+  ;[4,13,22,31,40,74,83,92,101,110].forEach((at,k)=>{const cx=at<56?-1.4:1.5,s=k%2?1:-1;
+   [s*1.05,-s*1.75,s*3.1,-s*3.7].forEach((d,n)=>{if(i!==at-T+n*3)return;const X0=b.x+d*.5,Z0=b.z+1;x.ebShot(X0,Z0,(cx+d-X0)*60/T,(x.p.z-Z0)*60/T)})})}}
 // 6~7. 고르고, 무기가 자란다
 X.pick={hud:1,ai:3,from:1,ship:'C',warm:170,frames:F(.5),seed:6,setup:()=>{__test.setT(75);__test.setWeapon('spread',3);__test.setPrimary('spread');__test.fly({lvl:7})},each:(t,i)=>{if(i===-26)__test.offerNow();if(i===50)document.querySelector('#cards>*').click()}}
 const gun=(wp,ship,from,cam,o={})=>({pure:1,ai:3,from,ship,warm:220,frames:F(.5),seed:o.seed||9,setup:`()=>{__test.setT(${60+from*55});__test.setWeapon('wlv',10);${o.max?'__test.maxAllWeapons();':''}__test.setPrimary('${wp}');${o.more||''}}`,each:each({'-150':mob(0,['drone','chaff']),'-70':mob(0,['drone','chaff']),'-10':mob(0,['drone'])}),cam})

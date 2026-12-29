@@ -48,6 +48,8 @@ for i in range(6):passby(2*B+.18+i*.13,.32,(-.7,.6)[i%2],(.3,-.1)[i%2],1.35+.07*
 for i in range(20):fire(2*B+f(5+i*2.6)+r.uniform(-.02,.02),.16,.62+r.uniform(-.05,.05),r.uniform(-.6,.4))
 for i,e in enumerate(ev('ambush')):boom(2*B+f(e[0]),.95 if e[4]>9 else .5,.72,None if e[4]>9 else 1800,-.2+r.uniform(-.2,.2),i)
 put(unit(rate(F('Breach'),.75)),2*B+.75,.5,-.2)
+for i in range(9):fire(2*B+f(8+i*3.4),.2+.012*i,1.0+r.uniform(-.04,.04),-.45)   # 호위기가 쏘며 화면 왼쪽 위로 스쳐 나간다
+passby(2*B+1.2,1.0,-.35,-.9)
 # 3 돌진
 engine(3*B,B,.45,1.08,2600)
 for i,e in enumerate(ev('dive')):boom(3*B+f(e[0]),1.0 if i==0 else .5,.75 if i==0 else .95,None,(0,.3,.5,.2)[i%4],i)
@@ -76,7 +78,7 @@ for i,e in enumerate(ev('burst')):
     big=e[2]<-120;boom(11*B+f(e[0]),.7 if big else .2+.03*e[4],.62 if big else 1.0+.02*(i%7),None,max(-.8,min(.8,e[1]/(40 if big else 18))),i)
     if i%4==0:put(unit(rate(S('breakup'),1.1)),11*B+f(e[0])+.03,.22,.3)
 # 12 무너짐
-for i,e in enumerate(ev('breakup')):boom(12*B+f(e[0]),1.0 if e[4]>16 else .5,.6 if e[4]>16 else .8,None,max(-.7,min(.7,e[1]/30)),i)
+for i,e in enumerate(x for x in ev('breakup') if x[0]>0):boom(12*B+f(e[0]),1.0 if e[4]>16 else .5,.6 if e[4]>16 else .8,None,max(-.7,min(.7,e[1]/30)),i)
 put(unit(rate(F('Breakup'),.7)),12*B+.1,.6,-.4);put(unit(rate(F('Breach'),.7)),12*B+.55,.6,.4);gi=dec(US+'SSE_Library_METAL__METLMvmt-GIRDERS_Steel girders wrench and tear; creaking metal_CS_USC.wav');put(env(unit(gi[R:R+int(2.2*R)]),[(0,0),(.2,1),(1.7,1),(2.2,0)]),12*B+.2,.45);passby(12*B+1.62,1.0,-.2,-.9)
 # 13~14 열린 관문을 지나 귀환
 boom(13*B,.55,.5,500);put(unit(flt(rate(F('Frame'),.42),1500,'lowpass')),13*B+.05,.3,.3);passby(13*B+.45,.5,-.7,.3,.9);hum(13*B,2*B,.6);x=unit(flt(loop(F('Slipstream'),2*B),800,'lowpass'));put(env(x,[(0,0),(.4,.5),(2.6,.35),(4.0,0)]),13*B,.22,bus=bed)
