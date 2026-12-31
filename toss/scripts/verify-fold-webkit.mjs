@@ -1,4 +1,4 @@
-// 폴더블 네 화면에서 글과 단추가 온전한지, 휴대폰을 세로로 들면 안내를 띄우고 멈추는지 본다(웹판).
+// 폴더블 네 화면에서 글과 단추가 온전한지, 휴대폰을 세로로 들거나 PC 창을 세로로 좁히면 안내를 띄우고 멈추는지 본다(웹판).
 // 사용: node toss/scripts/verify-fold-webkit.mjs   (slice/ 를 직접 내준다)
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
@@ -18,8 +18,10 @@ const origin = 'http://127.0.0.1:' + server.address().port
 const browser = await webkit.launch(), faults = []
 // 아이폰 듀오를 펼친 화면과 접은 화면, 안드로이드 폴더블 안쪽 화면을 눕혔을 때와 세웠을 때
 const FOLDS = [[951, 669], [678, 466], [832, 749], [749, 832]], PHONES = [[390, 844], [360, 740], [669, 951], [669, 819]]
-async function open([width, height]) {
-  const page = await (await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true })).newPage()
+// PC에서 화면을 반으로 나눈 창은 그대로 두고, 그보다 좁은 창만 막는다
+const HALVES = [[960, 970], [720, 789]], NARROWS = [[540, 960], [600, 900], [800, 1000]]
+async function open([width, height], touch = true) {
+  const page = await (await browser.newContext({ viewport: { width, height }, isMobile: touch, hasTouch: touch })).newPage()
   page.on('pageerror', e => faults.push(`${width}x${height} ${e.message}`))
   await page.route(u => u.origin !== origin, r => r.abort())
   await page.goto(origin + '/slice/index.html?dev')
@@ -72,8 +74,31 @@ async function phone([width, height]) {
   await page.waitForFunction(() => __slice.state.ST === 'play')
   await page.context().close()
 }
+async function half(size) {
+  const page = await open(size, false)
+  assert.equal(await shown(page), false, `${size.join('x')} 반으로 나눈 PC 창을 막음`)
+  await page.context().close()
+}
+async function narrow([width, height]) {
+  const page = await open([width, height], false)
+  assert.equal(await shown(page), true, `${width}x${height} PC 세로 창을 막지 않음`)
+  assert.equal(await page.evaluate(() => document.getElementById('turnPhone').textContent), 'Make the window widerNOVA ACE plays in landscape.')
+  await page.setViewportSize({ width: 1280, height })
+  await page.waitForFunction(() => !document.getElementById('turnPhone').checkVisibility())
+  await pick(page)
+  await page.setViewportSize({ width, height })
+  await page.waitForFunction(() => __slice.state.ST === 'pause')
+  await page.setViewportSize({ width: 1280, height })
+  await page.click('#resumeBtn')
+  await page.waitForFunction(() => __slice.state.ST === 'play')
+  await page.context().close()
+}
 try {
-  await Promise.all([...FOLDS.map(fold), ...PHONES.map(phone)])
+  await Promise.all(FOLDS.map(fold))
+  await Promise.all(HALVES.map(half))
+  // 멈춤을 보는 시험은 하나씩 연다. 함께 열면 다른 창이 초점을 가져가 게임이 스스로 멈춘다.
+  for (const size of PHONES) await phone(size)
+  for (const size of NARROWS) await narrow(size)
   assert.deepEqual(faults, [])
-  console.log('통과: 폴더블 네 화면은 온전하고, 휴대폰 세로 네 화면은 안내와 함께 멈췄다가 가로에서 이어진다')
+  console.log('통과: 폴더블 네 화면은 온전하고, 휴대폰 세로 네 화면과 PC의 좁은 창 세 크기는 안내와 함께 멈췄다가 가로에서 이어진다. 반으로 나눈 PC 창은 막지 않는다')
 } finally { await browser.close(); server.close() }

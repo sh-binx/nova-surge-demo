@@ -87,7 +87,7 @@ node scripts/verify-portal-package-webkit.mjs
 node scripts/verify-portal-ads-webkit.mjs
 ```
 
-- 이번 ZIP은 36개 파일, 14,526,729바이트이며 SHA-256은 `7e60106bd595ec00bd4ee217263ede9f739b8fe88f4009f114965f74ca3dc764`이다. 첫 화면까지 받는 양은 10MB다.
+- 이번 ZIP은 36개 파일, 14,527,305바이트이며 SHA-256은 `0d5e9c63dd740b138a3d6c9abf6b5e8faa2298ed0e57a4533cca86b413951699`이다. 첫 화면까지 받는 양은 10MB다.
 - 공개 주소에서만 쓰는 순위표, 이용 집계, 모의 광고는 `//@pages` 표시로 묶음에서 빠진다.
 - 묶음을 800×450, 907×510과 휴대폰 가로 844×390에서 열어 기체 여섯 대, 11px보다 작은 글자 0개, 외부 요청과 오류 0건을 확인했다. 시작 단추를 한 번 누르면 바로 비행한다. 실제 포털은 플랫폼 SDK를 요청한다.
 
