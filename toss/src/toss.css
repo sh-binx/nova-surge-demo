@@ -1,0 +1,197 @@
+/* 앱인토스 빌드 전용 스타일 — 포털판(slice/index.html)의 <style> 뒤에 붙어 필요한 곳만 덮는다. */
+
+/* ── 한글 폰트(Pretendard 서브셋, OFL) — 폰트 스택에 NSKR/NSKRB 로 끼워져 한글 글리프만 담당 ── */
+@font-face{font-family:NSKR;src:url(./assets/nskr-800.woff2) format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:NSKRB;src:url(./assets/nskr-900.woff2) format('woff2');font-weight:100 900;font-display:swap}
+
+/* ── Safe area: UI 레이어 전체를 인셋 안으로(캔버스는 풀스크린 유지) ── */
+#ui{top:var(--sa-t,0px);right:calc(var(--sa-r,0px) + 100% - 100%/var(--k,1));bottom:calc(var(--sa-b,0px) + 100% - 100%/var(--k,1));left:var(--sa-l,0px)}
+/* 우상단 = 토스 게임 내비게이션 바(더보기·X) 자리 — 오른쪽 HUD 패널을 그 아래에서 시작 */
+.side.right{padding-top:calc(var(--nav,52px) + 6px)}
+html{font-variant-numeric:tabular-nums}
+#ui,.ait-card,.ait-toast{word-break:keep-all;overflow-wrap:anywhere} /* 한글 단어 중간 줄바꿈 방지(‘관/통’) */
+#ui .pcard .gold>span,#salvAdd,.result-score{white-space:nowrap} /* 자원이 1만, 점수가 100만을 넘어도 숫자가 두 줄로 꺾이지 않게 */
+/* 한글은 자간을 좁게(영문 모노 자간 그대로면 벌어져 보인다) */
+.ptitle,.plabel,.center .difflabel,.dchip,.center .tag,.hrole{letter-spacing:.5px}
+
+/* 보스 체력바: 좌우 HUD 패널 사이로(원본 14% 폭은 폰 가로에서 패널을 덮는다) · 인런이 아니면 숨김 */
+#ebar{top:58px;left:calc(clamp(148px,15vw,208px) + 14px);right:calc(clamp(148px,15vw,208px) + 14px)}
+#ui:not(.playing) #ebar{display:none!important}
+/* 캔버스 FX(배너·숫자)는 인런에서만 — 결과/타이틀 화면 위에 마지막 배너가 남지 않게 */
+body:has(#ui:not(.playing)) #fx{visibility:hidden}
+
+/* ── 사운드 토글(좌상단 — 타이틀·일시정지·결과·기체 화면) ── */
+.ait-snds{position:absolute;top:10px;left:12px;z-index:9;display:flex;gap:8px;pointer-events:none}
+.ait-snd{display:flex;align-items:center;gap:6px;pointer-events:auto;cursor:pointer;
+  height:36px;padding:0 12px 0 9px;border-radius:10px;background:rgba(10,16,32,.72);border:1px solid rgba(120,150,220,.35);
+  color:#c3cde8;font:800 12px ui-monospace,Menlo,NSKR,monospace;-webkit-tap-highlight-color:transparent}
+.ait-snd svg{width:18px;height:18px}
+.ait-snd[aria-pressed="false"]{color:#7a86a8}
+#ui.playing .ait-snds{display:none}
+
+/* ── 짧은 가로 화면(폰 가로 ≈ 360–430px · 데스크톱 브라우저 창 ≤700px) 압축 레이아웃 — 기체 화면 세로 스택이 넘친다 ── */
+@media (max-height:700px){
+  .center h1{font-size:clamp(28px,7.2vh,40px)}
+  .center .tag{margin:6px 0 10px;font-size:12px}
+  .center .difflabel{margin-bottom:5px}
+  .diffsel{margin-bottom:12px}
+  .dchip{padding:6px 13px}
+  .center .play{font-size:17px;padding:11px 34px}
+  .hbtn{font-size:13px;padding:9px 24px;margin-top:9px}
+  .center .hint{margin-top:9px;font-size:11px}
+  /* 보유 자원: 컬럼 맨 아래(기체와 겹침) → 좌상단 사운드 버튼 아래 */
+  .startbal{position:absolute;left:14px;top:56px;margin:0;text-align:left;font-size:14px}
+
+  /* 기체 화면: 세로 스택 → 좌(3D 미리보기) · 우(정보) 2열 */
+  #hangar{padding-top:var(--nav,52px)} /* ▶ 버튼이 우상단 토스 X 영역과 겹치지 않게 */
+  #hangar .hwrap{width:min(92vw,700px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);column-gap:18px;align-items:center;
+    grid-template-areas:"cv nav" "cv pass" "cv stats" "cv ups" "cv act" "cv bal";grid-template-rows:repeat(6,auto);align-content:center}
+  #hcv{grid-area:cv;width:auto;height:min(300px,70vh);max-width:100%;aspect-ratio:1/1;align-self:center;justify-self:center}
+  .hnav{grid-area:nav;margin-top:0}
+  .hnav button{padding:4px 14px;min-height:38px;font-size:17px}
+  .hname{font-size:18px}
+  .hpass{grid-area:pass;margin-top:3px;min-height:0;font-size:11px}
+  .hstats{grid-area:stats;margin-top:5px;gap:2px}
+  .hups{grid-area:ups;margin-top:5px;gap:2px}
+  .hup button{padding:4px 10px;min-height:30px}
+  .hact{grid-area:act;margin-top:6px;justify-content:center}
+  .hact .b{padding:9px 18px;font-size:13px}
+  .hbal{grid-area:bal;margin-top:6px;text-align:center}
+  .hback{position:absolute;left:12px;top:52px;padding:10px 14px}
+
+  /* 레벨업 카드 */
+  .modal h2{font-size:20px}
+  .modal .sub{margin-bottom:10px}
+  .card{padding:11px 9px 10px}
+  .card::before{margin:-11px -9px 11px}
+  .card .icw{width:40px;height:40px;margin:0 auto 6px}
+}
+
+/* ── 앱인토스 오버레이(토스트 · 광고 고지 · 종료 확인) ── */
+.ait-toast{position:fixed;left:50%;bottom:calc(var(--sa-b,0px) + 18px);transform:translateX(-50%) translateY(8px);z-index:60;max-width:min(88vw,520px);
+  padding:10px 16px;border-radius:12px;background:rgba(6,10,20,.92);border:1px solid rgba(53,230,255,.45);color:#eaf3ff;
+  font:800 13px system-ui,-apple-system,NSKR,sans-serif;text-align:center;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none}
+.ait-toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.ait-notice,.ait-modal{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;background:rgba(2,4,10,.72);pointer-events:auto}
+.ait-card{width:min(86vw,380px);padding:20px 20px 16px;border-radius:16px;background:linear-gradient(180deg,#101833,#0b1120);border:1px solid rgba(120,150,220,.35);
+  box-shadow:0 10px 40px rgba(0,0,0,.5);display:flex;flex-direction:column;gap:8px;text-align:center;color:#eaf0ff;font-family:system-ui,-apple-system,NSKR,sans-serif}
+.ait-card b{font-size:17px;font-weight:800;color:#35e6ff}
+.ait-card span{font-size:13px;line-height:1.45;color:#a7b4d6}
+.ait-row{display:flex;gap:10px;margin-top:8px}
+.ait-btn{flex:1;height:46px;border-radius:12px;border:0;background:#35e6ff;color:#04212b;font:800 15px system-ui,-apple-system,NSKR,sans-serif;cursor:pointer}
+.ait-btn.ghost{background:rgba(120,150,220,.14);color:#dbe2f3;border:1px solid rgba(120,150,220,.35)}
+
+/* 공통 개선 UI를 토스 safe-area 안에서도 보존한다. */
+.card .icw,.card .rr+.icw{margin:18px 0 18px}
+@media(max-height:540px) and (orientation:landscape){.card .icw,.card .rr+.icw{margin:16px 0 12px}}
+@media(max-height:540px) and (orientation:landscape){
+ #hangar .hwrap{margin:0 auto;row-gap:3px}
+ #hangar .hups{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px}
+ #hangar .hup{display:grid;grid-template-columns:1fr auto;gap:3px}
+ #hangar .hup .lbl{grid-column:1;grid-row:1;width:auto}
+ #hangar .hup .dots{grid-column:1;grid-row:2;gap:3px}
+ #hangar .hup .dt{width:10px;height:5px}
+ #hangar .hup button{grid-column:2;grid-row:1/3}
+ #hangar .hup button{padding:4px 8px;min-height:30px}
+ #hangar .hbal{margin-top:2px}
+ #hcv{grid-area:cv;max-height:240px;height:60vh}
+}
+
+body:has(#over:not(.off)) #fx{visibility:hidden}
+.ait-snd{border:0;border-radius:0;clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px);background:#13263fe6;font-family:system-ui,-apple-system,NSKR,sans-serif}
+
+@media(max-height:700px) and (orientation:landscape){
+ #start .startbal{position:static;top:auto;left:auto;grid-column:1;grid-row:6;margin:10px 0 0;align-self:start}
+ #start:not(.off){grid-template-columns:minmax(0,1fr) minmax(0,245px);column-gap:24px;padding-top:54px;padding-bottom:20px}
+ #start .hint{margin:8px 0 0}
+ #start .hbtn{min-width:0;width:100%;box-sizing:border-box}
+ #hangar .hwrap{width:100%;max-width:700px;min-width:0;column-gap:18px}
+ #hangar{padding-left:20px;padding-right:20px;box-sizing:border-box}
+ #hangar .hwrap>*{min-width:0}
+}
+/* 선택 화면 뒤의 웨이브 배너가 한글 제목과 겹치지 않도록 한다. */
+body:has(#modal.on) #fx,body:has(#reward.on) #fx{visibility:hidden}
+
+/* ===== 2026-11-26 UI 1차 (docs/ui-pass1-20261126.md) ===== */
+/* 전면 화면의 배경은 화면 끝까지 칠하고 내용만 안전 영역 안에 둔다(배경이 상자로 끊겨 보이던 문제). */
+.center,.modal,.reward,.adplay{top:calc(-1*var(--sa-t,0px));right:calc(-1*var(--sa-r,0px));bottom:calc(-1*var(--sa-b,0px));left:calc(-1*var(--sa-l,0px));
+  border-style:solid;border-color:transparent;border-width:var(--sa-t,0px) var(--sa-r,0px) var(--sa-b,0px) var(--sa-l,0px);background-origin:border-box!important}
+.side{top:calc(-1*var(--sa-t,0px));bottom:calc(-1*var(--sa-b,0px));border-style:solid;border-color:transparent;border-width:var(--sa-t,0px) 0 var(--sa-b,0px)}
+.side.left::before,.side.right::before{content:"";position:absolute;top:calc(-1*var(--sa-t,0px));bottom:calc(-1*var(--sa-b,0px));background:rgba(6,10,22,.86)}
+.side.left::before{right:100%;width:var(--sa-l,0px)}
+.side.right::before{left:100%;width:var(--sa-r,0px)}
+/* 일시정지 버튼·사운드 버튼 44px */
+#pauseBtn{left:12px;top:10px}
+.ait-snd{height:44px;padding:0 14px 0 11px}
+#sideL{padding-top:62px}
+/* 격납고 터치 영역 */
+@media(max-height:540px) and (orientation:landscape){
+ #hangar .hup button{min-height:44px;min-width:64px;padding:4px 10px}
+ #hangar .hnav button{min-height:44px;min-width:52px}
+ #hangar .hstats{gap:1px}
+ #hangar .hback{top:60px;min-height:44px;display:flex;align-items:center}
+}
+
+/* 2026-11-26 UI 1차 — 독립 검토 반영 */
+@media(orientation:landscape){
+ #start .dchip{min-height:44px}
+ #hangar .hups{gap:8px 12px}
+ #hangar .hup .dt{background:#3b5564}
+ #hangar .hback{background:#1d3341;border-radius:8px;padding:0 14px;color:#c7f4ff}
+}
+.card .ds{word-break:keep-all}
+
+@media(orientation:landscape) and (max-height:380px){
+ #hangar .hups{gap:2px 12px}
+ #hangar .hup button{min-height:44px}
+ #hangar .hstats{gap:0}
+ #hangar .hst{line-height:1.25}
+ #hangar .hpass{margin:0;line-height:1.2}
+ #hangar .hact{margin-top:2px}
+}
+/* 글자 하한 12px */
+.center .hint,.hpass{font-size:12px!important}
+
+/* 짧은 가로 화면에서는 두 열이 아래로 밀리지 않도록 왼쪽 안내와 오른쪽 조작 높이를 분리한다. */
+@media (orientation:landscape) and (max-height:440px) {
+  :lang(ko) #ui #start .hint{position:absolute;left:4vw;bottom:12px;margin:0;gap:2px;background:none;padding:0}
+  :lang(ko) #ui #start .hint:after{inset:-14px -34px -15px -24px;background:radial-gradient(ellipse at 30% 65%,#030917f0 28%,transparent 78%)}
+  :lang(ko) #ui #start .tag{width:fit-content;max-width:100%;text-shadow:0 1px 3px #000,0 0 6px #000}
+}
+@media (orientation:landscape) and (max-height:370px) {
+  :lang(ko) #ui #start:not(.off){padding-top:60px;grid-template-rows:auto auto auto auto auto 1fr}
+  :lang(ko) #ui #start .startbal{position:static;grid-area:1/2;align-self:center;justify-self:end;margin:0}
+  :lang(ko) #ui #start .diffsel{grid-area:2/2;margin:0}
+  :lang(ko) #ui #start #playBtn{grid-area:3/2;min-height:44px}
+  :lang(ko) #ui #start #hangarBtn{grid-area:4/2;min-height:48px;padding-block:6px}
+  :lang(ko) #ui #start #deck{grid-area:5/2}
+  :lang(ko) #ui #start .tag{align-self:start}
+}
+
+#aitFleetChoice{z-index:10000}
+#aitFleetChoice .ait-card{outline:none}
+#aitFleetChoice .ait-btn{flex:none;min-height:46px;font-size:14px;font-variant-numeric:tabular-nums}
+#aitFleetChoice .ait-btn:focus-visible{outline:2px solid #35e6ff}
+
+#aitExit .ait-card{max-height:90dvh;overflow:auto}
+#aitExitInfo{text-wrap:balance}
+#aitExit [data-a="retry"]{flex:none;width:100%}
+#aitExit [data-a="retry"][hidden]{display:none}
+#aitExit .ait-btn:focus-visible{outline:2px solid #fff;outline-offset:2px}
+
+/* 격납고에서만 뒤로·음악·효과음을 한 줄에 두어 회전하는 날개와 기체 능력 설명을 비운다. */
+#ui #hangar:not(.off) #hBack{top:10px;left:10px;width:68px;min-width:0;height:44px;justify-content:center;padding:0}
+#ui #hangar:not(.off) ~ #aitSnd{left:86px}
+#ui #hangar:not(.off) ~ #aitSnd .ait-snd{width:44px;min-width:44px;justify-content:center;padding:0}
+#ui #hangar:not(.off) ~ #aitSnd span{display:none}
+@media(orientation:landscape) and (max-width:680px){
+ #ui #hangar #bay .hnav{gap:3px}
+ #ui #hangar #bay .hnav button{width:44px;min-width:44px}
+ #ui #hangar #bay .hname{word-break:keep-all;font-size:16px}
+ #ui #hangar #bay .hrole{letter-spacing:0;word-break:keep-all}
+}
+
+/* 항로 화면: 소리 버튼은 숨기고, 오른쪽 위 닫기 버튼 자리를 비운다. */
+#ui #route:not(.off) ~ .ait-snds{display:none}
+@media(orientation:landscape){#ui #route:not(.off) .rhead{padding-right:134px}}
+@media(orientation:portrait){#ui #route:not(.off){padding-top:var(--nav,52px)}}
